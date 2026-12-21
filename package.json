@@ -25,21 +25,34 @@
   },
   "homepage": "https://github.com/cruddasj/WealthTrack#readme",
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/cli": "^4.3.5",
-    "@types/node": "^25.9.13",
+    "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "eslint-plugin-unused-imports": "^4.4.1",
     "eslint-plugin-yml": "^3.10.1",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
-    "markdownlint-cli2": "^0.24.2",
+    "markdownlint-cli2": "^0.25.0",
     "sharp": "^0.35.6",
-    "tailwindcss": "^4.2.1",
+    "tailwindcss": "^4.3.5",
     "yaml-eslint-parser": "^2.1.0"
   },
   "engines": {
-    "node": ">=20",
-    "npm": ">=10"
+    "node": "^24.15.0 || >=26",
+    "npm": ">=11"
+  },
+  "overrides": {
+    "jest-environment-jsdom": {
+      "jsdom": "31.3.0"
+    },
+    "test-exclude": "8.0.0",
+    "glob": "15.0.9",
+    "katex": "0.19.1",
+    "minimatch": "11.0.20"
+  },
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "unrs-resolver": false
   }
 }

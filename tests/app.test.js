@@ -118,7 +118,7 @@ describe('App Core Logic', () => {
     ]);
 
     // Add a windfall event 6 months after the mocked current date
-    const eventDate = new Date('2025-07-01T00:00:00Z').getTime();
+    const eventDate = new Date(2025, 6, 1).getTime();
     app.setSimEvents([
       {
         date: eventDate,
@@ -894,10 +894,8 @@ describe('App Core Logic', () => {
   test('snapshot history legend container is outside chart container', () => {
     const fs = require('fs');
     const path = require('path');
-    const { JSDOM } = require('jsdom');
     const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-    const dom = new JSDOM(indexHtml);
-    const document = dom.window.document;
+    const document = new DOMParser().parseFromString(indexHtml, "text/html");
     const legend = document.getElementById('snapshotHistoryLegend');
     const chartContainer = document.querySelector('#snapshotHistoryCard .chart-container');
 
