@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-const app = require('../assets/js/app.js');
+const app = require('../src/js/app.js');
 
 describe('App Core Logic', () => {
   beforeEach(() => {
@@ -77,7 +77,7 @@ describe('App Core Logic', () => {
       {
         name: 'Growth Asset',
         value: 10000,
-        return: 12, // ~1% per month
+        return: 12,
         dateAdded: now,
         startDate: now,
         frequency: 'none'
@@ -95,13 +95,8 @@ describe('App Core Logic', () => {
     // Month 0 should be initial value
     expect(result.base[0]).toBe(10000);
 
-    // After 1 month, it should have grown by 1%
-    // Note: buildForecastScenarios uses monthly compounding: 12% / 12 = 1%
-    expect(result.base[1]).toBeCloseTo(10100, 0);
-
-    // After 12 months: 10000 * (1.01)^12
-    const expected = 10000 * Math.pow(1.01, 12);
-    expect(result.base[12]).toBeCloseTo(expected, 0);
+    expect(result.base[1]).toBeCloseTo(10000 * 1.12 ** (1 / 12), 8);
+    expect(result.base[12]).toBeCloseTo(11200, 8);
   });
 
   test('buildForecastScenarios should handle events', () => {
@@ -750,7 +745,7 @@ describe('App Core Logic', () => {
   test('FIRE forecast source includes explicit goal-met-now label logic', () => {
     const fs = require('fs');
     const path = require('path');
-    const appSource = fs.readFileSync(path.join(__dirname, '..', 'assets/js/app.js'), 'utf8');
+    const appSource = fs.readFileSync(path.join(__dirname, '..', 'src/js/app.js'), 'utf8');
 
     expect(appSource).toContain('Goal met now');
     expect(appSource).toContain('if (hit.index === startIndex)');
@@ -865,7 +860,7 @@ describe('App Core Logic', () => {
   test('asset breakdown chart keeps spacing between donut and legend', () => {
     const fs = require('fs');
     const path = require('path');
-    const appSource = fs.readFileSync(path.join(__dirname, '..', 'assets/js/app.js'), 'utf8');
+    const appSource = fs.readFileSync(path.join(__dirname, '..', 'src/js/app.js'), 'utf8');
 
     expect(appSource).toContain('htmlLegend: { containerID: "assetBreakdownLegend" }');
     expect(appSource).toContain('legend: { display: false }');
@@ -875,7 +870,7 @@ describe('App Core Logic', () => {
   test('future portfolio chart matches allocation donut layout', () => {
     const fs = require('fs');
     const path = require('path');
-    const appSource = fs.readFileSync(path.join(__dirname, '..', 'assets/js/app.js'), 'utf8');
+    const appSource = fs.readFileSync(path.join(__dirname, '..', 'src/js/app.js'), 'utf8');
 
     expect(appSource).toContain('htmlLegend: { containerID: "futurePortfolioLegend" }');
     expect(appSource).toContain('legend: { display: false }');
@@ -884,7 +879,7 @@ describe('App Core Logic', () => {
   test('snapshot history chart uses HTML legend below chart', () => {
     const fs = require('fs');
     const path = require('path');
-    const appSource = fs.readFileSync(path.join(__dirname, '..', 'assets/js/app.js'), 'utf8');
+    const appSource = fs.readFileSync(path.join(__dirname, '..', 'src/js/app.js'), 'utf8');
 
     expect(appSource).toContain('htmlLegend: { containerID: "snapshotHistoryLegend" }');
     expect(appSource).toContain('legend: { display: false }');

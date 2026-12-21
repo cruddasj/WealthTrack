@@ -73,7 +73,7 @@ function bootApp() {
     plan1: { threshold: 24990, rate: 0.09 }
   };
 
-  const app = require('../assets/js/app.js');
+  const app = require('../src/js/app.js');
   document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
   window.dispatchEvent(new Event('load'));
   return app;

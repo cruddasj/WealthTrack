@@ -59,7 +59,7 @@ describe('App bootstrap and page wiring', () => {
   });
 
   test('initializes on DOMContentLoaded and load without runtime errors', async () => {
-    const app = require('../assets/js/app.js');
+    const app = require('../src/js/app.js');
 
     document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
     window.dispatchEvent(new Event('load'));

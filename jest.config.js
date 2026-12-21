@@ -3,8 +3,9 @@ module.exports = {
   collectCoverage: true,
   coverageProvider: 'v8',
   collectCoverageFrom: [
-    'assets/js/utilities.js',
-    'assets/js/app.js'
+    'src/js/utilities.js',
+    'src/js/forecast.js',
+    'src/js/app.js'
   ],
   coverageThreshold: {
     global: {

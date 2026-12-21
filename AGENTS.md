@@ -11,7 +11,7 @@ Do
 
 - Check for any minor or patch updates to npm libraries and apply them if they are found before making any further changes.
 - For any new code developed, tests should be included, and before committing changes, all tests must pass.
-- Keep `assets/js/app.js` in Jest coverage collection/reporting at all times; never remove it from `collectCoverageFrom` when adjusting test coverage settings.
+- Keep `src/js/app.js` in Jest coverage collection/reporting at all times; never remove it from `collectCoverageFrom` when adjusting test coverage settings.
 - Changes to `jest.config.js` are strictly prohibited unless a human maintainer explicitly requests and approves them in the task instructions.
 - Code should be linted using `npm run lint` before being committed.
 - Before running Playwright E2E tests in a new environment, install browser binaries with `npx playwright install` (or `npx playwright install --with-deps` on fresh Linux machines) so test runs do not fail with missing executable errors.
@@ -19,7 +19,7 @@ Do
 - Edit source styles in `src/styles.css` only. Rebuild CSS with:
   - `npm run build:css` (one-off) or `npm run watch:css` (during development).
 - Keep the generated file `assets/styles.css` up to date and committed when changing styles.
-- Ensure `tailwind.config.js` `content` globs cover any new HTML/JS files that use Tailwind classes (currently scans `index.html` and `assets/js/**/*.js`).
+- Ensure `tailwind.config.js` `content` globs cover any new HTML/JS files that use Tailwind classes (currently scans `index.html` and `src/js/**/*.js`).
 - Serve locally over HTTP for testing (service worker does not work with `file://`). Example: `python -m http.server 8080`.
 - Preserve the project structure and naming; keep changes minimal and targeted.
 - You MUST maintain the changelog: always add a concise summary for non-technical audiences of any change (not just user-facing ones) to both `CHANGELOG.md` and `assets/changelog.json`. Use the placeholders `[NEXT_VERSION]` and `[NEXT_DATE]` instead of hardcoding version numbers and dates in these files.

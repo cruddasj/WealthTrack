@@ -322,22 +322,6 @@ function normalizeAppVersion(value) {
   return trimmed.replace(/^v/i, "");
 }
 
-function calculateFutureValueFreq(
-  P,
-  contributionPerPeriod,
-  annualRate,
-  years,
-  periodsPerYear,
-) {
-  const r = annualRate / 100 / (periodsPerYear || 12);
-  const n = Math.round(years * (periodsPerYear || 12));
-  if (r === 0) return P + contributionPerPeriod * n;
-  return (
-    P * Math.pow(1 + r, n) +
-    contributionPerPeriod * ((Math.pow(1 + r, n) - 1) / r)
-  );
-}
-
 function getTaxYearConfig(yearValue) {
   const key = Number.parseInt(yearValue, 10);
   const base = TAX_YEAR_THRESHOLDS[DEFAULT_TAX_YEAR_KEY];
@@ -379,7 +363,6 @@ if (typeof module !== 'undefined') {
     compareAppVersions,
     toAppVersionParts,
     normalizeAppVersion,
-    calculateFutureValueFreq,
     getTaxYearConfig,
     randomNormal
   };

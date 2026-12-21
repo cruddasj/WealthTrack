@@ -1,4 +1,5 @@
 if (typeof module !== "undefined" && typeof require !== "undefined") {
+  global.Forecast = require("./forecast.js");
   const utils = require("./utilities.js");
   Object.assign(global, utils); // Make them available globally like in browser
 }
@@ -654,6 +655,11 @@ const SCENARIO_LABELS = {
   high: "High Growth",
 };
 
+function scenarioReturn(input, fallback) {
+  const value = Number.parseFloat(input);
+  return Number.isFinite(value) ? value : fallback;
+}
+
 function getAnnualAssetFeeRate(asset) {
   if (!asset || typeof asset !== "object") return 0;
   return toNonNegativeNumber(asset.annualFeeRate, 0);
@@ -1084,7 +1090,6 @@ function updateGoalButton() {
   if (btn) btn.textContent = goalValue > 0 && goalTargetDate ? "Update" : "Set";
 }
 
-const MS_PER_YEAR = 1000 * 60 * 60 * 24 * 365.25;
 const monthlyFrom = (freq, amount) =>
   ({
     none: 0,
@@ -1122,21 +1127,19 @@ const addMonthsForDeposit = (timestamp, monthsToAdd, depositDay) => {
   const monthIndex = ((targetMonth % 12) + 12) % 12;
   return buildDepositDate(year, monthIndex, depositDay);
 };
-const firstDepositOnOrAfter = (startTs, monthsPerPeriod, depositDay) => {
+const firstDepositOnOrAfter = (start, monthsPerPeriod, depositDay, referenceTime = start) => {
   if (!(monthsPerPeriod > 0)) return null;
-  const startDate = new Date(startTs);
-  startDate.setHours(0, 0, 0, 0);
-  let year = startDate.getFullYear();
-  let monthIndex = startDate.getMonth();
-  let candidate = buildDepositDate(year, monthIndex, depositDay);
-  while (candidate <= startTs) {
-    monthIndex += monthsPerPeriod;
-    year += Math.floor(monthIndex / 12);
-    monthIndex = ((monthIndex % 12) + 12) % 12;
-    candidate = buildDepositDate(year, monthIndex, depositDay);
-    if (!Number.isFinite(candidate)) return null;
-  }
-  return candidate;
+  // Anchor quarterly and yearly payments to the start month. Reopening
+  // the app in a different month must not reset the schedule.
+  const first = new Date(start);
+  const ref = new Date(referenceTime);
+  const offset = (ref.getFullYear() - first.getFullYear()) * 12
+    + ref.getMonth() - first.getMonth();
+  const period = Math.max(1, Math.floor(offset / monthsPerPeriod) + 1);
+  const nextDeposit = addMonthsForDeposit(start, period * monthsPerPeriod - 1, depositDay);
+  // Chart points are month openings, so this month's closing payment is
+  // still due even when the projection is run on the final calendar day.
+  return nextDeposit;
 };
 const DEPOSIT_MONTH_STEPS = { monthly: 1, quarterly: 3, yearly: 12 };
 
@@ -1148,12 +1151,7 @@ const createDepositIterator = (asset, referenceTime = Date.now()) => {
   if (!(amountRaw > 0)) return null;
   const depositDay = DEFAULT_DEPOSIT_DAY;
   const start = getStartDate(asset);
-  const scheduleStart = Math.max(referenceTime, start);
-  let nextDeposit = firstDepositOnOrAfter(
-    scheduleStart,
-    monthsPerPeriod,
-    depositDay,
-  );
+  let nextDeposit = firstDepositOnOrAfter(start, monthsPerPeriod, depositDay, referenceTime);
   if (!Number.isFinite(nextDeposit)) return null;
   const consumeBefore = (limit) => {
     if (!Number.isFinite(limit) || nextDeposit == null) return 0;
@@ -1761,7 +1759,17 @@ const getPassiveIncomeTargetDate = () => {
 
 const applyPassiveGrowth = (value, fromTime, toTime, annualRate) => {
   if (!(toTime > fromTime) || !Number.isFinite(value)) return value || 0;
-  const years = (toTime - fromTime) / MS_PER_YEAR;
+  // Calendar anniversaries give a full annual return even across leap days.
+  const months = Forecast.elapsedMonths(fromTime, toTime);
+  const day = new Date(fromTime).getDate();
+  const origin = new Date(fromTime);
+  const anniversary = offset => {
+    const date = new Date(addMonthsForDeposit(fromTime, offset, day));
+    return date.setHours(origin.getHours(), origin.getMinutes(), origin.getSeconds(), origin.getMilliseconds());
+  };
+  const previous = anniversary(months);
+  const next = anniversary(months + 1);
+  const years = (months + (toTime - previous) / (next - previous)) / 12;
   if (!(years > 0)) return value || 0;
   const rateDecimal = (parseFloat(annualRate) || 0) / 100;
   if (rateDecimal === 0) return value || 0;
@@ -1843,11 +1851,8 @@ const calculatePassiveAssetValueAt = (
 
 const liabilityBalanceAfterMonths = (liability, months) => {
   let balance = liability.value;
-  const rate = (liability.interest || 0) / 100 / 12;
-  const pay = liability.monthlyPayment || 0;
-  for (let i = 0; i < months && balance > 0; i++) {
-    balance = balance * (1 + rate);
-    balance = Math.max(0, balance - Math.min(balance, pay));
+  for (let month = 1; month <= months && balance > 0; month++) {
+    balance = Forecast.loanMonth(liability, balance, month).balance;
   }
   return balance;
 };
@@ -1856,8 +1861,7 @@ const calculateCurrentLiability = (liability, now = Date.now()) => {
   if (!liability) return 0;
   const start = getStartDate(liability);
   if (now < start) return 0;
-  const years = (now - start) / (1000 * 60 * 60 * 24 * 365.25);
-  const months = Math.floor(years * 12);
+  const months = Forecast.elapsedMonths(start, now);
   return liabilityBalanceAfterMonths(liability, months);
 };
 
@@ -1879,551 +1883,154 @@ function calculatePassiveWorth(now = Date.now()) {
   }, 0);
 }
 
-// Generic FV with selectable compounding frequency (periods per year)
+// A chart point represents the opening of a month. Rebuild on each forecast
+// so a tab left open over a month boundary never reuses stale dates.
+function getForecastLabels(years) {
+  const now = new Date();
+  return Array.from({ length: years * 12 + 1 }, (_, i) =>
+    new Date(now.getFullYear(), now.getMonth() + i, 1));
+}
 
-// Forecast labels memo
-const getForecastLabels = (() => {
-  const memo = new Map();
-  return (years) => {
-    if (memo.has(years)) return memo.get(years);
-    const totalMonths = years * 12;
-    const labels = Array.from({ length: totalMonths + 1 }, (_, i) => {
-      const d = new Date();
-      d.setMonth(d.getMonth() + i, 1);
-      d.setHours(0, 0, 0, 0);
-      return d;
-    });
-    memo.set(years, labels);
-    return labels;
-  };
-})();
+function scheduledAmounts(item, amount, times, now) {
+  const iterator = createDepositIterator({
+    ...item, originalDeposit: amount,
+  }, now);
+  return times.map(time => iterator?.consumeBefore(time) || 0);
+}
+
+// Both stress tests and the main chart use the same start, contribution and
+// event ordering. A stress run only needs one scenario and its selected assets.
+function projectPortfolio(selected, times, events, keys, includeBreakdown = false) {
+  const now = Date.now();
+  const totals = Object.fromEntries(keys.map(key => [key, times.map(() => 0)]));
+  const transfers = times.map(() => 0);
+  const series = new Map();
+  const details = [];
+  const tax = computeAssetTaxDetails().detailMap;
+  const sorted = [...events].sort((a, b) => a.date - b.date);
+  for (const asset of selected) {
+    const id = asset.dateAdded;
+    const start = getStartDate(asset);
+    const deposits = scheduledAmounts(asset, asset.originalDeposit, times, now);
+    const assetEvents = sorted.filter(event =>
+      event.assetId != null && event.assetId === id && event.date >= start);
+    const values = {};
+    const annualRates = {};
+    const grossRates = {};
+    for (const key of keys) {
+      grossRates[key] = getGrossRate(asset, key);
+      annualRates[key] = tax.get(id)?.[key]?.netRate ?? grossRates[key];
+      values[key] = Forecast.projectAsset({
+        opening: Number(asset.value) || 0,
+        annualReturn: annualRates[key],
+        start: start <= now ? times[0] : start,
+        times, deposits, events: assetEvents,
+      });
+      values[key].forEach((value, i) => { totals[key][i] += value; });
+    }
+    if (!asset.excludeNetCashflow) {
+      deposits.forEach((amount, i) => { transfers[i] += amount; });
+    }
+    series.set(id, values);
+    if (includeBreakdown) {
+      details.push({ id, name: asset.name, ...values, annualRates, grossRates, tax: tax.get(id) });
+    }
+  }
+
+  // Global shocks are one-off cash adjustments. A percentage applies to the
+  // balance at the event, never to subsequent deposits.
+  const globalEvents = sorted.filter(event => event.assetId == null);
+  if (globalEvents.length) {
+    const adjustments = {};
+    for (const key of keys) {
+      let cash = 0;
+      let next = 0;
+      adjustments[key] = times.map((time, i) => {
+        while (next < globalEvents.length && globalEvents[next].date <= time) {
+          const event = globalEvents[next++];
+          cash += event.isPercent ? (totals[key][i] + cash) * event.amount / 100 : event.amount;
+        }
+        totals[key][i] += cash;
+        return cash;
+      });
+    }
+    if (includeBreakdown) {
+      details.push({ id: "__global_events__", name: "One-off events (net)", ...adjustments, isGlobalEvent: true });
+    }
+  }
+  return { totals, transfers, series, details };
+}
 
 function buildForecastScenarios(yearsOverride = null, opts = {}) {
-  const passiveOnly = !!(opts && opts.passiveOnly);
-  const includeBreakdown = !!(opts && opts.includeBreakdown);
-  const years =
-    yearsOverride && yearsOverride > 0 ? yearsOverride : getGoalHorizonYears();
+  const { passiveOnly = false, includeBreakdown = false } = opts;
+  const years = yearsOverride > 0 ? yearsOverride : getGoalHorizonYears();
   const labels = getForecastLabels(years);
-  const labelTimes = labels.map((d) => d.getTime());
-  const totalMonths = years * 12;
-  const nowTs = Date.now();
+  const times = labels.map(Number);
+  const selected = passiveOnly ? assets.filter(a => a.includeInPassive !== false) : assets;
+  const { totals, transfers, series, details } = projectPortfolio(
+    selected, times, scenarioEventsEnabled ? simEvents : [], SCENARIO_KEYS, includeBreakdown,
+  );
 
-  const base = Array(labels.length).fill(0);
-  const low = Array(labels.length).fill(0);
-  const high = Array(labels.length).fill(0);
-  const assetTotalsBase = includeBreakdown
-    ? Array(labels.length).fill(0)
-    : null;
-  const assetTotalsLow = includeBreakdown ? Array(labels.length).fill(0) : null;
-  const assetTotalsHigh = includeBreakdown
-    ? Array(labels.length).fill(0)
-    : null;
-  const liabilityTotalsBase = includeBreakdown
-    ? Array(labels.length).fill(0)
-    : null;
-  const liabilityTotalsLow = includeBreakdown
-    ? Array(labels.length).fill(0)
-    : null;
-  const liabilityTotalsHigh = includeBreakdown
-    ? Array(labels.length).fill(0)
-    : null;
-  const incomeTotalsBase = Array(labels.length).fill(0);
-  const incomeTotalsLow = Array(labels.length).fill(0);
-  const incomeTotalsHigh = Array(labels.length).fill(0);
-  const expenseTotalsBase = Array(labels.length).fill(0);
-  const expenseTotalsLow = Array(labels.length).fill(0);
-  const expenseTotalsHigh = Array(labels.length).fill(0);
-  const liabilityPaymentTotals = includeBreakdown
-    ? Array(labels.length).fill(0)
-    : null;
-  const assetDepositTotals = Array(labels.length).fill(0);
-  const netCashFlowBase = Array(labels.length).fill(0);
-  const netCashFlowLow = Array(labels.length).fill(0);
-  const netCashFlowHigh = Array(labels.length).fill(0);
-  let cumulativeLiabilityPayments = null;
-
-  const nextAssetForecasts = new Map();
-  const assetDetails = includeBreakdown ? [] : null;
-  let incomeDetail = null;
-  let expenseDetail = null;
-  const globalEvents = [];
-  const eventsByAsset = new Map();
-  const activeEvents = scenarioEventsEnabled ? simEvents : [];
-  const consideredAssets = passiveOnly
-    ? assets.filter((a) => a && a.includeInPassive !== false)
-    : assets;
-  const assetIds = new Set(consideredAssets.map((a) => a.dateAdded));
-  const taxDetails = computeAssetTaxDetails();
-  const taxDetailMap = taxDetails.detailMap;
-
-  activeEvents.forEach((ev) => {
-    if (ev.assetId && assetIds.has(ev.assetId)) {
-      if (!eventsByAsset.has(ev.assetId)) eventsByAsset.set(ev.assetId, []);
-      eventsByAsset.get(ev.assetId).push(ev);
-    } else {
-      globalEvents.push(ev);
+  if (!passiveOnly) {
+    const now = Date.now();
+    const flows = times.map(() => 0);
+    for (const item of incomes) {
+      scheduledAmounts(item, item.amount, times, now).forEach((amount, i) => { flows[i] += amount; });
     }
-  });
+    for (const item of expenses) {
+      scheduledAmounts(item, item.amount, times, now).forEach((amount, i) => { flows[i] -= amount; });
+    }
 
-  assets.forEach((asset) => {
-    if (passiveOnly && asset?.includeInPassive === false) return;
-    const startTimestamp = getStartDate(asset);
-    const nowTs = Date.now();
-    const initialValue = asset.value || 0;
-    const principal = calculateCurrentValue(asset);
-    const depositIterator = createDepositIterator(asset, nowTs);
-    const assetEvents = (eventsByAsset.get(asset.dateAdded) || []).sort(
-      (a, b) => a.date - b.date,
-    );
-    let eventIndex = 0;
-    let active = nowTs >= startTimestamp;
-    let depositRunning = 0;
-    let valueBase = active ? principal : initialValue;
-    let valueLow = valueBase;
-    let valueHigh = valueBase;
-    const taxDetail = taxDetailMap.get(asset.dateAdded);
-    const grossBase = getGrossRate(asset, "base");
-    const grossLow = getGrossRate(asset, "low");
-    const grossHigh = getGrossRate(asset, "high");
-    const netBase = taxDetail?.base?.netRate ?? grossBase;
-    const netLow = taxDetail?.low?.netRate ?? grossLow;
-    const netHigh = taxDetail?.high?.netRate ?? grossHigh;
-    const rateBase = netBase / 100 / 12;
-    const rateLow = netLow / 100 / 12;
-    const rateHigh = netHigh / 100 / 12;
-    const annualBase = netBase;
-    const annualLow = netLow;
-    const annualHigh = netHigh;
-    const arrBase = [];
-    const arrLow = [];
-    const arrHigh = [];
-    for (let i = 0; i <= totalMonths; i++) {
-      const currentTimestamp = labelTimes[i];
-      if (!active && currentTimestamp >= startTimestamp) {
+    const debts = new Map();
+    for (const loan of liabilities) {
+      const start = getStartDate(loan);
+      let active = start <= now;
+      let month = Forecast.elapsedMonths(start, now);
+      let balance = active ? calculateCurrentLiability(loan, now) : loan.value;
+      const outstanding = times.map((time, i) => {
+        if (!active && time < start) return 0;
+        if (active && i > 0 && balance > 0) {
+          const step = Forecast.loanMonth(loan, balance, ++month);
+          balance = step.balance;
+          transfers[i] += step.payment;
+        }
         active = true;
-        valueBase = initialValue;
-        valueLow = initialValue;
-        valueHigh = initialValue;
-      }
-      if (active && depositIterator) {
-        const catchUp = depositIterator.consumeBefore(currentTimestamp);
-        if (catchUp) {
-          valueBase += catchUp;
-          valueLow += catchUp;
-          valueHigh += catchUp;
-          depositRunning += catchUp;
-        }
-      }
-      while (eventIndex < assetEvents.length) {
-        const evt = assetEvents[eventIndex];
-        if (currentTimestamp < evt.date) break;
-        if (evt.date < startTimestamp) {
-          eventIndex++;
-          continue;
-        }
-        if (!active) {
-          active = true;
-          valueBase = initialValue;
-          valueLow = initialValue;
-          valueHigh = initialValue;
-        }
-        if (evt.isPercent) {
-          const factor = 1 + evt.amount / 100;
-          valueBase *= factor;
-          valueLow *= factor;
-          valueHigh *= factor;
-        } else {
-          valueBase += evt.amount;
-          valueLow += evt.amount;
-          valueHigh += evt.amount;
-        }
-        eventIndex++;
-      }
-      const baseVal = active ? valueBase : 0;
-      const lowVal = active ? valueLow : 0;
-      const highVal = active ? valueHigh : 0;
-      arrBase[i] = baseVal;
-      arrLow[i] = lowVal;
-      arrHigh[i] = highVal;
-      base[i] += baseVal;
-      low[i] += lowVal;
-      high[i] += highVal;
-      if (!asset.excludeNetCashflow) assetDepositTotals[i] += depositRunning;
-      if (includeBreakdown) {
-        assetTotalsBase[i] += baseVal;
-        assetTotalsLow[i] += lowVal;
-        assetTotalsHigh[i] += highVal;
-      }
-      if (active && i < labels.length - 1) {
-        valueBase *= 1 + rateBase;
-        valueLow *= 1 + rateLow;
-        valueHigh *= 1 + rateHigh;
-        if (depositIterator) {
-          const monthEnd = labelTimes[i + 1];
-          const addition = depositIterator.consumeBefore(monthEnd);
-          if (addition) {
-            valueBase += addition;
-            valueLow += addition;
-            valueHigh += addition;
-            depositRunning += addition;
-          }
-        }
-      }
-    }
-    nextAssetForecasts.set(asset.dateAdded, {
-      base: arrBase,
-      low: arrLow,
-      high: arrHigh,
-    });
-    if (includeBreakdown)
-      assetDetails.push({
-        id: asset.dateAdded,
-        name: asset.name,
-        base: arrBase,
-        low: arrLow,
-        high: arrHigh,
-        annualRates: {
-          base: annualBase,
-          low: annualLow,
-          high: annualHigh,
-        },
-        grossRates: {
-          base: grossBase,
-          low: grossLow,
-          high: grossHigh,
-        },
-        tax: taxDetail,
+        return -balance;
       });
-  });
-
-  globalEvents.forEach((event) => {
-    const eventDate = new Date(event.date);
-    const idx = labels.findIndex((label) => label >= eventDate);
-    if (idx < 0) return;
-    if (event.isPercent) {
-      const factor = 1 + event.amount / 100;
-      for (let i = idx; i <= totalMonths; i++) {
-        base[i] *= factor;
-        low[i] *= factor;
-        high[i] *= factor;
-      }
-    } else {
-      for (let i = idx; i <= totalMonths; i++) {
-        base[i] += event.amount;
-        low[i] += event.amount;
-        high[i] += event.amount;
+      debts.set(loan.dateAdded, outstanding);
+      for (const key of SCENARIO_KEYS) {
+        outstanding.forEach((value, i) => { totals[key][i] += value; });
       }
     }
-  });
 
-  const nextLiabilityForecasts = new Map();
-  if (!passiveOnly) {
-    const paymentRunning = { base: 0, low: 0, high: 0 };
-    liabilities.forEach((liability) => {
-      const startTimestamp = getStartDate(liability);
-      const startDateObj = new Date(startTimestamp);
-      const nowTs = Date.now();
-      let active = nowTs >= startTimestamp;
-      let outstanding = active
-        ? calculateCurrentLiability(liability)
-        : liability.value || 0;
-      const rate = (liability.interest || 0) / 100 / 12;
-      const payment = liability.monthlyPayment || 0;
-      const arr = [];
-      for (let i = 0; i <= totalMonths; i++) {
-        const currentDate = labels[i];
-        if (!active && currentDate >= startDateObj) {
-          active = true;
-          outstanding = liability.value || 0;
-        }
-        const currentOutstanding = active ? outstanding : 0;
-        arr[i] = -currentOutstanding;
-        base[i] += arr[i];
-        low[i] += arr[i];
-        high[i] += arr[i];
-        if (includeBreakdown) {
-          liabilityTotalsBase[i] += arr[i];
-          liabilityTotalsLow[i] += arr[i];
-          liabilityTotalsHigh[i] += arr[i];
-        }
-        let paymentApplied = 0;
-        if (active && outstanding > 0) {
-          outstanding = outstanding * (1 + rate);
-          paymentApplied = Math.min(outstanding, payment);
-          outstanding = Math.max(0, outstanding - paymentApplied);
-        }
-        if (includeBreakdown && paymentApplied > 0 && liabilityPaymentTotals) {
-          liabilityPaymentTotals[i] += paymentApplied;
-        }
-        if (paymentApplied > 0) {
-          paymentRunning.base += paymentApplied;
-          paymentRunning.low += paymentApplied;
-          paymentRunning.high += paymentApplied;
-        }
-      }
-      nextLiabilityForecasts.set(liability.dateAdded, arr);
+    // With income recorded, use the remaining cash, not gross income plus
+    // the investments and principal repayments already funded by that cash.
+    const trackIncome = incomes.some(item => item.amount > 0 && DEPOSIT_MONTH_STEPS[item.frequency]);
+    let running = 0;
+    const cash = flows.map((amount, i) => {
+      running += amount - (trackIncome ? transfers[i] : 0);
+      return running;
     });
-    if (liabilityPaymentTotals) {
-      cumulativeLiabilityPayments = Array(liabilityPaymentTotals.length).fill(
-        0,
-      );
-      for (let i = 0; i < liabilityPaymentTotals.length; i++) {
-        const prev = i > 0 ? cumulativeLiabilityPayments[i - 1] : 0;
-        cumulativeLiabilityPayments[i] =
-          prev + (liabilityPaymentTotals[i] || 0);
-      }
+    for (const key of SCENARIO_KEYS) {
+      cash.forEach((value, i) => { totals[key][i] += value; });
     }
-  }
-
-  if (!passiveOnly) {
-    incomes.forEach((income) => {
-      if (!income) return;
-      const startTimestamp = getStartDate(income);
-      const startDateObj = new Date(startTimestamp);
-      const iterator = createDepositIterator(
-        {
-          frequency: income.frequency,
-          originalDeposit: income.amount,
-          dateAdded: income.dateAdded,
-          startDate: startTimestamp,
-          depositDay: DEFAULT_DEPOSIT_DAY,
-        },
-        nowTs,
-      );
-      let running = 0;
-      for (let i = 0; i <= totalMonths; i++) {
-        const currentDate = labels[i];
-        if (iterator) {
-          const addition = iterator.consumeBefore(currentDate.getTime());
-          if (addition) running += addition;
-        }
-        const active = currentDate >= startDateObj;
-        const contribution = active ? running : 0;
-        incomeTotalsBase[i] += contribution;
-        incomeTotalsLow[i] += contribution;
-        incomeTotalsHigh[i] += contribution;
-      }
-    });
-
-    for (let i = 0; i < labels.length; i++) {
-      const incBase = incomeTotalsBase[i] || 0;
-      const incLow = incomeTotalsLow[i] || 0;
-      const incHigh = incomeTotalsHigh[i] || 0;
-      base[i] += incBase;
-      low[i] += incLow;
-      high[i] += incHigh;
-    }
-
-    if (includeBreakdown && incomes.length) {
-      incomeDetail = {
-        id: "__incomes__",
-        name: "Income contributions",
-        base: [...incomeTotalsBase],
-        low: [...incomeTotalsLow],
-        high: [...incomeTotalsHigh],
-        isIncome: true,
-        annualRates: { base: 0, low: 0, high: 0 },
-        grossRates: { base: 0, low: 0, high: 0 },
-      };
-      assetDetails.push(incomeDetail);
-    }
-  }
-
-  if (!passiveOnly) {
-    expenses.forEach((expense) => {
-      if (!expense) return;
-      const startTimestamp = getStartDate(expense);
-      const startDateObj = new Date(startTimestamp);
-      const iterator = createDepositIterator(
-        {
-          frequency: expense.frequency,
-          originalDeposit: expense.amount,
-          dateAdded: expense.dateAdded,
-          startDate: startTimestamp,
-          depositDay: DEFAULT_DEPOSIT_DAY,
-        },
-        nowTs,
-      );
-      let running = 0;
-      const arrBase = [];
-      const arrLow = [];
-      const arrHigh = [];
-      for (let i = 0; i <= totalMonths; i++) {
-        const currentDate = labels[i];
-        if (iterator) {
-          const addition = iterator.consumeBefore(currentDate.getTime());
-          if (addition) running += addition;
-        }
-        const active = currentDate >= startDateObj;
-        const contribution = active ? running : 0;
-        const expenseVal = -contribution;
-        expenseTotalsBase[i] += contribution;
-        expenseTotalsLow[i] += contribution;
-        expenseTotalsHigh[i] += contribution;
-        arrBase[i] = expenseVal;
-        arrLow[i] = expenseVal;
-        arrHigh[i] = expenseVal;
-        base[i] += expenseVal;
-        low[i] += expenseVal;
-        high[i] += expenseVal;
-      }
-      if (includeBreakdown && expenses.length) {
-        if (!expenseDetail) {
-          expenseDetail = {
-            id: "__expenses__",
-            name: "Expenses",
-            base: Array(labels.length).fill(0),
-            low: Array(labels.length).fill(0),
-            high: Array(labels.length).fill(0),
-            isExpense: true,
-            annualRates: { base: 0, low: 0, high: 0 },
-            grossRates: { base: 0, low: 0, high: 0 },
-          };
-          assetDetails.push(expenseDetail);
-        }
-        for (let i = 0; i < labels.length; i++) {
-          expenseDetail.base[i] += arrBase[i] || 0;
-          expenseDetail.low[i] += arrLow[i] || 0;
-          expenseDetail.high[i] += arrHigh[i] || 0;
-        }
-      }
-    });
-  }
-
-  for (let i = 0; i < labels.length; i++) {
-    const incBase = incomeTotalsBase[i] || 0;
-    const incLow = incomeTotalsLow[i] || 0;
-    const incHigh = incomeTotalsHigh[i] || 0;
-    const expBase = expenseTotalsBase[i] || 0;
-    const expLow = expenseTotalsLow[i] || 0;
-    const expHigh = expenseTotalsHigh[i] || 0;
-    const assetDeposits = assetDepositTotals[i] || 0;
-    netCashFlowBase[i] = incBase - expBase - assetDeposits;
-    netCashFlowLow[i] = incLow - expLow - assetDeposits;
-    netCashFlowHigh[i] = incHigh - expHigh - assetDeposits;
-  }
-
-  if (includeBreakdown) {
-    const diffTolerance = 0.005;
-    if (liabilityPaymentTotals && cumulativeLiabilityPayments) {
-      liabilityPaymentTotals.splice(
-        0,
-        liabilityPaymentTotals.length,
-        ...cumulativeLiabilityPayments,
-      );
-    }
-    if (incomeDetail) {
-      const surplusBase = Array(labels.length).fill(0);
-      const surplusLow = Array(labels.length).fill(0);
-      const surplusHigh = Array(labels.length).fill(0);
-      const incomePortionBase = Array(labels.length).fill(0);
-      const incomePortionLow = Array(labels.length).fill(0);
-      const incomePortionHigh = Array(labels.length).fill(0);
-      for (let i = 0; i < labels.length; i++) {
-        const payments = liabilityPaymentTotals
-          ? liabilityPaymentTotals[i] || 0
-          : 0;
-        const expBase = expenseTotalsBase[i] || 0;
-        const expLow = expenseTotalsLow[i] || 0;
-        const expHigh = expenseTotalsHigh[i] || 0;
-        const incBase = incomeTotalsBase[i] || 0;
-        const incLow = incomeTotalsLow[i] || 0;
-        const incHigh = incomeTotalsHigh[i] || 0;
-        const totalOutflowBase = payments + expBase;
-        const totalOutflowLow = payments + expLow;
-        const totalOutflowHigh = payments + expHigh;
-        const surplusValBase = Math.max(0, incBase - totalOutflowBase);
-        const surplusValLow = Math.max(0, incLow - totalOutflowLow);
-        const surplusValHigh = Math.max(0, incHigh - totalOutflowHigh);
-        surplusBase[i] = surplusValBase;
-        surplusLow[i] = surplusValLow;
-        surplusHigh[i] = surplusValHigh;
-        incomePortionBase[i] = incBase - surplusValBase;
-        incomePortionLow[i] = incLow - surplusValLow;
-        incomePortionHigh[i] = incHigh - surplusValHigh;
-      }
-      incomeDetail.base = incomePortionBase;
-      incomeDetail.low = incomePortionLow;
-      incomeDetail.high = incomePortionHigh;
-      const hasSurplus = surplusBase.some((v) => Math.abs(v) > diffTolerance);
-      if (hasSurplus) {
-        assetDetails.push({
-          id: "__cashflow_surplus__",
-          name: "Income left after expenses & liabilities",
-          base: surplusBase,
-          low: surplusLow,
-          high: surplusHigh,
-          isIncomeSurplus: true,
-        });
-      }
-    }
-    const diffBase = Array(labels.length).fill(0);
-    const diffLow = Array(labels.length).fill(0);
-    const diffHigh = Array(labels.length).fill(0);
-    let hasDiff = false;
-    for (let i = 0; i < labels.length; i++) {
-      const baseAssets = assetTotalsBase ? assetTotalsBase[i] || 0 : 0;
-      const lowAssets = assetTotalsLow ? assetTotalsLow[i] || 0 : 0;
-      const highAssets = assetTotalsHigh ? assetTotalsHigh[i] || 0 : 0;
-      const baseLiabs = liabilityTotalsBase ? liabilityTotalsBase[i] || 0 : 0;
-      const lowLiabs = liabilityTotalsLow ? liabilityTotalsLow[i] || 0 : 0;
-      const highLiabs = liabilityTotalsHigh ? liabilityTotalsHigh[i] || 0 : 0;
-      const baseIncome = incomeTotalsBase[i] || 0;
-      const lowIncome = incomeTotalsLow[i] || 0;
-      const highIncome = incomeTotalsHigh[i] || 0;
-      const baseExpenses = expenseTotalsBase[i] || 0;
-      const lowExpenses = expenseTotalsLow[i] || 0;
-      const highExpenses = expenseTotalsHigh[i] || 0;
-      const baseDiff =
-        (base[i] || 0) - baseAssets - baseLiabs - baseIncome + baseExpenses;
-      const lowDiff =
-        (low[i] || 0) - lowAssets - lowLiabs - lowIncome + lowExpenses;
-      const highDiff =
-        (high[i] || 0) - highAssets - highLiabs - highIncome + highExpenses;
-      diffBase[i] = baseDiff;
-      diffLow[i] = lowDiff;
-      diffHigh[i] = highDiff;
-      if (
-        Math.abs(baseDiff) > diffTolerance ||
-        Math.abs(lowDiff) > diffTolerance ||
-        Math.abs(highDiff) > diffTolerance
-      ) {
-        hasDiff = true;
-      }
-    }
-    if (hasDiff) {
-      assetDetails.push({
-        id: "__global_events__",
-        name: "One-off events (net)",
-        base: diffBase,
-        low: diffLow,
-        high: diffHigh,
-        isGlobalEvent: true,
+    if (includeBreakdown && cash.some(value => value !== 0)) {
+      details.push({
+        id: "__cashflow_surplus__", name: "Cumulative cash balance",
+        base: cash, low: cash, high: cash, isIncomeSurplus: true,
       });
     }
-  }
-
-  if (!passiveOnly) {
-    assetForecasts = nextAssetForecasts;
-    liabilityForecasts = nextLiabilityForecasts;
-    netCashFlowForecasts = {
-      base: netCashFlowBase,
-      low: netCashFlowLow,
-      high: netCashFlowHigh,
-    };
+    assetForecasts = series;
+    liabilityForecasts = debts;
+    netCashFlowForecasts = { base: cash, low: cash, high: cash };
   }
 
   const scenarios = {
-    labels,
-    base,
-    low,
-    high,
-    minSeriesValue: Math.min(...base, ...low, ...high),
-    currentBaseline: passiveOnly
-      ? calculatePassiveWorth()
-      : calculateNetWorth(),
+    labels, ...totals,
+    minSeriesValue: Math.min(...totals.base, ...totals.low, ...totals.high),
+    currentBaseline: passiveOnly ? calculatePassiveWorth() : calculateNetWorth(),
   };
-  if (includeBreakdown) scenarios.assetDetails = assetDetails;
+  if (includeBreakdown) scenarios.assetDetails = details;
   if (!passiveOnly) lastForecastScenarios = scenarios;
   return scenarios;
 }
@@ -2437,6 +2044,11 @@ function getSnapshotForecastSeries() {
   }));
 }
 
+// Compare at currency precision, keeping full precision during compounding.
+function reachesGoal(value) {
+  return Math.round(value * 100) >= Math.round(goalValue * 100);
+}
+
 function getGoalAchievementDatesFromScenarios(scenarios) {
   if (!scenarios || !(goalValue > 0)) {
     return { low: null, base: null, high: null };
@@ -2444,7 +2056,7 @@ function getGoalAchievementDatesFromScenarios(scenarios) {
   const findHitDate = (series) => {
     if (!Array.isArray(series)) return null;
     for (let i = 1; i < series.length; i++) {
-      if (series[i] >= goalValue) {
+      if (reachesGoal(series[i])) {
         const label = scenarios.labels?.[i];
         return label instanceof Date ? label.toISOString() : null;
       }
@@ -2652,8 +2264,8 @@ function showEditAsset(index) {
     a.startDate = a.explicitStartDate ?? getStartDate(a);
     const ret = parseFloat(f.querySelector("#editAssetReturn").value) || 0;
     a.return = ret;
-    a.lowGrowth = parseFloat(f.querySelector("#editLowGrowth").value) || ret;
-    a.highGrowth = parseFloat(f.querySelector("#editHighGrowth").value) || ret;
+    a.lowGrowth = scenarioReturn(f.querySelector("#editLowGrowth").value, ret);
+    a.highGrowth = scenarioReturn(f.querySelector("#editHighGrowth").value, ret);
     a.annualFeeRate = toNonNegativeNumber(
       f.querySelector("#editAssetAnnualFeeRate")?.value,
       0,
@@ -3586,8 +3198,6 @@ function updateFireForecastCard() {
 
   const annualCost = fireForecastCosts;
   const inflationPct = Number(fireForecastInflation) || 0;
-  const msPerYear = 1000 * 60 * 60 * 24 * 365.25;
-  const now = new Date();
   const retireDate =
     fireForecastRetireDate && isFinite(fireForecastRetireDate)
       ? new Date(fireForecastRetireDate)
@@ -3641,7 +3251,7 @@ function updateFireForecastCard() {
     const result = { withInflation: null, withoutInflation: null };
     for (let i = startIndex; i < labels.length; i++) {
       const date = labels[i];
-      const yearsAhead = Math.max(0, (date - now) / msPerYear);
+      const yearsAhead = i / 12;
       const inflationFactor = Math.pow(1 + inflationPct / 100, yearsAhead);
       let annualPassive = 0;
       assetDetails.forEach((detail) => {
@@ -4192,6 +3802,16 @@ function updateNetCashFlowCard() {
     }))
     .filter((row) => row.amount > 0);
 
+  const repaymentRows = liabilities
+    .filter(loan => isActive(loan) && calculateCurrentLiability(loan) > 0)
+    .map(loan => ({
+      name: loan.name || "Liability",
+      amount: loan.monthlyPayment || 0,
+      type: "Loan repayment (monthly average)",
+      isOutflow: true,
+    }))
+    .filter(row => row.amount > 0);
+
   const contributionRows = assets
     .filter((asset) => asset && asset.excludeNetCashflow !== true)
     .filter(isActive)
@@ -4203,7 +3823,7 @@ function updateNetCashFlowCard() {
     }))
     .filter((row) => row.amount > 0);
 
-  const rows = [...incomeRows, ...expenseRows, ...contributionRows].sort(
+  const rows = [...incomeRows, ...expenseRows, ...repaymentRows, ...contributionRows].sort(
     (a, b) =>
       (a.name || "").localeCompare(b.name || "", undefined, {
         sensitivity: "base",
@@ -4211,7 +3831,7 @@ function updateNetCashFlowCard() {
   );
 
   const incomeTotal = incomeRows.reduce((sum, row) => sum + row.amount, 0);
-  const expenseTotal = [...expenseRows, ...contributionRows].reduce(
+  const expenseTotal = [...expenseRows, ...repaymentRows, ...contributionRows].reduce(
     (sum, row) => sum + row.amount,
     0,
   );
@@ -5481,7 +5101,7 @@ function updateWealthChart() {
   let xMax = labels[labels.length - 1];
 
   if (goalValue > 0) {
-    const hitIdx = low.findIndex((v) => v >= goalValue);
+    const hitIdx = low.findIndex((v) => reachesGoal(v));
     if (hitIdx >= 0) {
       // Add a small buffer (6 months) beyond the hit point so the
       // marker isn't flush against the right edge and is easier to select.
@@ -5596,7 +5216,7 @@ function updateWealthChart() {
   if (goalValue > 0 && (assets.length > 0 || liabilities.length > 0)) {
     const getHit = (arr) => {
       for (let i = 1; i < arr.length; i++) {
-        if (arr[i].y >= goalValue) return arr[i].x;
+        if (reachesGoal(arr[i].y)) return arr[i].x;
       }
       return null;
     };
@@ -5659,7 +5279,7 @@ function getGoalHitsFromChart() {
   const getHit = (arr) => {
     if (!arr) return null;
     for (let i = 1; i < arr.length; i++)
-      if (arr[i].y >= goalValue) return arr[i].x;
+      if (reachesGoal(arr[i].y)) return arr[i].x;
     return null;
   };
   return {
@@ -5898,10 +5518,10 @@ function updateInflationImpactCard() {
   const rate =
     Math.max(0, parseFloat(rateInput?.value ?? inflationRate) || 0) / 100;
   const hits = getGoalHitsFromChart();
-  const now = new Date();
+  const firstMonth = getForecastLabels(0)[0];
   const yearsTo = (date) => {
     if (!date) return null;
-    return Math.max(0, (date - now) / (1000 * 60 * 60 * 24 * 365.25));
+    return Forecast.elapsedMonths(firstMonth, date) / 12;
   };
   const pv = (date) => {
     const years = yearsTo(date);
@@ -6156,7 +5776,8 @@ function updateFuturePortfolioCard() {
     };
   });
 
-  const periodStart = index > 0 ? labels[index - 1] : labels[index];
+  // The selected point already includes every event through this boundary.
+  const periodStart = labels[index];
   const periodStartTime = periodStart?.getTime?.();
   const targetTime = targetDate.getTime();
   const valueThreshold = 0.005;
@@ -6170,7 +5791,7 @@ function updateFuturePortfolioCard() {
     const activeEvents = scenarioEventsEnabled ? simEvents : [];
     activeEvents.forEach((event) => {
       if (!event || !Number.isFinite(event.date)) return;
-      if (event.date < periodStartTime || event.date > targetTime) return;
+      if (event.date <= periodStartTime || event.date > targetTime) return;
       if (event.assetId) {
         const list = adjustmentsByAsset.get(event.assetId) || [];
         list.push(event);
@@ -6418,88 +6039,13 @@ function forecastGoalDate(
   scenario = "base",
   assetIdSet = null,
 ) {
-  const years = getGoalHorizonYears();
-  const labels = getForecastLabels(years);
-  const totalMonths = years * 12;
-  let base = Array(labels.length).fill(0);
-  const nowTs = Date.now();
-
-  const globalEvents = [];
-  const eventsByAsset = new Map();
-  const assetList = assetIdSet
-    ? assets.filter((a) => assetIdSet.has(a.dateAdded))
-    : assets;
-  const assetIds = new Set(assetList.map((a) => a.dateAdded));
-  const taxDetails = computeAssetTaxDetails();
-  const taxDetailMap = taxDetails.detailMap;
-  const baseEvents = scenarioEventsEnabled ? simEvents : [];
-  [...baseEvents, ...extraEvents].forEach((ev) => {
-    if (ev.assetId) {
-      if (assetIds.has(ev.assetId)) {
-        if (!eventsByAsset.has(ev.assetId)) eventsByAsset.set(ev.assetId, []);
-        eventsByAsset.get(ev.assetId).push(ev);
-      }
-    } else {
-      globalEvents.push(ev);
-    }
-  });
-
-  assetList.forEach((a) => {
-    const principal = calculateCurrentValue(a);
-    const assetEvents = (eventsByAsset.get(a.dateAdded) || []).sort(
-      (x, y) => x.date - y.date,
-    );
-    let evIdx = 0;
-    let v = principal;
-    const depositIterator = createDepositIterator(a, nowTs);
-    const taxDetail = taxDetailMap.get(a.dateAdded);
-    const netRate =
-      scenario === "low"
-        ? (taxDetail?.low?.netRate ?? getGrossRate(a, "low"))
-        : scenario === "high"
-          ? (taxDetail?.high?.netRate ?? getGrossRate(a, "high"))
-          : (taxDetail?.base?.netRate ?? getGrossRate(a, "base"));
-    const r = (netRate || 0) / 100 / 12;
-    for (let i = 0; i <= totalMonths; i++) {
-      const currentDate = labels[i];
-      if (depositIterator) {
-        const catchUp = depositIterator.consumeBefore(currentDate.getTime());
-        if (catchUp) v += catchUp;
-      }
-      while (
-        evIdx < assetEvents.length &&
-        currentDate >= new Date(assetEvents[evIdx].date)
-      ) {
-        const evt = assetEvents[evIdx];
-        v = evt.isPercent ? v * (1 + evt.amount / 100) : v + evt.amount;
-        evIdx++;
-      }
-      base[i] += v;
-      if (i < labels.length - 1) {
-        v *= 1 + r;
-        if (depositIterator) {
-          const monthEnd = labels[i + 1].getTime();
-          const addition = depositIterator.consumeBefore(monthEnd);
-          if (addition) v += addition;
-        }
-      }
-    }
-  });
-
-  globalEvents.forEach((ev) => {
-    const d = new Date(ev.date);
-    const idx = labels.findIndex((label) => label >= d);
-    if (idx >= 0) {
-      if (ev.isPercent) {
-        const factor = 1 + ev.amount / 100;
-        for (let i = idx; i <= totalMonths; i++) base[i] *= factor;
-      } else {
-        for (let i = idx; i <= totalMonths; i++) base[i] += ev.amount;
-      }
-    }
-  });
-
-  const hitIdx = base.findIndex((v) => v >= goalValue);
+  const labels = getForecastLabels(getGoalHorizonYears());
+  const times = labels.map(Number);
+  const selected = assetIdSet ? assets.filter(a => assetIdSet.has(a.dateAdded)) : assets;
+  const events = [...(scenarioEventsEnabled ? simEvents : []), ...extraEvents];
+  const { totals } = projectPortfolio(selected, times, events, [scenario]);
+  const base = totals[scenario];
+  const hitIdx = base.findIndex((v) => reachesGoal(v));
   return { hitDate: hitIdx >= 0 ? labels[hitIdx] : null };
 }
 
@@ -7106,8 +6652,8 @@ function handleFormSubmit(e) {
       newAsset.depositDay = DEFAULT_DEPOSIT_DAY;
       const ret = parseFloat(form.assetReturn.value) || 0;
       newAsset.return = ret;
-      newAsset.lowGrowth = parseFloat(form.lowGrowth.value) || ret;
-      newAsset.highGrowth = parseFloat(form.highGrowth.value) || ret;
+      newAsset.lowGrowth = scenarioReturn(form.lowGrowth.value, ret);
+      newAsset.highGrowth = scenarioReturn(form.highGrowth.value, ret);
       newAsset.annualFeeRate = toNonNegativeNumber(
         form.assetAnnualFeeRate?.value,
         0,
@@ -7949,8 +7495,12 @@ function handleFormSubmit(e) {
         yearly: 1,
       };
       const m = perYearMap[freq] || 12;
-      const fv = calculateFutureValueFreq(p, c, r, t, m);
-      const totalContrib = p + c * (t * m);
+      if (r <= -100 * m || t < 0 || Math.abs(t * 12 - Math.round(t * 12)) > 1e-8) {
+        $("compoundResult").textContent = "Use whole months and an interest rate above −100% per compounding interval.";
+        break;
+      }
+      const fv = Forecast.calculateFutureValueFreq(p, c, r, t, m);
+      const totalContrib = p + c * Math.round(t * 12);
       const totalInterest = fv - totalContrib;
       const yearly = totalInterest / (t || 1);
       const monthly = totalInterest / ((t || 1) * 12);
