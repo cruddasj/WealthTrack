@@ -2,6 +2,11 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Make better use of phone screens with roomier fields, larger tap targets and easier scrolling in dialogues.
+- Keep passive income growth accurate when a one-off event falls in a shorter month.
+
 ## 1.1.135 - 2026-12-21
 
 - Correct take-home estimates for bonuses, higher incomes, pension relief, National Insurance and student loans.
