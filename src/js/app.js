@@ -683,12 +683,13 @@ function computeAssetTaxDetails() {
   const band = getTaxBandConfig(taxSettings.band);
   const allowances = {
     income: toNonNegativeNumber(taxSettings.incomeAllowance, 0),
+    rental: 0,
     dividend: toNonNegativeNumber(taxSettings.dividendAllowance, 0),
     capital: toNonNegativeNumber(taxSettings.capitalAllowance, 0),
   };
 
   const scenarioTotals = SCENARIO_KEYS.reduce((acc, key) => {
-    acc[key] = { income: 0, dividend: 0, capital: 0 };
+    acc[key] = { income: 0, rental: 0, dividend: 0, capital: 0 };
     return acc;
   }, {});
 
@@ -711,7 +712,7 @@ function computeAssetTaxDetails() {
   const taxableRatios = SCENARIO_KEYS.reduce((acc, key) => {
     const totals = scenarioTotals[key];
     acc[key] = {};
-    ["income", "dividend", "capital"].forEach((type) => {
+    Object.keys(allowances).forEach((type) => {
       const total = totals[type] || 0;
       const allowance = allowances[type] || 0;
       if (!(total > 0)) {
@@ -769,6 +770,7 @@ function computeAssetTaxDetails() {
         annualFeeAmountUncapped,
         annualFeeEffectiveRate,
         annualTax: taxDue,
+        annualNet: grossAmount - taxDue - annualFeeAmount,
         taxableAmount,
         allowanceShare,
         taxRateApplied: meta?.rateKey ? band[meta.rateKey] || 0 : 0,
@@ -780,13 +782,13 @@ function computeAssetTaxDetails() {
 
   const totals = SCENARIO_KEYS.reduce((acc, scenario) => {
     acc[scenario] = {};
-    ["income", "dividend", "capital"].forEach((type) => {
+    Object.keys(allowances).forEach((type) => {
       const total = scenarioTotals[scenario][type] || 0;
       const allowance = allowances[type] || 0;
       const taxableRatio = taxableRatios[scenario][type] || 0;
       const taxable = total * taxableRatio;
       const taxRateKey =
-        type === "income"
+        type === "income" || type === "rental"
           ? "incomeRate"
           : type === "dividend"
             ? "dividendRate"
@@ -1963,8 +1965,7 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
 
 function buildForecastScenarios(yearsOverride = null, opts = {}) {
   const { passiveOnly = false, includeBreakdown = false } = opts;
-  const years = yearsOverride > 0 ? yearsOverride : getGoalHorizonYears();
-  const labels = getForecastLabels(years);
+  const labels = yearsOverride > 0 ? getForecastLabels(yearsOverride) : getGoalLabels();
   const times = labels.map(Number);
   const selected = passiveOnly ? assets.filter(a => a.includeInPassive !== false) : assets;
   const { totals, transfers, series, details } = projectPortfolio(
@@ -2055,7 +2056,7 @@ function getGoalAchievementDatesFromScenarios(scenarios) {
   }
   const findHitDate = (series) => {
     if (!Array.isArray(series)) return null;
-    for (let i = 1; i < series.length; i++) {
+    for (let i = 0; i < series.length; i++) {
       if (reachesGoal(series[i])) {
         const label = scenarios.labels?.[i];
         return label instanceof Date ? label.toISOString() : null;
@@ -2129,6 +2130,19 @@ function describeGoalDateImpact(baseDateIso, comparedDateIso) {
 function getGoalTargetYear() {
   return goalTargetDate ? new Date(goalTargetDate).getFullYear() : null;
 }
+// Whole-year charts can extend beyond the selected goal. Keep the final
+// December closing payment but exclude January events and later growth.
+function getGoalLabels() {
+  const labels = getForecastLabels(getGoalHorizonYears());
+  if (!goalTargetDate) return labels;
+  const end = new Date(goalTargetDate);
+  end.setHours(23, 59, 59, 999);
+  const within = labels.filter(date => date <= end);
+  if (!within.length) return [labels[0]];
+  if (end.getDate() !== 1) within.push(end);
+  return within;
+}
+
 function getGoalHorizonYears() {
   if (!goalTargetDate) return 30;
   const now = new Date();
@@ -2810,6 +2824,12 @@ const ensureChart = (ref, ctx, cfg) => {
   ref?.destroy();
   return new Chart(ctx, cfg);
 };
+// A required sale price must meet the target even at the displayed 0.01p tick.
+function minimumSalePrice(pence) {
+  const ticks = pence * 100;
+  return (Math.ceil(ticks - 4 * Number.EPSILON * ticks) / 100).toFixed(2);
+}
+
 const pieTooltip = (context) => {
   const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
   const pct = ((context.raw / total) * 100).toFixed(2);
@@ -3204,7 +3224,7 @@ function updateFireForecastCard() {
       : null;
   if (retireDate) retireDate.setHours(0, 0, 0, 0);
   let startIndex = 0;
-  if (retireDate) {
+  if (retireDate && retireDate.getTime() > startOfToday()) {
     startIndex = labels.findIndex((d) => d >= retireDate);
   }
   if (startIndex < 0) startIndex = labels.length;
@@ -3300,7 +3320,7 @@ function updateFireForecastCard() {
     const noInfl = coverage.withoutInflation;
     const formatCoverageHit = (hit) => {
       if (!hit) return '<span class="text-red-600">Not reached</span>';
-      if (hit.index === startIndex) {
+      if (hit.index === 0) {
         return '<span class="text-green-500">Goal met now</span>';
       }
       return `<span class="text-green-500">${formatMonthYear(hit.date)}</span>`;
@@ -3321,9 +3341,7 @@ function updateFireForecastCard() {
       : "Passive income also stays below today's living costs within this horizon.";
     let deltaLine = "";
     if (withInfl && noInfl && withInfl.date && noInfl.date) {
-      const deltaMonths = Math.round(
-        (withInfl.date - noInfl.date) / (1000 * 60 * 60 * 24 * 30.4375),
-      );
+      const deltaMonths = withInfl.index - noInfl.index;
       if (deltaMonths > 0) {
         deltaLine = `<p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Inflation delays coverage by about ${deltaMonths} month${
           deltaMonths === 1 ? "" : "s"
@@ -3374,7 +3392,7 @@ function refreshFireProjection() {
     return;
   }
   // Simple FIRE number using a safe withdrawal rate (SWR)
-  const r = Math.max(0.001, (withdrawalRate || 0) / 100);
+  const r = withdrawalRate / 100;
   const fireNumber = annualExpenses / r;
   const netWorth = calculateNetWorth();
   const progressPct = fireNumber > 0 ? (netWorth / fireNumber) * 100 : 0;
@@ -5215,7 +5233,7 @@ function updateWealthChart() {
   wrap.innerHTML = "";
   if (goalValue > 0 && (assets.length > 0 || liabilities.length > 0)) {
     const getHit = (arr) => {
-      for (let i = 1; i < arr.length; i++) {
+      for (let i = 0; i < arr.length; i++) {
         if (reachesGoal(arr[i].y)) return arr[i].x;
       }
       return null;
@@ -5278,7 +5296,7 @@ function getGoalHitsFromChart() {
   const ds = wealthChart.data?.datasets || [];
   const getHit = (arr) => {
     if (!arr) return null;
-    for (let i = 1; i < arr.length; i++)
+    for (let i = 0; i < arr.length; i++)
       if (reachesGoal(arr[i].y)) return arr[i].x;
     return null;
   };
@@ -5313,52 +5331,23 @@ function updateForecastRecommendationsCard(
     return;
   }
 
-  const now = new Date();
   const currentNetWorth = calculateNetWorth();
-  const firstLabel = labels[0];
-  const lastLabel = labels[labels.length - 1];
-  const minTime = firstLabel instanceof Date ? firstLabel.getTime() : null;
-  const maxTime = lastLabel instanceof Date ? lastLabel.getTime() : null;
   const horizons = [
     { years: 1, label: "In 1 year" },
     { years: 3, label: "In 3 years" },
     { years: 5, label: "In 5 years" },
   ];
 
-  const getValueAtDate = (series, targetDate) => {
-    if (!Array.isArray(series) || !(targetDate instanceof Date)) return null;
-    const targetTime = targetDate.getTime();
-    if (
-      (maxTime != null && targetTime > maxTime) ||
-      (minTime != null && targetTime < minTime)
-    ) {
-      return null;
-    }
-    let bestIndex = -1;
-    let smallestDiff = Infinity;
-    for (let i = 0; i < labels.length; i++) {
-      const label = labels[i];
-      if (!(label instanceof Date)) continue;
-      const diff = Math.abs(label.getTime() - targetTime);
-      if (diff < smallestDiff) {
-        smallestDiff = diff;
-        bestIndex = i;
-      }
-    }
-    if (bestIndex < 0) return null;
-    const value = series[bestIndex];
-    if (Number.isFinite(value)) return value;
-    if (value && typeof value.y === "number") return value.y;
-    return null;
-  };
-
   const segments = horizons
     .map((horizon) => {
-      const targetDate = new Date(now);
-      targetDate.setFullYear(targetDate.getFullYear() + horizon.years);
-      const lowValue = getValueAtDate(lowSeries, targetDate);
-      const baseValue = getValueAtDate(baseSeries, targetDate);
-      const highValue = getValueAtDate(highSeries, targetDate);
+      // Each series starts at month zero, regardless of today's day of month.
+      const index = horizon.years * 12;
+      const targetDate = labels[index];
+      if (!targetDate) return null;
+      const valueAt = series => series[index]?.y ?? series[index];
+      const lowValue = valueAt(lowSeries);
+      const baseValue = valueAt(baseSeries);
+      const highValue = valueAt(highSeries);
       const availableValues = [lowValue, baseValue, highValue].filter((v) =>
         Number.isFinite(v),
       );
@@ -5518,10 +5507,11 @@ function updateInflationImpactCard() {
   const rate =
     Math.max(0, parseFloat(rateInput?.value ?? inflationRate) || 0) / 100;
   const hits = getGoalHitsFromChart();
-  const firstMonth = getForecastLabels(0)[0];
+  const dates = wealthChart?.data?.datasets?.[0]?.data || [];
   const yearsTo = (date) => {
     if (!date) return null;
-    return Forecast.elapsedMonths(firstMonth, date) / 12;
+    const month = dates.findIndex(point => Number(point.x) === Number(date));
+    return month < 0 ? null : month / 12;
   };
   const pv = (date) => {
     const years = yearsTo(date);
@@ -6005,32 +5995,28 @@ function updateSnapshotChart() {
 
 function generateRandomEvents(labels, assetIdSet = null) {
   if (!assets.length) return [];
-  const years = Array.from(new Set(labels.map((d) => d.getFullYear())));
   const events = [];
   const assetList = assetIdSet
     ? assets.filter((a) => assetIdSet.has(a.dateAdded))
     : assets;
-  const earliestEventDate = startOfToday() + 24 * 60 * 60 * 1000;
-
-  years.forEach((y) => {
-    assetList.forEach((a) => {
-      if (Math.random() < 0.3) {
-        const m = Math.floor(Math.random() * 12);
-        const amt = Math.max(-15, Math.min(15, randomNormal(0, 5)));
-        let date = new Date(y, m, 1).getTime();
-        if (date < earliestEventDate) {
-          date = earliestEventDate;
-        }
-        events.push({
-          name: a.name,
-          assetId: a.dateAdded,
-          amount: amt,
-          isPercent: true,
-          date,
-        });
-      }
-    });
-  });
+  // One trial per twelve projected months. Partial years have proportionally
+  // fewer chances of a shock. Never move a past shock into tomorrow.
+  for (let i = 1; i < labels.length; i += 12) {
+    const periods = labels.slice(i, i + 12);
+    for (const asset of assetList) {
+      const start = getStartDate(asset);
+      const eligible = periods.filter(date => date >= start);
+      if (Math.random() >= 0.3 * eligible.length / 12) continue;
+      const date = eligible[Math.floor(Math.random() * eligible.length)];
+      events.push({
+        name: asset.name,
+        assetId: asset.dateAdded,
+        amount: Math.max(-15, Math.min(15, randomNormal(0, 5))),
+        isPercent: true,
+        date: date.getTime(),
+      });
+    }
+  }
   return events;
 }
 
@@ -6039,7 +6025,7 @@ function forecastGoalDate(
   scenario = "base",
   assetIdSet = null,
 ) {
-  const labels = getForecastLabels(getGoalHorizonYears());
+  const labels = getGoalLabels();
   const times = labels.map(Number);
   const selected = assetIdSet ? assets.filter(a => assetIdSet.has(a.dateAdded)) : assets;
   const events = [...(scenarioEventsEnabled ? simEvents : []), ...extraEvents];
@@ -6050,8 +6036,7 @@ function forecastGoalDate(
 }
 
 function runStressTest(iterations, scenario, assetIds) {
-  const years = getGoalHorizonYears();
-  const labels = getForecastLabels(years);
+  const labels = getGoalLabels();
   const idSet = new Set(assetIds);
   const baseline = forecastGoalDate([], scenario, idSet).hitDate;
   const results = [];
@@ -6064,9 +6049,12 @@ function runStressTest(iterations, scenario, assetIds) {
   }
   const reached = results.filter((d) => !!d).sort((a, b) => a - b);
   const pct = results.length ? (reached.length / results.length) * 100 : 0;
-  const median = reached.length
-    ? reached[Math.floor(reached.length / 2)]
-    : null;
+  const middle = Math.floor(reached.length / 2);
+  const median = reached.length % 2
+    ? reached[middle]
+    : reached.length
+      ? new Date((Number(reached[middle - 1]) + Number(reached[middle])) / 2)
+      : null;
   return {
     baseline,
     pct,
@@ -6954,13 +6942,14 @@ function handleFormSubmit(e) {
         const taxableAmount = scenarioDetail?.taxableAmount ?? 0;
         const allowanceCovered = scenarioDetail?.allowanceShare ?? 0;
         const value = calculateCurrentValue(asset);
-        const netAmount = annualGross - annualTax;
+        const fee = scenarioDetail?.annualFeeAmount ?? 0;
+        const netAmount = scenarioDetail?.annualNet ?? 0;
         const meta = metaFromTreatment(asset.taxTreatment);
         const totals = meta?.totalsKey
           ? taxDetails.totals[scenario]?.[meta.totalsKey] || null
           : null;
         const allowanceNote = (() => {
-          if (!meta?.totalsKey || !totals) return meta?.info || "";
+          if (!meta?.allowanceKey || !totals) return meta?.info || "";
           const covered = totals.allowanceCovered || 0;
           const taxable = totals.taxable || 0;
           return `Across all assets taxed as ${meta.allowanceLabel}, projected returns total ${fmtCurrency(
@@ -6989,6 +6978,7 @@ function handleFormSubmit(e) {
                 <tr><th class="px-4 py-2 font-medium">Tax due</th><td class="px-4 py-2 font-semibold">${fmtCurrency(
                   Math.max(0, annualTax),
                 )}</td></tr>
+                <tr><th class="px-4 py-2 font-medium">Platform fee</th><td class="px-4 py-2">${fmtCurrency(fee)}</td></tr>
                 <tr><th class="px-4 py-2 font-medium">Net return</th><td class="px-4 py-2">${fmtCurrency(
                   netAmount,
                 )} (${formatPercent(netRate)} net)</td></tr>
@@ -7014,15 +7004,15 @@ function handleFormSubmit(e) {
         ? toNonNegativeNumber(taxSettings[meta.allowanceSetting], 0)
         : 0;
       const taxableAmount =
-        meta?.allowanceKey && grossAmount > 0
+        meta?.rateKey && grossAmount > 0
           ? Math.max(0, grossAmount - allowance)
           : 0;
-      const allowanceCovered = grossAmount - taxableAmount;
+      const allowanceCovered = meta.allowanceKey ? Math.max(0, grossAmount - taxableAmount) : 0;
       const taxRate = meta?.rateKey ? band[meta.rateKey] || 0 : 0;
       const annualTax = taxableAmount * (taxRate / 100);
       const netAmount = grossAmount - annualTax;
       const netRate = rawValue > 0 ? (netAmount / rawValue) * 100 : grossRate;
-      const manualNote = meta?.totalsKey
+      const manualNote = meta?.allowanceKey
         ? `Assumes your full ${meta.allowanceLabel} of ${fmtCurrency(
             allowance,
           )} is available for this asset and taxed at ${formatPercent(taxRate)} after the allowance.`
@@ -7088,6 +7078,10 @@ function handleFormSubmit(e) {
         sacrificeTypeInput?.value === "percent" ? "percent" : "amount";
       const contributionMethod =
         pensionMethodInput?.value === "relief" ? "relief" : "sacrifice";
+      if (sacrificeRaw > (sacrificeType === "percent" ? 100 : annualIncome)) {
+        resultEl.textContent = "Pension contributions cannot exceed regular gross pay in this estimate.";
+        break;
+      }
       const pensionGrossContribution = (() => {
         const normalized =
           Number.isFinite(sacrificeRaw) && sacrificeRaw > 0 ? sacrificeRaw : 0;
@@ -7098,238 +7092,62 @@ function handleFormSubmit(e) {
             : normalized;
         return Math.min(annualIncome, base);
       })();
-      const grossAfterPension =
-        contributionMethod === "sacrifice"
-          ? Math.max(0, annualIncome - pensionGrossContribution)
-          : annualIncome;
-      const reliefTopUp =
-        contributionMethod === "relief" ? pensionGrossContribution * 0.2 : 0;
-      const netPensionOutflow =
-        contributionMethod === "relief"
-          ? pensionGrossContribution - reliefTopUp
-          : pensionGrossContribution;
-      const taxCode = (taxCodeInput?.value || "1257L").trim();
-      const personalAllowance = calculatePersonalAllowance(
-        taxCode,
-        grossAfterPension,
-      );
-      const taxableIncome = Math.max(0, grossAfterPension - personalAllowance);
-      const incomeTax = calculateUkIncomeTax(
-        grossAfterPension,
-        personalAllowance,
-        taxYearCfg,
-      );
-      const nationalInsurance = calculateUkNi(grossAfterPension, taxYearCfg);
-      const studentLoan = calculateStudentLoanRepayment(
-        grossAfterPension,
-        studentLoanInput?.value || "none",
-      );
-      const takeHomeBeforePension =
-        grossAfterPension - incomeTax - nationalInsurance - studentLoan;
-      const takeHomeAnnual =
-        contributionMethod === "relief"
-          ? takeHomeBeforePension - netPensionOutflow
-          : takeHomeBeforePension;
-      const fmtRow = (label, annual, bonusValue = null) => {
-        const monthly = annual / 12;
-        const bonusCell =
-          bonus > 0
-            ? `<td class="px-4 py-2 text-right">${bonusValue != null ? fmtCurrency(bonusValue) : "—"}</td>`
-            : "";
-        return `<tr>
-          <th class="px-4 py-2 font-medium text-left">${label}</th>
-          <td class="px-4 py-2 font-semibold text-right">${fmtCurrency(annual)}</td>
-          <td class="px-4 py-2 text-right">${fmtCurrency(monthly)}</td>
-          ${bonusCell}
-        </tr>`;
-      };
-      const annualIncomeWithBonus = annualIncome + bonus;
-      const grossAfterPensionWithBonus =
-        contributionMethod === "sacrifice"
-          ? Math.max(0, annualIncomeWithBonus - pensionGrossContribution)
-          : annualIncomeWithBonus;
-      const personalAllowanceWithBonus = calculatePersonalAllowance(
-        taxCode,
-        grossAfterPensionWithBonus,
-      );
-      const incomeTaxWithBonus = calculateUkIncomeTax(
-        grossAfterPensionWithBonus,
-        personalAllowanceWithBonus,
-        taxYearCfg,
-      );
-      const nationalInsuranceWithBonus = calculateUkNi(
-        grossAfterPensionWithBonus,
-        taxYearCfg,
-      );
-      const studentLoanWithBonus = calculateStudentLoanRepayment(
-        grossAfterPensionWithBonus,
-        studentLoanInput?.value || "none",
-      );
-      const bonusTaxDelta = Math.max(0, incomeTaxWithBonus - incomeTax);
-      const bonusNiDelta = Math.max(
-        0,
-        nationalInsuranceWithBonus - nationalInsurance,
-      );
-      const bonusLoanDelta = Math.max(0, studentLoanWithBonus - studentLoan);
-      const bonusNet = bonus - (bonusTaxDelta + bonusNiDelta + bonusLoanDelta);
-      const baseMonthlyTakeHome = takeHomeAnnual / 12;
-      const bonusPeriodTakeHome =
-        bonus > 0 ? baseMonthlyTakeHome + bonusNet : null;
+      const taxCode = (taxCodeInput?.value || "1257L").trim().toUpperCase();
+      const plan = studentLoanInput?.value || "none";
+      const estimate = calculateTakeHome({
+        salary: annualIncome, bonus, code: taxCode, pension: pensionGrossContribution,
+        method: contributionMethod, plan, config: taxYearCfg,
+      });
+      if (!estimate) {
+        resultEl.textContent = "Unsupported tax code. Use a numeric L, M, N or T code, BR, D0, D1 or NT for England, Wales or Northern Ireland.";
+        break;
+      }
 
-      const monthlyThresholds = {
-        basicLimit: (taxYearCfg?.basicLimit ?? 50270) / 12,
-        higherLimit: (taxYearCfg?.higherLimit ?? 125140) / 12,
-        primaryNiThreshold: (taxYearCfg?.primaryNiThreshold ?? 12570) / 12,
-        upperNiThreshold: (taxYearCfg?.upperNiThreshold ?? 50270) / 12,
-      };
-      const monthlyStudentLoanThreshold =
-        (STUDENT_LOAN_PLANS[studentLoanInput?.value || "none"]?.threshold ||
-          Infinity) / 12;
-      const smoothingGrossMonthly =
-        contributionMethod === "sacrifice"
-          ? Math.max(
-              0,
-              annualIncome / 12 + bonus - pensionGrossContribution / 12,
-            )
-          : annualIncome / 12 + bonus;
-      const smoothingPersonalAllowance = personalAllowanceWithBonus / 12;
-      const smoothingIncomeTax = bonus
-        ? calculateUkIncomeTax(
-            smoothingGrossMonthly,
-            smoothingPersonalAllowance,
-            monthlyThresholds,
-          )
-        : 0;
-      const smoothingNi = bonus
-        ? calculateUkNi(smoothingGrossMonthly, monthlyThresholds)
-        : 0;
-      const smoothingStudentLoan =
-        bonus && smoothingGrossMonthly > monthlyStudentLoanThreshold
-          ? (smoothingGrossMonthly - monthlyStudentLoanThreshold) *
-            (STUDENT_LOAN_PLANS[studentLoanInput?.value || "none"]?.rate || 0)
-          : 0;
-      const smoothingPensionAdjustment =
-        contributionMethod === "relief" ? netPensionOutflow / 12 : 0;
-      const smoothingBonusPeriodTakeHome = bonus
-        ? smoothingGrossMonthly -
-          smoothingIncomeTax -
-          smoothingNi -
-          smoothingStudentLoan -
-          smoothingPensionAdjustment
-        : null;
-
+      const { yearly, monthly, withBonus } = estimate;
       const rows = [
-        fmtRow(
-          "Gross income",
-          annualIncome,
-          bonus > 0 ? annualIncome / 12 + bonus : null,
-        ),
-        fmtRow(
-          "Pension contributions",
-          pensionGrossContribution,
-          bonus > 0 ? pensionGrossContribution / 12 : null,
-        ),
+        ["Gross income", "gross"],
+        ["Gross pension contribution", "pension"],
+        ...(yearly.topUp > 0 ? [["Included HMRC top-up", "topUp"]] : []),
+        ["Taxable income", "taxable"],
+        ["Income tax", "incomeTax"],
+        ["National Insurance", "ni"],
+        ["Student loan", "loan"],
+        ["Take home", "net"],
       ];
-      if (reliefTopUp > 0)
-        rows.push(
-          fmtRow(
-            "HMRC top-up (relief at source)",
-            reliefTopUp,
-            bonus > 0 ? reliefTopUp / 12 : null,
-          ),
-        );
-      rows.push(
-        fmtRow(
-          "Taxable income",
-          taxableIncome,
-          bonus > 0
-            ? Math.max(0, smoothingGrossMonthly - smoothingPersonalAllowance)
-            : null,
-        ),
-        fmtRow(
-          "Income tax",
-          incomeTax,
-          bonus > 0 ? incomeTax / 12 + bonusTaxDelta : null,
-        ),
-        fmtRow(
-          "National Insurance",
-          nationalInsurance,
-          bonus > 0 ? nationalInsurance / 12 + bonusNiDelta : null,
-        ),
-        fmtRow(
-          "Student loan",
-          studentLoan,
-          bonus > 0 ? studentLoan / 12 + bonusLoanDelta : null,
-        ),
-        fmtRow("Take home", takeHomeAnnual, bonusPeriodTakeHome),
-      );
-      const pensionNote =
-        contributionMethod === "relief"
-          ? `Relief at source assumes 20% basic-rate relief. Your personal outlay is ${fmtCurrency(
-              netPensionOutflow,
-            )} per year (${fmtCurrency(
-              netPensionOutflow / 12,
-            )} monthly) for a gross contribution of ${fmtCurrency(
-              pensionGrossContribution,
-            )}.`
-          : "Salary sacrifice contributions are taken from gross pay before tax and National Insurance.";
-      const smoothingDelta =
-        bonus &&
-        smoothingBonusPeriodTakeHome != null &&
-        bonusPeriodTakeHome != null
-          ? bonusPeriodTakeHome - smoothingBonusPeriodTakeHome
-          : 0;
-      const showSmoothingNote = bonus > 2500 && smoothingDelta > 0;
+      const pensionNote = contributionMethod === "relief"
+        ? `Your personal contribution is ${fmtCurrency(pensionGrossContribution * 0.8)} per year. The estimate includes any extra rate relief on standard banded income, which you may need to claim separately.`
+        : "Salary sacrifice reduces pay before income tax, National Insurance and student loan deductions.";
+      const bonusNote = bonus > 0
+        ? `The year includes one ${fmtCurrency(bonus)} bonus. Its net effect is ${fmtCurrency(withBonus.net - monthly.net)}. The bonus month includes the full change in annual income tax. Actual PAYE timing may differ.`
+        : "";
+      const loanNote = plan === "plan5" && taxYearCfg.key === 2025
+        ? "Plan 5 repayments start in April 2026." : "";
       resultEl.innerHTML = `
         <div class="rounded-lg bg-gray-100 dark:bg-gray-700 p-4 text-gray-700 dark:text-gray-200">
-          <div class="flex flex-col gap-1 mb-3">
-            <h4 class="text-lg font-semibold">Estimated take home: ${fmtCurrency(
-              takeHomeAnnual,
-            )} per year</h4>
-            <p class="text-sm text-gray-600 dark:text-gray-300">Using tax code ${
-              taxCode || "1257L"
-            } with ${contributionMethod === "sacrifice" ? "salary sacrifice applied before tax and National Insurance" : "relief at source taken from take-home (basic-rate relief added)"}.</p>
-          </div>
+          <h4 class="text-lg font-semibold">Estimated take home: ${fmtCurrency(yearly.net)} per year</h4>
+          <p class="text-sm">Tax code ${taxCode}, ${taxYearCfg.label} thresholds.</p>
           <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm text-left">
               <thead class="bg-gray-200 dark:bg-gray-700">
                 <tr>
                   <th class="px-4 py-2">Line item</th>
                   <th class="px-4 py-2 text-right">Yearly</th>
-                  <th class="px-4 py-2 text-right">Monthly</th>
-                  ${bonus > 0 ? '<th class="px-4 py-2 text-right">Bonus period</th>' : ""}
+                  <th class="px-4 py-2 text-right">Regular month</th>
+                  ${bonus > 0 ? '<th class="px-4 py-2 text-right">Bonus month</th>' : ""}
                 </tr>
               </thead>
               <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                ${rows.join("")}
+                ${rows.map(([label, key]) => `<tr>
+                  <th class="px-4 py-2 font-medium text-left">${label}</th>
+                  <td class="px-4 py-2 font-semibold text-right">${fmtCurrency(yearly[key])}</td>
+                  <td class="px-4 py-2 text-right">${fmtCurrency(monthly[key])}</td>
+                  ${bonus > 0 ? `<td class="px-4 py-2 text-right">${fmtCurrency(withBonus[key])}</td>` : ""}
+                </tr>`).join("")}
               </tbody>
             </table>
           </div>
-          ${
-            bonus > 0
-              ? `<div class="mt-4 space-y-2">
-                  <p class="text-sm">
-                    Bonus entered: ${fmtCurrency(bonus)}. Bonus period take home (no smoothing) is approximately ${fmtCurrency(
-                      bonusPeriodTakeHome || 0,
-                    )}.
-                  </p>
-                  <p class="text-sm">
-                    PAYE smoothing estimate: ${fmtCurrency(
-                      smoothingBonusPeriodTakeHome || 0,
-                    )} in the bonus month${smoothingDelta > 0 ? ` (about ${fmtCurrency(smoothingDelta)} lower, returned across later payslips)` : ""}.
-                  </p>
-                  ${
-                    showSmoothingNote
-                      ? `<div class="rounded-md bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-100 p-3 text-xs">
-                          High one-off payments are often smoothed across the tax year. Your bonus month may be lower, with the extra tax and National Insurance refunded in later payslips once cumulative PAYE adjusts.
-                        </div>`
-                      : ""
-                  }
-                </div>`
-              : ""
-          }
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">
-            ${pensionNote} Figures use ${taxYearCfg.label || "2025/26"} thresholds. Student loan repayments use the plan threshold you selected.
+            ${pensionNote} ${bonusNote} ${loanNote}
           </p>
         </div>`;
       break;
@@ -7461,9 +7279,13 @@ function handleFormSubmit(e) {
       const price = +$("stock-price").value,
         tax = +$("sdrt-tax").value,
         target = +$("target-return").value;
+      if (!(price > 0 && tax >= 0 && target >= -100)) {
+        $("stockProfitResult").textContent = "Check the price, purchase tax and target return.";
+        break;
+      }
       const salePrice = price * (1 + tax / 100) * (1 + target / 100);
       $("stockProfitResult").innerHTML =
-        `<p class="text-xl font-bold mt-2">Required Sale Price: ${salePrice.toFixed(2)}p</p>`;
+        `<p class="text-xl font-bold mt-2">Required Sale Price: ${minimumSalePrice(salePrice)}p</p>`;
       break;
     }
 
@@ -7472,12 +7294,20 @@ function handleFormSubmit(e) {
         tax = +$("sdrt-tax-profit").value,
         shares = +$("stock-shares-profit").value,
         profit = +$("target-profit").value;
+      if (!(shares > 0 && price > 0 && tax >= 0)) {
+        $("stockProfitAmountResult").textContent = "Enter a positive price and share count, and a non-negative tax rate.";
+        break;
+      }
       const costPerShare = (price / 100) * (1 + tax / 100);
       const totalCost = costPerShare * shares;
       const salePrice = ((totalCost + profit) / shares) * 100;
+      if (salePrice < 0) {
+        $("stockProfitAmountResult").textContent = "A sale price cannot be negative.";
+        break;
+      }
       const returnPct = (profit / totalCost) * 100;
       $("stockProfitAmountResult").innerHTML = `
-      <p class="text-xl font-bold mt-2">Required Sale Price: ${salePrice.toFixed(2)}p</p>
+      <p class="text-xl font-bold mt-2">Required Sale Price: ${minimumSalePrice(salePrice)}p</p>
       <p class="text-lg mt-1">Return: ${returnPct.toFixed(2)}%</p>`;
       break;
     }
@@ -9094,6 +8924,8 @@ if (typeof module !== "undefined") {
     liabilityBalanceAfterMonths,
     getGoalTargetYear,
     getGoalHorizonYears,
+    updateForecastRecommendationsCard,
+    minimumSalePrice,
     getGoalAchievementDatesFromScenarios,
     getCurrentGoalAchievementDates,
     describeGoalDateImpact,
@@ -9131,6 +8963,7 @@ if (typeof module !== "undefined") {
     setScenarioEventsEnabled: (val) => {
       scenarioEventsEnabled = !!val;
     },
+    setGoalTargetDate: (value) => { goalTargetDate = value; },
     getGoalValue: () => goalValue,
     setGoalValue: (val) => {
       goalValue = val;

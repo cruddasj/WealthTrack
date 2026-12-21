@@ -249,7 +249,7 @@ describe('App Core Logic', () => {
 
     expect(dates.low).toBe('2025-02-01T00:00:00.000Z');
     expect(dates.base).toBe('2025-03-01T00:00:00.000Z');
-    expect(dates.high).toBe('2025-02-01T00:00:00.000Z');
+    expect(dates.high).toBe('2025-01-01T00:00:00.000Z');
   });
 
   test('describeGoalDateImpact reports faster and slower timelines', () => {
@@ -321,10 +321,7 @@ describe('App Core Logic', () => {
       { name: 'Asset 1', dateAdded: now, return: 5, startDate: now }
     ]);
 
-    const labels = [
-      new Date('2025-01-01'),
-      new Date('2026-01-01')
-    ];
+    const labels = Array.from({ length: 13 }, (_, i) => new Date(2025, i, 1));
 
     // generateRandomEvents uses Math.random, we can mock it to ensure events are created
     jest.spyOn(Math, 'random').mockReturnValue(0.1); // Always < 0.3 to trigger event creation
@@ -748,7 +745,7 @@ describe('App Core Logic', () => {
     const appSource = fs.readFileSync(path.join(__dirname, '..', 'src/js/app.js'), 'utf8');
 
     expect(appSource).toContain('Goal met now');
-    expect(appSource).toContain('if (hit.index === startIndex)');
+    expect(appSource).toContain('if (hit.index === 0)');
   });
 
   test('updateFireForecastCard logic', () => {

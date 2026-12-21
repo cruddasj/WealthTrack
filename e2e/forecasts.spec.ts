@@ -114,5 +114,14 @@ test.describe('Forecasts', () => {
     await expect(summary).not.toBeEmpty();
     const results = page.locator('#fireForecastResults');
     await expect(results).toBeVisible();
+
+    await page.fill('#fireForecastLivingCosts', '100');
+    await page.click('button:has-text("Update FIRE Forecast")');
+    await expect(results).toContainText('Goal met now');
+    const retirementYear = new Date().getFullYear() + 2;
+    await page.fill('#fireForecastRetireDate', `${retirementYear}-01-01`);
+    await page.click('button:has-text("Update FIRE Forecast")');
+    await expect(results).not.toContainText('Goal met now');
+    await expect(results).toContainText(String(retirementYear));
   });
 });

@@ -7,6 +7,8 @@ const monthly = { dateAdded: jan, frequency: 'monthly' };
 
 beforeEach(() => {
   jest.useFakeTimers().setSystemTime(jan);
+  app.setGoalTargetDate(null);
+  app.setTaxSettings({ band: "basic" });
   app.setAssets([]);
   app.setIncomes([]);
   app.setExpenses([]);
@@ -120,4 +122,84 @@ test('month-end forecasts still include twelve closing contributions', () => {
   jest.setSystemTime(new Date(2024, 1, 29, 12));
   app.setAssets([{ ...holding, ...monthly, return: 0, originalDeposit: 100 }]);
   expect(app.buildForecastScenarios(1).base[12]).toBe(11200);
+});
+
+test('the savings allowance is not shared with rental profits', () => {
+  app.setTaxSettings({ band: 'basic', incomeAllowance: 1000 });
+  app.setAssets([
+    { ...holding, return: 5, taxTreatment: 'income' },
+    { ...holding, dateAdded: jan + 1, return: 5, taxTreatment: 'rental-profit' },
+  ]);
+  const { detailMap } = app.computeAssetTaxDetails();
+  expect(detailMap.get(jan).base.annualTax).toBe(0);
+  expect(detailMap.get(jan + 1).base.annualTax).toBe(100);
+});
+
+test.each([['basic', 107.5, 180], ['higher', 357.5, 240], ['additional', 393.5, 240]])(
+  '2026/27 %s investment tax and fee-inclusive net amounts', (band, dividends, gains) => {
+    app.setTaxSettings({ band, dividendAllowance: 500, capitalAllowance: 3000 });
+    app.setAssets([
+      { ...holding, return: 15, taxTreatment: 'dividend', annualFeeRate: 1, annualFeeCap: 60 },
+      { ...holding, dateAdded: jan + 1, return: 40, taxTreatment: 'capital-gains' },
+    ]);
+    const { detailMap } = app.computeAssetTaxDetails();
+    const dividend = detailMap.get(jan).base;
+    expect(dividend.annualTax).toBeCloseTo(dividends, 2);
+    expect(dividend.annualNet).toBeCloseTo(1500 - dividends - 60, 2);
+    expect(dividend.annualNet).toBeCloseTo(10000 * dividend.netRate / 100, 2);
+    expect(detailMap.get(jan + 1).base.annualTax).toBeCloseTo(gains, 2);
+  });
+
+test('stress runs cannot count events after the target year', () => {
+  app.setGoalTargetDate(new Date(2024, 11, 31).getTime());
+  app.setGoalValue(10500);
+  app.setAssets([{ ...holding, return: 0 }]);
+  const event = { date: new Date(2025, 0, 1).getTime(), amount: 1000 };
+  expect(app.forecastGoalDate([event]).hitDate).toBeNull();
+  const labels = app.buildForecastScenarios().labels;
+  expect(labels.at(-1).getFullYear()).toBe(2024);
+  expect(labels).toHaveLength(13);
+});
+
+test('a late-month milestone still uses twelve months of growth', () => {
+  jest.setSystemTime(new Date(2024, 0, 28));
+  document.body.innerHTML = '<div id="forecastRecommendationsBody"></div>';
+  app.setAssets([holding]);
+  const { labels, low, base, high } = app.buildForecastScenarios(1);
+  app.updateForecastRecommendationsCard(labels, low, base, high);
+  expect(document.body.textContent).toContain('Average across scenarios: £11,200.00');
+});
+
+test('the deadline includes the December payment, without an extra year of shocks', () => {
+  app.setGoalTargetDate(new Date(2024, 11, 31).getTime());
+  app.setAssets([{ ...holding, ...monthly, return: 0, originalDeposit: 100 }]);
+  const { labels, base } = app.buildForecastScenarios();
+  expect(base.at(-1)).toBe(11200);
+  const random = jest.spyOn(Math, 'random').mockReturnValue(0.1);
+  const events = app.generateRandomEvents(labels);
+  random.mockRestore();
+  expect(events).toHaveLength(1);
+  expect(events[0].date).toBeGreaterThan(jan);
+  expect(events[0].date).toBeLessThanOrEqual(Number(labels.at(-1)));
+});
+
+test('a required price cannot round below the profit target', () => {
+  expect(app.minimumSalePrice(100 + 1 / 3)).toBe('100.34');
+  expect(app.minimumSalePrice(100 * 1.1)).toBe('110.00');
+});
+
+test('an even number of successful runs uses both central dates', () => {
+  app.setGoalTargetDate(new Date(2024, 11, 31).getTime());
+  app.setGoalValue(10450);
+  app.setAssets([{ ...holding, ...monthly, return: 0, originalDeposit: 100 }]);
+  // First run has a positive February shock. Second run has no shock.
+  const random = jest.spyOn(Math, 'random')
+    .mockReturnValueOnce(0.1).mockReturnValueOnce(0)
+    .mockReturnValueOnce(0.5).mockReturnValueOnce(0)
+    .mockReturnValue(0.9);
+  const result = app.runStressTest(2, 'base', [jan]);
+  random.mockRestore();
+  expect(result.earliest).toEqual(new Date(2024, 1, 1));
+  expect(result.latest).toEqual(new Date(2024, 5, 1));
+  expect(Number(result.median)).toBe((Number(result.earliest) + Number(result.latest)) / 2);
 });

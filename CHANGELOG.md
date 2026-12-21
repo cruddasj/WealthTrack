@@ -2,6 +2,12 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Correct take-home estimates for bonuses, higher incomes, pension relief, National Insurance and student loans.
+- Update investment tax rates and include platform fees in net returns. For existing rental assets, select taxable rental profit to avoid using the savings allowance.
+- Correct goal and retirement dates, stress test results and the minimum share price needed to reach a profit target.
+
 ## 1.1.134 - 2026-12-21
 
 - Correct annual growth and the timing of savings and loan payments. Avoid counting income twice when it funds investments or repayments.

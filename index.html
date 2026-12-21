@@ -557,7 +557,8 @@
               </label>
               <select id="assetTaxTreatment" class="input-field">
                 <option value="tax-free">Tax-free or sheltered (ISA, pension)</option>
-                <option value="income">Taxed as income (interest, rent, bond coupons)</option>
+                <option value="income">Savings interest and bond coupons</option>
+                <option value="rental-profit">Taxable rental profit (no savings allowance)</option>
                 <option value="dividend">Taxed as dividends</option>
                 <option value="capital-gains">Capital gains tax on sale</option>
               </select>
@@ -1131,7 +1132,7 @@
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Stress Testing (Monte Carlo Simulations)</h3>
           <p class="text-gray-700 dark:text-gray-300 text-sm">
             Run Monte Carlo simulations with random market events (±15%) to see
-            how they affect your goal timeline.
+            how they affect your goal timeline. Dates summarise successful runs only.
           </p>
           <form
             id="stressTestForm"
@@ -1692,7 +1693,7 @@
           </h3>
           <div class="card-body">
             <p class="text-sm text-gray-700 dark:text-gray-300 mb-4">
-              Estimate your annual and monthly take home pay using a UK tax code, salary sacrifice for pension, and optional student loan repayments.
+              Estimate take-home pay for an employee paid monthly in England, Wales or Northern Ireland, including pension and student loan deductions.
             </p>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">
               PAYE calculations use cumulative payroll inputs such as how many payslips have elapsed and how much income tax has already been paid this year. This calculator applies a simplified estimate without those details, so your payslips may differ.
@@ -1705,13 +1706,13 @@
                 <label for="take-home-tax-year" class="form-label">Tax year</label>
                 <select id="take-home-tax-year" class="input-field">
                   <option value="2025">2025/26</option>
-                  <option value="2026">2026/27</option>
-                  <option value="2027">2027/28</option>
-                  <option value="2028">2028/29</option>
-                  <option value="2029">2029/30</option>
+                  <option value="2026" selected>2026/27</option>
+                  <option value="2027">2027/28 projection</option>
+                  <option value="2028">2028/29 projection</option>
+                  <option value="2029">2029/30 projection</option>
                 </select>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  UK thresholds are frozen through 2029/30; pick a future year to explore scenarios.
+                  Later years are illustrative projections using 2026/27 rates and thresholds.
                 </p>
               </div>
               <div>
@@ -1725,7 +1726,7 @@
                   value="1257L"
                 />
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Defaults to the standard UK code. Adjust if your code differs.
+                  1257L automatically tapers above £100,000 of adjusted net income. Other numeric codes use their stated allowance. Scottish rates and K codes are not supported.
                 </p>
               </div>
               <div>
@@ -1809,7 +1810,7 @@
                   </select>
                 </div>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Salary sacrifice reduces taxable pay and NI. Relief at source takes the contribution from take-home; we assume 20% basic-rate tax relief is added to the pot.
+                  Enter the gross pension contribution before relief. For relief at source, you pay 80% and the provider claims 20%. Percentages apply to regular pay only.
                 </p>
               </div>
               <div class="md:col-span-2 flex items-end">
@@ -1869,7 +1870,8 @@
               <div>
                 <label for="taxAssetTreatment" class="form-label">Tax treatment</label>
                 <select id="taxAssetTreatment" class="input-field">
-                  <option value="income">Taxed as income (interest, rent, bond coupons)</option>
+                  <option value="income">Savings interest and bond coupons</option>
+                  <option value="rental-profit">Taxable rental profit (no savings allowance)</option>
                   <option value="dividend">Taxed as dividends</option>
                   <option value="capital-gains">Capital gains tax on sale</option>
                   <option value="tax-free">Tax-free or sheltered (ISA, pension)</option>
@@ -2486,8 +2488,7 @@
           </h3>
           <div class="card-body">
             <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
-              Choose your UK tax band and adjust annual allowances. Forecasts and passive income
-              use these values to model net, after-tax growth for taxable assets.
+              Choose your UK tax band and adjust annual allowances. Forecasts use 2026/27 rates and assume taxable returns remain in the selected band. Capital gains are modelled as realised each year. For previously entered rent, change the asset treatment to taxable rental profit.
             </p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
               <div>
@@ -2940,7 +2941,8 @@
             </label>
             <select id="editAssetTaxTreatment" class="input-field">
               <option value="tax-free">Tax-free or sheltered (ISA, pension)</option>
-              <option value="income">Taxed as income (interest, rent, bond coupons)</option>
+              <option value="income">Savings interest and bond coupons</option>
+              <option value="rental-profit">Taxable rental profit (no savings allowance)</option>
               <option value="dividend">Taxed as dividends</option>
               <option value="capital-gains">Capital gains tax on sale</option>
             </select>

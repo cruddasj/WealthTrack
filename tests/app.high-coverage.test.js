@@ -68,10 +68,6 @@ function bootApp() {
   global.alert = jest.fn();
   global.confirm = jest.fn(() => true);
   global.prompt = jest.fn(() => 'High Coverage Profile');
-  global.STUDENT_LOAN_PLANS = {
-    none: { threshold: Infinity, rate: 0 },
-    plan1: { threshold: 24990, rate: 0.09 }
-  };
 
   const app = require('../src/js/app.js');
   document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
