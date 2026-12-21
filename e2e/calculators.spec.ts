@@ -69,6 +69,13 @@ test.describe('Calculators', () => {
     const result = page.locator('#compoundResult');
     await expect(result).toBeVisible();
     await expect(result).toContainText('Future Value');
+
+    // The interest interval must never change the number of monthly deposits.
+    await page.fill('#ci-rate', '0');
+    await page.fill('#ci-years', '1');
+    await page.selectOption('#ci-frequency', 'daily');
+    await page.click('#compoundForm button[type="submit"]');
+    await expect(result).toContainText('£2,200');
   });
 
   test('Simple Interest calculator', async ({ page }) => {

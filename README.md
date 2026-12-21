@@ -61,6 +61,30 @@ To install the app, open it in a supporting browser (Chrome, Edge, or mobile equ
 - Chart.js powers the data visualisations; Hammer.js and the Chart.js Zoom plugin enable gesture controls.
 - All application state is stored in `localStorage`. Clearing the browser storage resets the app to defaults.
 
+### Where to make changes
+
+The browser loads the three scripts directly from source in the order shown below. No JavaScript build step is needed.
+
+| File | Responsibility |
+| --- | --- |
+| `index.html` | Page structure, forms and script loading |
+| `src/js/utilities.js` | Formatting, tax settings and shared helpers |
+| `src/js/forecast.js` | Interest conversion, investment growth, loan schedules and compound calculator maths, independent of the DOM |
+| `src/js/app.js` | Profile storage, input handling, scenario assembly and rendering |
+| `src/styles.css` | Editable Tailwind styles |
+| `assets/` | Generated CSS, icons and release data |
+| `tests/forecast.test.js` | Independent checks against financial formulas |
+
+### Forecast assumptions
+
+- **Investments.** Enter an effective annual return. For annual growth `R` in decimal form after estimated tax and fees, the monthly factor is `(1 + R)^(1/12)`. A £10,000 investment at 12% grows to £11,200 after 12 months without payments. The estimates use opening balances for allowances and fee caps. They do not recalculate future tax bands or changing effective charges.
+- **Timing.** Month zero represents the opening of the current month using the supplied current balances. The chart models whole months without prorating the first month. Growth precedes deposits. A quarterly saving plan starting in January pays at the end of March, June, September and December. Events apply at the first chart point on or after their date. Asset events participate in later growth. Portfolio events are cash adjustments based on the portfolio at the event.
+- **Cash.** With income entered, uninvested cash accumulates without interest after expenses, included deposits and debt payments. Mark contributions from outside take-home pay as excluded. Remove duplicate expenses for loan payments or savings. Without income, deposits and repayments are assumed to be funded externally. The cash-flow card shows monthly averages, while the forecast uses scheduled payments. The stress test projects the selected investments only.
+- **Loans.** Nominal annual interest is divided by 12. Interest accrues before each scheduled repayment, capped at the outstanding debt. This is a monthly model and excludes daily lender calculations.
+- **Compound calculator.** The nominal rate and chosen compounding interval determine the equivalent monthly rate `i = (1 + r/m)^(m/12) - 1`, where `m` is the number of interest periods per year. Payments stay monthly. After `n` months, principal `P` and month-end payments `C` give `P(1+i)^n + C((1+i)^n - 1)/i`, or `P + nC` at zero interest.
+
+For a spreadsheet cross-check, compare the investment example with `FV((1+12%)^(1/12)-1,12,0,-10000,0)`. See [effective annual rates](https://support.microsoft.com/en-us/excel/functions/effect-function) and [future value with end-of-period payments](https://support.microsoft.com/en-us/excel/functions/fv-function).
+
 ### App Versioning
 
 - The Settings page shows the current app version so users can reference it when sharing feedback.

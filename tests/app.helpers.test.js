@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-const app = require('../assets/js/app.js');
+const app = require('../src/js/app.js');
 
 describe('App helper utilities coverage', () => {
   beforeEach(() => {

@@ -141,7 +141,7 @@ describe('App integration flows for coverage', () => {
   });
 
   test('exercises major interactive flows', async () => {
-    require('../assets/js/app.js');
+    require('../src/js/app.js');
 
     document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
     window.dispatchEvent(new Event('load'));

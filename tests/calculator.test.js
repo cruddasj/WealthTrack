@@ -1,4 +1,5 @@
-const app = require('../assets/js/utilities.js');
+const { calculateFutureValueFreq } = require('../src/js/forecast.js');
+const app = require('../src/js/utilities.js');
 
 describe('Calculator Functions', () => {
   test('calculatePersonalAllowance', () => {
@@ -45,17 +46,17 @@ describe('Calculator Functions', () => {
   });
 
   test('calculateFutureValueFreq', () => {
-    // P, contributionPerPeriod, annualRate, years, periodsPerYear
+    // P, monthlyContribution, nominalRate, years, periodsPerYear
     // $1000, 0 cont, 5% rate, 1 year, 1 period/yr
-    const fv = app.calculateFutureValueFreq(1000, 0, 5, 1, 1);
+    const fv = calculateFutureValueFreq(1000, 0, 5, 1, 1);
     expect(fv).toBeCloseTo(1050, 2);
 
     // With regular contributions: $1000, $100/mo, 5% annual, 1 year, 12 periods/yr
-    const fvWithPmts = app.calculateFutureValueFreq(1000, 100, 5, 1, 12);
+    const fvWithPmts = calculateFutureValueFreq(1000, 100, 5, 1, 12);
     expect(fvWithPmts).toBeGreaterThan(1050 + 1200); // Actually with interest it will be a bit more
 
     // With 0 rate
-    expect(app.calculateFutureValueFreq(1000, 100, 0, 1, 12)).toBe(1000 + 100 * 12);
+    expect(calculateFutureValueFreq(1000, 100, 0, 1, 12)).toBe(1000 + 100 * 12);
   });
 
   test('calculateStudentLoanRepayment includes all supported plans', () => {
@@ -81,7 +82,7 @@ describe('Calculator Functions', () => {
   });
 
   test('calculateFutureValueFreq uses monthly defaults when periods are omitted or zero', () => {
-    expect(app.calculateFutureValueFreq(1000, 100, 0, 1)).toBe(2200);
-    expect(app.calculateFutureValueFreq(1000, 100, 0, 1, 0)).toBe(2200);
+    expect(calculateFutureValueFreq(1000, 100, 0, 1)).toBe(2200);
+    expect(calculateFutureValueFreq(1000, 100, 0, 1, 0)).toBe(2200);
   });
 });
