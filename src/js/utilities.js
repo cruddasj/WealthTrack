@@ -6,22 +6,22 @@ const TAX_BANDS = {
   basic: {
     label: "Basic rate (20%)",
     incomeRate: 20,
-    dividendRate: 8.75,
-    capitalGainsRate: 10,
+    dividendRate: 10.75,
+    capitalGainsRate: 18,
     defaultAllowances: { income: 1000, dividend: 500, capital: 3000 },
   },
   higher: {
     label: "Higher rate (40%)",
     incomeRate: 40,
-    dividendRate: 33.75,
-    capitalGainsRate: 20,
+    dividendRate: 35.75,
+    capitalGainsRate: 24,
     defaultAllowances: { income: 500, dividend: 500, capital: 3000 },
   },
   additional: {
     label: "Additional rate (45%)",
     incomeRate: 45,
     dividendRate: 39.35,
-    capitalGainsRate: 20,
+    capitalGainsRate: 24,
     defaultAllowances: { income: 0, dividend: 500, capital: 3000 },
   },
 };
@@ -33,21 +33,20 @@ const DEFAULT_TAX_SETTINGS = {
   capitalAllowance: 3000,
 };
 
-const TAX_YEAR_THRESHOLDS = {
-  2025: {
-    label: "2025/26",
-    basicLimit: 50270,
-    higherLimit: 125140,
-    primaryNiThreshold: 12570,
-    upperNiThreshold: 50270,
-  },
-  2026: { label: "2026/27" },
-  2027: { label: "2027/28" },
-  2028: { label: "2028/29" },
-  2029: { label: "2029/30" },
+// Employment income in England, Wales and Northern Ireland. Band limits
+// apply to taxable income, after the personal allowance has been removed.
+const DEFAULT_TAX_YEAR_KEY = 2026;
+const EMPLOYMENT_THRESHOLDS = {
+  basicLimit: 37700,
+  higherLimit: 125140,
+  primaryNiThreshold: 12570,
+  upperNiThreshold: 50270,
+  monthlyNi: { primaryNiThreshold: 1048, upperNiThreshold: 4189 },
 };
-
-const DEFAULT_TAX_YEAR_KEY = 2025;
+const LOAN_THRESHOLDS = {
+  2025: { plan1: 26065, plan2: 28470, plan4: 32745, postgrad: 21000 },
+  2026: { plan1: 26900, plan2: 29385, plan4: 33795, plan5: 25000, postgrad: 21000 },
+};
 
 const TAX_TREATMENTS = {
   "tax-free": {
@@ -60,13 +59,22 @@ const TAX_TREATMENTS = {
     info: "No UK tax is applied to growth or income while the asset stays in the wrapper.",
   },
   income: {
-    label: "Income tax (interest, rent, bonds)",
+    label: "Savings interest and bond coupons",
     allowanceKey: "income",
     allowanceSetting: "incomeAllowance",
     allowanceLabel: "savings allowance",
     rateKey: "incomeRate",
     totalsKey: "income",
-    info: "Use for interest, rental profit, bond coupons, and other income taxed at your marginal rate.",
+    info: "Use for savings interest and bond coupons eligible for the savings allowance.",
+  },
+  "rental-profit": {
+    label: "Rental profit",
+    allowanceKey: null,
+    allowanceSetting: null,
+    allowanceLabel: "No savings allowance",
+    rateKey: "incomeRate",
+    totalsKey: "rental",
+    info: "Use taxable rental profit after allowable deductions. No savings allowance applies.",
   },
   dividend: {
     label: "Dividend tax",
@@ -86,15 +94,6 @@ const TAX_TREATMENTS = {
     totalsKey: "capital",
     info: "Use for growth that is taxed when you sell the asset (e.g. funds held outside an ISA).",
   },
-};
-
-const STUDENT_LOAN_PLANS = {
-  none: { threshold: Infinity, rate: 0 },
-  plan1: { threshold: 24990, rate: 0.09 },
-  plan2: { threshold: 27295, rate: 0.09 },
-  plan4: { threshold: 31295, rate: 0.09 },
-  plan5: { threshold: 25000, rate: 0.09 },
-  postgrad: { threshold: 21000, rate: 0.06 },
 };
 
 const fmtCurrency = (value) => {
@@ -119,25 +118,18 @@ const fmtPercent = (value, { digits = 2, signed = false } = {}) => {
   return `-${abs}%`;
 };
 
-function calculateUkIncomeTax(grossAfterPension, personalAllowance, thresholds = null) {
-  const cfg = thresholds || TAX_YEAR_THRESHOLDS[DEFAULT_TAX_YEAR_KEY];
-  const basicLimit = cfg?.basicLimit ?? 50270;
-  const higherLimit = cfg?.higherLimit ?? 125140;
-  const allowanceUsed = Math.min(personalAllowance, grossAfterPension);
-  const allowanceAdjustedIncome = grossAfterPension - allowanceUsed;
-  if (!(allowanceAdjustedIncome > 0)) return 0;
-  const basicCap = Math.max(0, basicLimit - allowanceUsed);
-  const basicBand = Math.min(allowanceAdjustedIncome, basicCap);
-  const higherBand = Math.min(
-    Math.max(0, grossAfterPension - Math.max(allowanceUsed, basicLimit)),
-    Math.max(0, higherLimit - basicLimit),
-  );
-  const additionalBand = Math.max(0, grossAfterPension - higherLimit);
-  return basicBand * 0.2 + higherBand * 0.4 + additionalBand * 0.45;
+function calculateUkIncomeTax(gross, allowance, thresholds = EMPLOYMENT_THRESHOLDS, relief = 0) {
+  const taxable = Math.max(0, gross - allowance);
+  const basicLimit = (thresholds?.basicLimit ?? EMPLOYMENT_THRESHOLDS.basicLimit) + relief;
+  const higherLimit = (thresholds?.higherLimit ?? EMPLOYMENT_THRESHOLDS.higherLimit) + relief;
+  const basic = Math.min(taxable, basicLimit);
+  const higher = Math.max(0, Math.min(taxable, higherLimit) - basicLimit);
+  const additional = Math.max(0, taxable - higherLimit);
+  return basic * 0.2 + higher * 0.4 + additional * 0.45;
 }
 
 function calculateUkNi(grossAfterPension, thresholds = null) {
-  const cfg = thresholds || TAX_YEAR_THRESHOLDS[DEFAULT_TAX_YEAR_KEY];
+  const cfg = thresholds || EMPLOYMENT_THRESHOLDS;
   const primaryThreshold = cfg?.primaryNiThreshold ?? 12570;
   const upperThreshold = cfg?.upperNiThreshold ?? 50270;
   if (!(grossAfterPension > primaryThreshold)) return 0;
@@ -146,10 +138,66 @@ function calculateUkNi(grossAfterPension, thresholds = null) {
   return mainBand * 0.08 + upperBand * 0.02;
 }
 
-function calculateStudentLoanRepayment(income, planKey) {
-  const cfg = STUDENT_LOAN_PLANS[planKey] || STUDENT_LOAN_PLANS.none;
-  if (!(cfg.rate > 0) || !(income > cfg.threshold)) return 0;
-  return (income - cfg.threshold) * cfg.rate;
+function calculateStudentLoanRepayment(monthlyPay, planKey, config = getTaxYearConfig()) {
+  const annualThreshold = config.loans[planKey];
+  if (!annualThreshold) return 0;
+  // HMRC publishes thresholds truncated to pence. Round the deduction down
+  // to whole pounds per payslip, including a bonus only when it is paid.
+  const thresholdPence = Math.floor(annualThreshold * 100 / 12);
+  const excessPence = Math.max(0, Math.round(monthlyPay * 100) - thresholdPence);
+  return Math.floor(excessPence * (planKey === "postgrad" ? 6 : 9) / 10000);
+}
+
+function calculateTakeHome({
+  salary, bonus = 0, code = "1257L", pension = 0, method = "sacrifice",
+  plan = "none", config = getTaxYearConfig(),
+}) {
+  const taxCode = code.trim().toUpperCase().replace(/^C/, "");
+  const flatRates = { BR: 0.2, D0: 0.4, D1: 0.45, NT: 0 };
+  if (!/^(?:[0-9]{1,5}[LMNT]|BR|D0|D1|NT)$/.test(taxCode)) return null;
+  const relief = method === "relief" ? pension : 0;
+  const pay = method === "sacrifice" ? salary - pension : salary;
+  const netContribution = relief * 0.8;
+
+  function annualTax(gross) {
+    // A bespoke code can already contain a reduced allowance. Only model
+    // the statutory taper automatically for the standard code.
+    const allowance = taxCode === "1257L"
+      ? calculatePersonalAllowance(taxCode, gross - relief)
+      : getAllowanceFromTaxCode(taxCode);
+    const incomeTax = Object.hasOwn(flatRates, taxCode)
+      ? gross * flatRates[taxCode]
+      : calculateUkIncomeTax(gross, allowance, config, relief);
+    return { incomeTax, taxable: Math.max(0, gross - allowance) };
+  }
+
+  function deductions(monthlyPay) {
+    return {
+      ni: Math.round(calculateUkNi(monthlyPay, config.monthlyNi) * 100) / 100,
+      loan: calculateStudentLoanRepayment(monthlyPay, plan, config),
+    };
+  }
+
+  const regular = annualTax(pay);
+  const annual = annualTax(pay + bonus);
+  const normalMonth = deductions(pay / 12);
+  const bonusMonth = deductions(pay / 12 + bonus);
+  const ni = 11 * normalMonth.ni + bonusMonth.ni;
+  const loan = 11 * normalMonth.loan + bonusMonth.loan;
+  const yearly = {
+    gross: salary + bonus, pension, topUp: relief * 0.2, ...annual, ni, loan,
+    net: pay + bonus - netContribution - annual.incomeTax - ni - loan,
+  };
+  const monthly = {
+    gross: salary / 12, pension: pension / 12, topUp: yearly.topUp / 12,
+    taxable: regular.taxable / 12, incomeTax: regular.incomeTax / 12, ...normalMonth,
+    net: (pay - netContribution - regular.incomeTax) / 12 - normalMonth.ni - normalMonth.loan,
+  };
+  // Allocate the annual tax difference to the bonus month for comparison.
+  // This is an annual liability estimate, not a cumulative PAYE simulation.
+  const withBonus = {};
+  for (const key of Object.keys(yearly)) withBonus[key] = yearly[key] - 11 * monthly[key];
+  return { yearly, monthly, withBonus };
 }
 
 function toNonNegativeNumber(value, fallback = 0) {
@@ -217,9 +265,10 @@ function calculatePersonalAllowance(code, grossAfterPension) {
 }
 
 function getAllowanceFromTaxCode(code) {
-  const match = (code || "").toUpperCase().match(/(\d{1,5})/);
-  const allowance = match ? Number.parseInt(match[1], 10) * 10 : 0;
-  return Number.isFinite(allowance) && allowance > 0 ? allowance : 12570;
+  const normalized = (code || "").trim().toUpperCase().replace(/^C/, "");
+  if (/^(BR|D0|D1|NT)$/.test(normalized)) return 0;
+  const match = normalized.match(/^(\d{1,5})[LMNT]$/);
+  return match ? Number(match[1]) * 10 : 12570;
 }
 
 function formatGrossNetRate(gross, net) {
@@ -323,16 +372,21 @@ function normalizeAppVersion(value) {
 }
 
 function getTaxYearConfig(yearValue) {
-  const key = Number.parseInt(yearValue, 10);
-  const base = TAX_YEAR_THRESHOLDS[DEFAULT_TAX_YEAR_KEY];
-  if (Number.isFinite(key) && TAX_YEAR_THRESHOLDS[key]) {
-    return { ...base, ...TAX_YEAR_THRESHOLDS[key], key };
-  }
-  return { ...base, key: DEFAULT_TAX_YEAR_KEY };
+  const year = Number(yearValue);
+  const key = Number.isInteger(year) && year >= 2025 && year <= 2029
+    ? year : DEFAULT_TAX_YEAR_KEY;
+  const projection = key > DEFAULT_TAX_YEAR_KEY;
+  const yearLabel = `${key}/${String(key + 1).slice(-2)}`;
+  return {
+    ...EMPLOYMENT_THRESHOLDS,
+    key,
+    label: projection ? `${yearLabel} projection using 2026/27` : yearLabel,
+    loans: LOAN_THRESHOLDS[projection ? DEFAULT_TAX_YEAR_KEY : key],
+  };
 }
 
 function randomNormal(mean = 0, std = 1) {
-  const u1 = Math.random();
+  const u1 = Math.max(Number.EPSILON, Math.random());
   const u2 = Math.random();
   const randStdNormal =
     Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
@@ -343,6 +397,7 @@ if (typeof module !== 'undefined') {
   module.exports = {
     fmtCurrency,
     fmtPercent,
+    calculateTakeHome,
     calculateUkIncomeTax,
     calculateUkNi,
     calculateStudentLoanRepayment,

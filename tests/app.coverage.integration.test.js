@@ -125,7 +125,6 @@ describe('App integration flows for coverage', () => {
         }
       }
     };
-    global.STUDENT_LOAN_PLANS = { none: { threshold: Infinity }, plan1: { threshold: 24990, rate: 0.09 } };
     global.CryptoJS = {
       AES: {
         encrypt: jest.fn(() => ({ toString: () => 'encrypted-payload' })),

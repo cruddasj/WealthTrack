@@ -19,8 +19,14 @@ test.describe('Calculators', () => {
     const result = page.locator('#takeHomeResult');
     await expect(result).toBeVisible();
     await expect(result).toContainText('Estimated take home');
-    // For 50k, take home is roughly 38k-39k depending on tax year settings
-    await expect(result).toContainText('£');
+    await expect(result).toContainText('£39,520.12');
+    await page.fill('#take-home-bonus', '5000');
+    await page.click('#takeHomePayForm button[type="submit"]');
+    await expect(result.locator('tr').filter({ hasText: 'Gross income' })).toContainText('£55,000.00');
+    await expect(result).toContainText('Bonus month');
+    await page.fill('#take-home-tax-code', 'S1257L');
+    await page.click('#takeHomePayForm button[type="submit"]');
+    await expect(result).toContainText('Unsupported tax code');
   });
 
   test('UK Tax Impact Estimator', async ({ page }) => {
@@ -32,7 +38,10 @@ test.describe('Calculators', () => {
 
     const result = page.locator('#taxCalculatorResult');
     await expect(result).toBeVisible();
-    await expect(result).toContainText('Estimated tax due');
+    await expect(result).toContainText('Estimated tax due: £0.00');
+    await page.selectOption('#taxAssetTreatment', 'rental-profit');
+    await page.click('#taxImpactForm button[type="submit"]');
+    await expect(result).toContainText('Estimated tax due: £100.00');
   });
 
   test('Share Target Profit (%) calculator', async ({ page }) => {
@@ -43,7 +52,7 @@ test.describe('Calculators', () => {
 
     const result = page.locator('#stockProfitResult');
     await expect(result).toBeVisible();
-    await expect(result).toContainText('Required Sale Price');
+    await expect(result).toContainText('Required Sale Price: 110.55p');
   });
 
   test('Share Target Profit (£) calculator', async ({ page }) => {
@@ -55,7 +64,10 @@ test.describe('Calculators', () => {
 
     const result = page.locator('#stockProfitAmountResult');
     await expect(result).toBeVisible();
-    await expect(result).toContainText('Required Sale Price');
+    await expect(result).toContainText('Required Sale Price: 150.50p');
+    await page.fill('#stock-shares-profit', '0');
+    await page.click('#stockProfitAmountForm button[type="submit"]');
+    await expect(result).toContainText('positive price and share count');
   });
 
   test('Compound Interest calculator', async ({ page }) => {
@@ -123,6 +135,6 @@ test.describe('Calculators', () => {
 
     const result = page.locator('#fireResult');
     await expect(result).toBeVisible();
-    await expect(result).toContainText('FIRE number');
+    await expect(result).toContainText('£750,000.00');
   });
 });

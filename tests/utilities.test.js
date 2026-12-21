@@ -17,7 +17,7 @@ describe('Utility/Tax Functions', () => {
 
   test('getTaxTreatmentMeta', () => {
     expect(app.getTaxTreatmentMeta('tax-free')).toHaveProperty('label', 'Tax-free or sheltered (ISA, pension)');
-    expect(app.getTaxTreatmentMeta('income')).toHaveProperty('label', 'Income tax (interest, rent, bonds)');
+    expect(app.getTaxTreatmentMeta('income')).toHaveProperty('label', 'Savings interest and bond coupons');
     expect(app.getTaxTreatmentMeta('unknown_treatment')).toHaveProperty('label', 'Tax-free or sheltered (ISA, pension)');
   });
 
@@ -41,7 +41,7 @@ describe('Utility/Tax Functions', () => {
 
   test('getTaxYearConfig', () => {
     expect(app.getTaxYearConfig('2024')).toBeDefined();
-    expect(app.getTaxYearConfig('2025')).toHaveProperty('basicLimit', 50270);
+    expect(app.getTaxYearConfig('2025')).toHaveProperty('basicLimit', 37700);
     expect(app.getTaxYearConfig('unknown')).toBeDefined();
     expect(app.getTaxYearConfig(2025).key).toBe(2025);
   });
@@ -49,7 +49,7 @@ describe('Utility/Tax Functions', () => {
   test('getAllowanceFromTaxCode', () => {
     expect(app.getAllowanceFromTaxCode('1257L')).toBe(12570);
     expect(app.getAllowanceFromTaxCode('1000L')).toBe(10000);
-    expect(app.getAllowanceFromTaxCode('BR')).toBe(12570); // the function returns 12570 for invalid or 0
+    expect(app.getAllowanceFromTaxCode('BR')).toBe(0);
     expect(app.getAllowanceFromTaxCode('invalid')).toBe(12570);
     expect(app.getAllowanceFromTaxCode(null)).toBe(12570);
   });

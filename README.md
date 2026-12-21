@@ -85,6 +85,16 @@ The browser loads the three scripts directly from source in the order shown belo
 
 For a spreadsheet cross-check, compare the investment example with `FV((1+12%)^(1/12)-1,12,0,-10000,0)`. See [effective annual rates](https://support.microsoft.com/en-us/excel/functions/effect-function) and [future value with end-of-period payments](https://support.microsoft.com/en-us/excel/functions/fv-function).
 
+### Calculator assumptions and checks
+
+- **Take-home pay.** The model estimates annual income tax for employees paid monthly in England, Wales and Northern Ireland. It uses the taxable bands after deducting the allowance. For example, £110,000 with standard code 1257L, no pension and no other income gives a £7,570 allowance. Tax is £37,700 at 20% plus £64,730 at 40%, totalling £33,432.
+- **Pensions.** Enter the gross yearly contribution. Salary sacrifice reduces pay before deductions. Relief at source reduces adjusted net income and extends the taxable bands. The estimate assumes any extra relief is claimed. Bespoke numeric tax codes use their stated allowance. Avoid including the same relief in both a tax code and a contribution. Pension limits and eligibility are outside the model.
+- **Pay periods.** Class 1 category A National Insurance and one selected student loan plan use monthly thresholds. A bonus affects one month's deductions. The annual income tax difference is shown in that month for comparison. Actual cumulative PAYE can differ. 2027/28 onwards are scenarios using 2026/27 parameters.
+- **Investment income.** The selected band supplies a single marginal rate for the 2026/27 estimate. It does not test band crossings, the savings starting rate or disposal timing. Existing `income` assets still use the savings allowance. Reclassify taxable rental profit as `rental-profit` after deducting applicable expenses and allowances.
+- **Stress tests.** Each selected asset has a 30% chance of one shock per twelve forecast months, scaled for shorter periods. The median is taken over successful runs. These are illustrative scenarios, not calibrated predictions of market probabilities.
+
+Reference figures come from HMRC's [2025/26](https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026) and [2026/27](https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027) employer tables, [tax codes](https://www.gov.uk/tax-codes/what-your-tax-code-means), [adjusted net income](https://www.gov.uk/guidance/adjusted-net-income), [pension relief](https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief), [student loan rounding](https://www.gov.uk/hmrc-internal-manuals/collection-of-student-loans-manual/cslm10112), [dividends](https://www.gov.uk/tax-on-dividends), [capital gains](https://www.gov.uk/capital-gains-tax/rates) and [rental profits](https://www.gov.uk/renting-out-a-property/paying-tax).
+
 ### App Versioning
 
 - The Settings page shows the current app version so users can reference it when sharing feedback.
