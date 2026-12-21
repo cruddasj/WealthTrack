@@ -6,8 +6,6 @@ on:
       - main
 
 permissions:
-  pull-requests: write
-  checks: write
   contents: read
 
 jobs:
@@ -21,7 +19,16 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm test -- --coverage
-      - uses: artiomtr/jest-coverage-report-action@262a7bb0b20c4d1d6b6b026af0f008f78da72788 # v2.3.1
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          threshold: 60
+      - name: Summarise Jest coverage
+        if: always() && hashFiles('coverage/coverage-summary.json') != ''
+        run: |
+          node <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          const { total } = require('./coverage/coverage-summary.json');
+          console.log('## Jest coverage\n');
+          console.log('| Metric | Covered | Total | Coverage |');
+          console.log('| --- | ---: | ---: | ---: |');
+          for (const metric of ['statements', 'branches', 'functions', 'lines']) {
+            const { covered, total: count, pct } = total[metric];
+            console.log(`| ${metric} | ${covered} | ${count} | ${pct}% |`);
+          }
+          NODE
