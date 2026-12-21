@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.135 - 2026-12-21
 
 - Correct take-home estimates for bonuses, higher incomes, pension relief, National Insurance and student loans.
 - Update investment tax rates and include platform fees in net returns. For existing rental assets, select taxable rental profit to avoid using the savings allowance.

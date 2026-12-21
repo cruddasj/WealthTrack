@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.135",
+    "date": "2026-12-21",
     "changes": [
       "Correct take-home estimates for bonuses, higher incomes, pension relief, National Insurance and student loans.",
       "Update investment tax rates and include platform fees in net returns. For existing rental assets, select taxable rental profit to avoid using the savings allowance.",
