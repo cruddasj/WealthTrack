@@ -3,7 +3,7 @@
     "version": "[NEXT_VERSION]",
     "date": "[NEXT_DATE]",
     "changes": [
-      "Update application software dependencies"
+      "Update the libraries used to display charts and icons, protect saved profiles and test the app."
     ]
   },
   {

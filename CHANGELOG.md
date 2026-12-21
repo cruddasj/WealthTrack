@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Update the libraries used to display charts and icons, protect saved profiles and test the app.
+
 ## 1.1.129 - 2026-04-17
 
 - Add an annual platform fee option on assets so account charges (for example ISA provider fees) are deducted from low, expected, and high growth forecasts.

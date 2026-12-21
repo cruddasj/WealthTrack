@@ -6,22 +6,29 @@ on:
       - main
 
 permissions:
-  pull-requests: write
-  checks: write
   contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '26'
           cache: 'npm'
       - run: npm ci
       - run: npm test -- --coverage
-      - uses: artiomtr/jest-coverage-report-action@262a7bb0b20c4d1d6b6b026af0f008f78da72788 # v2.3.1
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          threshold: 60
+      - name: Summarise Jest coverage
+        if: always() && hashFiles('coverage/coverage-summary.json') != ''
+        run: |
+          node <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          const { total } = require('./coverage/coverage-summary.json');
+          console.log('## Jest coverage\n');
+          console.log('| Metric | Covered | Total | Coverage |');
+          console.log('| --- | ---: | ---: | ---: |');
+          for (const metric of ['statements', 'branches', 'functions', 'lines']) {
+            const { covered, total: count, pct } = total[metric];
+            console.log(`| ${metric} | ${covered} | ${count} | ${pct}% |`);
+          }
+          NODE

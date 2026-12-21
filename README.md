@@ -33,8 +33,8 @@ Then visit `http://localhost:8080` in your browser.
 
 To keep local development and CI behaviour consistent, use the same major tooling versions defined in `package.json`:
 
-- Node.js **20+**
-- npm **10+**
+- Node.js **24.15+ (24 LTS) or 26+**
+- npm **11+**
 - Tailwind CSS CLI **4.x** (`tailwindcss` + `@tailwindcss/cli`)
 - Jest **30.x** for unit tests
 - Playwright **1.58.x** for E2E tests
@@ -102,7 +102,7 @@ FORCE_COLOR=0 npm run test:e2e
 
 ### Rebuilding CSS
 
-Prerequisite: Node.js 20+ and npm 10+.
+Prerequisite: Node.js 24.15+ (24 LTS) or 26+, with npm 11+.
 
 Install dependencies (first time only):
 
