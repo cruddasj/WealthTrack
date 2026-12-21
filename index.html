@@ -108,7 +108,7 @@
       id="mobileHeader"
       class="md:hidden flex items-center justify-start gap-4 p-4 bg-white dark:bg-gray-800 shadow-sm border-b border-gray-100 dark:border-gray-800"
     >
-      <button id="menu-toggle" class="text-gray-900 dark:text-gray-100">
+      <button id="menu-toggle" aria-label="Main menu" aria-controls="sidebar" aria-expanded="false" class="text-gray-900 dark:text-gray-100">
         <svg
           class="w-6 h-6"
           fill="none"
@@ -2387,6 +2387,7 @@
             class="modal-panel max-w-xl sm:max-w-2xl w-full relative"
           >
             <button
+              aria-label="Close dialog"
               class="modal-close absolute top-3 right-3 btn-icon"
               data-action="close-modal"
             >

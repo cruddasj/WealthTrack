@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { setupE2ETest, expandCard } from './test-helpers';
 
 test.describe('Menu Navigation', () => {
   test.beforeEach(async ({ page }) => {
@@ -110,4 +111,41 @@ test.describe('Menu Navigation', () => {
     // Menu should close after navigation
     await expect(sidebar).toHaveClass(/-translate-x-full/);
   });
+});
+
+test('phone navigation and profile dialogs fit a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await setupE2ETest(page);
+  await page.goto('/');
+  await page.evaluate(() => {
+    document.body.style.setProperty('--mobile-safe-area-top', '20px');
+    window.dispatchEvent(new Event('resize'));
+  });
+  const header = await page.locator('#mobileHeader').boundingBox();
+  await expect(page.locator('body')).toHaveCSS('--mobile-header-offset', header!.height + 'px');
+  const menu = page.getByRole('button', { name: 'Main menu' });
+  await expect(menu).toBeVisible();
+  const field = page.locator('#incomeName');
+  await expect(field).toBeVisible();
+  expect((await field.boundingBox())!.width).toBeGreaterThan(250);
+  await expect(field).toHaveCSS('font-size', '16px');
+  await menu.click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#sidebar button', { hasText: 'Settings' }).click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expandCard(page, 'Profiles');
+  await page.locator('#addProfileBtnMobile').click();
+  const close = page.getByRole('button', { name: 'Close dialog' });
+  await expect(close).toBeVisible();
+  for (const button of [menu, close]) {
+    const bounds = await button.boundingBox();
+    expect(bounds!.width).toBeGreaterThanOrEqual(44);
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.setViewportSize({ width: 568, height: 320 });
+  const panel = page.locator('.modal-panel');
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await close.click();
+  await expect(panel).toBeHidden();
 });

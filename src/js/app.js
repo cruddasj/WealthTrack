@@ -1759,19 +1759,25 @@ const getPassiveIncomeTargetDate = () => {
   return today;
 };
 
-const applyPassiveGrowth = (value, fromTime, toTime, annualRate) => {
-  if (!(toTime > fromTime) || !Number.isFinite(value)) return value || 0;
-  // Calendar anniversaries give a full annual return even across leap days.
-  const months = Forecast.elapsedMonths(fromTime, toTime);
-  const day = new Date(fromTime).getDate();
-  const origin = new Date(fromTime);
+// Keep every segment on the same calendar. An event on 28 February
+// must not move a 31 January investment's next anniversary to 28 March.
+const passiveMonthsAt = (start, time) => {
+  if (time <= start) return 0;
+  const origin = new Date(start);
   const anniversary = offset => {
-    const date = new Date(addMonthsForDeposit(fromTime, offset, day));
+    const date = new Date(addMonthsForDeposit(start, offset, origin.getDate()));
     return date.setHours(origin.getHours(), origin.getMinutes(), origin.getSeconds(), origin.getMilliseconds());
   };
+  let months = Forecast.elapsedMonths(start, time);
+  if (months > 0 && time < anniversary(months)) months--;
   const previous = anniversary(months);
   const next = anniversary(months + 1);
-  const years = (months + (toTime - previous) / (next - previous)) / 12;
+  return months + (time - previous) / (next - previous);
+};
+
+const applyPassiveGrowth = (value, fromTime, toTime, annualRate, start = fromTime) => {
+  if (!(toTime > fromTime) || !Number.isFinite(value)) return value || 0;
+  const years = (passiveMonthsAt(start, toTime) - passiveMonthsAt(start, fromTime)) / 12;
   if (!(years > 0)) return value || 0;
   const rateDecimal = (parseFloat(annualRate) || 0) / 100;
   if (rateDecimal === 0) return value || 0;
@@ -1841,12 +1847,12 @@ const calculatePassiveAssetValueAt = (
     const ev = relevantEvents[i];
     if (ev.date <= referenceTime) continue;
     if (ev.date > targetTs) break;
-    value = applyPassiveGrowth(value, prevTime, ev.date, annualRate);
+    value = applyPassiveGrowth(value, prevTime, ev.date, annualRate, referenceTime);
     prevTime = ev.date;
     value = applyEventToValue(value, ev);
   }
   if (targetTs > prevTime) {
-    value = applyPassiveGrowth(value, prevTime, targetTs, annualRate);
+    value = applyPassiveGrowth(value, prevTime, targetTs, annualRate, referenceTime);
   }
   return value || 0;
 };
@@ -6582,26 +6588,15 @@ function filterChangelogForUpdate(entries, previousVersion, latestVersion) {
     .sort((a, b) => compareAppVersions(b.version, a.version));
 }
 
-function readSafeAreaTop() {
-  if (!document?.body) return 0;
-  try {
-    const computed = getComputedStyle(document.body);
-    const raw = computed.getPropertyValue("--mobile-safe-area-top");
-    return parseCssNumber(raw, 0);
-  } catch (_) {
-    return 0;
-  }
-}
-
 function updateMobileHeaderOffset() {
   const body = document.body;
   if (!body) return;
   const header = document.getElementById("mobileHeader");
   const rect = header ? header.getBoundingClientRect() : null;
   const height = Math.max(0, rect?.height || header?.offsetHeight || 0);
-  const safeAreaTop = readSafeAreaTop();
+  // The measured header already includes its safe-area padding.
   body.style.setProperty("--mobile-header-height", `${height}px`);
-  const offset = isMobileNavSticky ? Math.max(0, height + safeAreaTop) : 0;
+  const offset = isMobileNavSticky ? height : 0;
   body.style.setProperty("--mobile-header-offset", `${offset}px`);
 }
 
@@ -7606,6 +7601,7 @@ window.addEventListener("load", () => {
   };
   const setMenuState = (open) => {
     if (!sidebar || !overlay) return;
+    $("menu-toggle")?.setAttribute("aria-expanded", String(open));
     const hideSidebar = !open;
     sidebar.classList.toggle("-translate-x-full", hideSidebar);
     const hideOverlay = hideSidebar || window.innerWidth >= 768;

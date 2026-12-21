@@ -203,3 +203,15 @@ test('an even number of successful runs uses both central dates', () => {
   expect(result.latest).toEqual(new Date(2024, 5, 1));
   expect(Number(result.median)).toBe((Number(result.earliest) + Number(result.latest)) / 2);
 });
+
+test('a February event keeps a 31 January investment on its original growth schedule', () => {
+  const start = new Date(2025, 0, 31).getTime();
+  const end = new Date(2026, 0, 31).getTime();
+  const asset = { ...holding, startDate: start, dateAdded: start, value: 10000, return: 12 };
+  app.setAssets([asset]);
+  app.invalidateTaxCache();
+  const events = new Map([[start, [
+    { date: new Date(2025, 1, 28).getTime(), amount: 10, isPercent: true },
+  ]]]);
+  expect(app.calculatePassiveAssetValueAt(asset, end, events, start)).toBeCloseTo(12320, 8);
+});
