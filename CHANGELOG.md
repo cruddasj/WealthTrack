@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.134 - 2026-12-21
 
 - Correct annual growth and the timing of savings and loan payments. Avoid counting income twice when it funds investments or repayments.
 - Keep monthly savings monthly in the compound interest calculator, even when interest compounds daily.
