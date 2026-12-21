@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.136",
+    "date": "2026-12-21",
     "changes": [
       "Make better use of phone screens with roomier fields, larger tap targets and easier scrolling in dialogues.",
       "Keep passive income growth accurate when a one-off event falls in a shorter month."
