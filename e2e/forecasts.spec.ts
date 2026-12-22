@@ -75,6 +75,32 @@ test.describe('Forecasts', () => {
     await expect(page.locator('#futurePortfolioTableContainer')).toBeVisible();
   });
 
+  test('December projections do not include a year-end event early', async ({ page }) => {
+    const year = new Date().getFullYear() + 1;
+    await page.locator('nav button', { hasText: 'Financial Inputs' }).click();
+    await expandCard(page, /^Goal$/);
+    await page.fill('#goalValue', '20000');
+    await page.fill('#goalYear', String(year));
+    await page.click('#goalBtn');
+    await page.locator('button[data-ok]').click();
+    await page.locator('nav button', { hasText: 'Forecasts' }).click();
+    await expandCard(page, 'Scenario Modelling');
+    await page.fill('#eventName', 'Final payment');
+    await page.fill('#eventAmount', '3000');
+    await page.selectOption('#eventDirection', 'gain');
+    await page.selectOption('#eventType', 'absolute');
+    await page.fill('#eventDate', year + '-12-31');
+    await page.click('#eventForm button[type="submit"]');
+    await expandCard(page, 'Future Portfolio');
+    await page.selectOption('#futurePortfolioScenario', 'base');
+    await page.fill('#futurePortfolioDate', year + '-12-15');
+    const table = page.locator('#futurePortfolioTableBody');
+    await expect(table).toContainText('Test Asset');
+    await expect(table).not.toContainText('£3,000.00');
+    await page.fill('#futurePortfolioDate', year + '-12-31');
+    await expect(table).toContainText('£3,000.00');
+  });
+
   test('Stress Testing (Monte Carlo)', async ({ page }) => {
     await expandCard(page, 'Stress Testing (Monte Carlo Simulations)');
 

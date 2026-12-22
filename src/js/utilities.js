@@ -113,7 +113,7 @@ const fmtPercent = (value, { digits = 2, signed = false } = {}) => {
     maximumFractionDigits: digits,
   });
   const abs = formatter.format(Math.abs(amount));
-  if (amount === 0) return `0%`;
+  if (abs === "0") return "0%";
   if (amount > 0) return signed ? `+${abs}%` : `${abs}%`;
   return `-${abs}%`;
 };
@@ -209,8 +209,7 @@ function toNonNegativeNumber(value, fallback = 0) {
 function formatPercent(value) {
   const num = Number.parseFloat(value);
   if (!Number.isFinite(num)) return "0%";
-  const fixed = Math.abs(num) < 1 ? num.toFixed(2) : num.toFixed(1);
-  const display = Number(fixed);
+  const display = Number(num.toFixed(2));
   return `${display}%`;
 }
 
@@ -276,7 +275,7 @@ function formatGrossNetRate(gross, net) {
   const netNum = Number.parseFloat(net);
   if (!Number.isFinite(grossNum)) return "0%";
   if (!Number.isFinite(netNum)) return formatPercent(grossNum);
-  if (Math.abs(grossNum - netNum) < 0.01) return formatPercent(grossNum);
+  if (formatPercent(grossNum) === formatPercent(netNum)) return formatPercent(grossNum);
   return `${formatPercent(grossNum)} → ${formatPercent(netNum)} after tax`;
 }
 

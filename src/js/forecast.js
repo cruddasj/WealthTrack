@@ -16,13 +16,32 @@ const Forecast = (() => {
     return principal * (1 + growth) + monthlyPayment * growth / Math.expm1(logMonthly);
   }
 
-  function projectAsset({ opening, annualReturn, start, times, deposits, events }) {
-    const factor = 1 + monthlyRate(annualReturn);
+  // annualReturn is already net of the opening fee. For capped accounts
+  // restore the pre-fee rate and compare two equivalent monthly charges.
+  // With annual growth r, a fixed month-end charge c reduces the year-end
+  // balance by c * r / monthlyRate. Set that reduction to the cash cap.
+  function growthStep(annualReturn, fee, months = 1) {
+    if (!(fee?.annualFeeCap > 0 && fee.annualFeeRate > 0)) {
+      const factor = (1 + monthlyRate(annualReturn)) ** months;
+      return balance => balance * factor;
+    }
+    const beforeFee = annualReturn + fee.annualFeeEffectiveRate;
+    const r = Math.max(-1, beforeFee / 100);
+    const fraction = months / 12;
+    const growth = Math.expm1(Math.log1p(r) * fraction);
+    const charge = fee.annualFeeCap * (r === 0 ? fraction : growth / r);
+    const proportional = Math.max(0, 1 + r - fee.annualFeeRate / 100) ** fraction;
+    return balance => balance <= 0 ? balance * (1 + growth)
+      : Math.max(balance * proportional, balance * (1 + growth) - charge);
+  }
+
+  function projectAsset({ opening, annualReturn, fee, start, times, deposits, events }) {
+    const applyGrowth = growthStep(annualReturn, fee);
     let balance = opening;
     let next = 0;
     return times.map((time, i) => {
       if (time < start) return 0;
-      if (i > 0 && times[i - 1] >= start) balance *= factor;
+      if (i > 0 && times[i - 1] >= start) balance = applyGrowth(balance);
       balance += deposits[i];
       while (next < events.length && events[next].date <= time) {
         const event = events[next++];
@@ -34,14 +53,27 @@ const Forecast = (() => {
   }
 
   // Loan rates are nominal, charged monthly. Repayments follow their own cadence.
+  const loanInterval = loan => ({ quarterly: 3, yearly: 12 }[loan.frequency] || 1);
+
   function loanMonth(loan, balance, month) {
-    const interval = { quarterly: 3, yearly: 12 }[loan.frequency] || 1;
+    const interval = loanInterval(loan);
     const scheduled = loan.frequency === "none"
       ? loan.monthlyPayment || 0
       : loan.originalPayment || (loan.monthlyPayment || 0) * interval;
     const due = Math.max(0, balance * (1 + (loan.interest || 0) / 1200));
     const payment = month % interval === 0 ? Math.min(due, scheduled) : 0;
     return { balance: due - payment, payment };
+  }
+
+  // Average the next scheduled payment over its normal frequency. Use
+  // the same interest and final-payment cap as the balance projection.
+  function averageRepayment(loan, balance, elapsed) {
+    const interval = loanInterval(loan);
+    const due = elapsed + interval - elapsed % interval;
+    for (let month = elapsed + 1; month < due; month++) {
+      balance = loanMonth(loan, balance, month).balance;
+    }
+    return loanMonth(loan, balance, due).payment / interval;
   }
 
   function elapsedMonths(start, end) {
@@ -52,7 +84,7 @@ const Forecast = (() => {
     return Math.max(0, months - (b.getDate() < Math.min(a.getDate(), lastDay) ? 1 : 0));
   }
 
-  return { monthlyRate, calculateFutureValueFreq, projectAsset, loanMonth, elapsedMonths };
+  return { monthlyRate, growthStep, calculateFutureValueFreq, projectAsset, loanMonth, averageRepayment, elapsedMonths };
 })();
 
 if (typeof module !== "undefined") module.exports = Forecast;
