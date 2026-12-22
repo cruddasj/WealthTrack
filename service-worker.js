@@ -1,4 +1,4 @@
-const APP_VERSION = "1.1.140";
+const APP_VERSION = "1.1.141";
 const CACHE_VERSION = APP_VERSION && APP_VERSION.endsWith("-dev")
   ? "dev"
   : APP_VERSION;
