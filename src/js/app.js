@@ -1129,21 +1129,37 @@ const addMonthsForDeposit = (timestamp, monthsToAdd, depositDay) => {
   const monthIndex = ((targetMonth % 12) + 12) % 12;
   return buildDepositDate(year, monthIndex, depositDay);
 };
-const firstDepositOnOrAfter = (start, monthsPerPeriod, depositDay, referenceTime = start) => {
-  if (!(monthsPerPeriod > 0)) return null;
+const DEPOSIT_MONTH_STEPS = { monthly: 1, quarterly: 3, yearly: 12 };
+const completedDepositPeriods = (start, monthsPerPeriod, referenceTime) => {
   // Anchor quarterly and yearly payments to the start month. Reopening
   // the app in a different month must not reset the schedule.
   const first = new Date(start);
   const ref = new Date(referenceTime);
   const offset = (ref.getFullYear() - first.getFullYear()) * 12
     + ref.getMonth() - first.getMonth();
-  const period = Math.max(1, Math.floor(offset / monthsPerPeriod) + 1);
+  return Math.max(0, Math.floor(offset / monthsPerPeriod));
+};
+
+const normalizeDepositLimit = value => {
+  const count = Number(value);
+  return Number.isSafeInteger(count) && count > 0 ? count : null;
+};
+
+const remainingDeposits = (asset, now = Date.now()) => {
+  const limit = normalizeDepositLimit(asset.depositLimit);
+  const step = DEPOSIT_MONTH_STEPS[asset.frequency];
+  if (!limit || !step) return Infinity;
+  return Math.max(0, limit - completedDepositPeriods(getStartDate(asset), step, now));
+};
+
+const firstDepositOnOrAfter = (start, monthsPerPeriod, depositDay, referenceTime = start) => {
+  if (!(monthsPerPeriod > 0)) return null;
+  const period = completedDepositPeriods(start, monthsPerPeriod, referenceTime) + 1;
   const nextDeposit = addMonthsForDeposit(start, period * monthsPerPeriod - 1, depositDay);
   // Chart points are month openings, so this month's closing payment is
   // still due even when the projection is run on the final calendar day.
   return nextDeposit;
 };
-const DEPOSIT_MONTH_STEPS = { monthly: 1, quarterly: 3, yearly: 12 };
 
 const createDepositIterator = (asset, referenceTime = Date.now()) => {
   if (!asset) return null;
@@ -1153,6 +1169,8 @@ const createDepositIterator = (asset, referenceTime = Date.now()) => {
   if (!(amountRaw > 0)) return null;
   const depositDay = DEFAULT_DEPOSIT_DAY;
   const start = getStartDate(asset);
+  let remaining = remainingDeposits(asset, referenceTime);
+  if (!remaining) return null;
   let nextDeposit = firstDepositOnOrAfter(start, monthsPerPeriod, depositDay, referenceTime);
   if (!Number.isFinite(nextDeposit)) return null;
   const consumeBefore = (limit) => {
@@ -1166,6 +1184,11 @@ const createDepositIterator = (asset, referenceTime = Date.now()) => {
       iterations < safetyLimit
     ) {
       total += amountRaw;
+      remaining -= 1;
+      if (remaining === 0) {
+        nextDeposit = null;
+        break;
+      }
       const candidate = addMonthsForDeposit(
         nextDeposit,
         monthsPerPeriod,
@@ -1444,6 +1467,7 @@ function normalizeData() {
     if (a.monthlyDeposit == null)
       a.monthlyDeposit = monthlyFrom(a.frequency, a.originalDeposit);
     a.depositDay = DEFAULT_DEPOSIT_DAY;
+    a.depositLimit = normalizeDepositLimit(a.depositLimit);
     const ret = parseFloat(a.return) || 0;
     if (a.lowGrowth == null) a.lowGrowth = ret;
     if (a.highGrowth == null) a.highGrowth = ret;
@@ -2248,6 +2272,7 @@ function showEditAsset(index) {
   tpl.querySelector("#editAssetValue").value = asset.value;
   tpl.querySelector("#editDepositAmount").value = asset.originalDeposit;
   tpl.querySelector("#editDepositFrequency").value = asset.frequency;
+  tpl.querySelector("#editDepositLimit").value = asset.depositLimit ?? "";
   const editAssetStart = tpl.querySelector("#editAssetStartDate");
   if (editAssetStart)
     editAssetStart.value = toDateInputValue(asset.explicitStartDate);
@@ -2279,6 +2304,7 @@ function showEditAsset(index) {
     a.originalDeposit =
       parseFloat(f.querySelector("#editDepositAmount").value) || 0;
     a.frequency = f.querySelector("#editDepositFrequency").value;
+    a.depositLimit = normalizeDepositLimit(f.querySelector("#editDepositLimit").value);
     const explicitInput = f.querySelector("#editAssetStartDate")?.value;
     a.explicitStartDate = toTimestamp(explicitInput);
     a.startDate = a.explicitStartDate ?? getStartDate(a);
@@ -3838,6 +3864,7 @@ function updateNetCashFlowCard() {
 
   const contributionRows = assets
     .filter((asset) => asset && asset.excludeNetCashflow !== true)
+    .filter(asset => remainingDeposits(asset, today) > 0)
     .filter(isActive)
     .map((asset) => ({
       name: asset.name || "Contribution",
@@ -3916,7 +3943,11 @@ function renderAssets() {
       const depositText = (() => {
         if (!hasDeposit) return "-";
         if (asset.frequency) {
-          return `${fmtCurrency(asset.originalDeposit)} (${asset.frequency})`;
+          const remaining = remainingDeposits(asset);
+          const status = Number.isFinite(remaining)
+            ? remaining === 0 ? ", complete" : `, ${remaining} of ${normalizeDepositLimit(asset.depositLimit)} left`
+            : "";
+          return `${fmtCurrency(asset.originalDeposit)} (${asset.frequency}${status})`;
         }
         return fmtCurrency(asset.originalDeposit);
       })();
@@ -6630,6 +6661,7 @@ function handleFormSubmit(e) {
         value: parseFloat(form.assetValue.value),
         originalDeposit: parseFloat(form.depositAmount.value) || 0,
         frequency: form.depositFrequency.value,
+        depositLimit: normalizeDepositLimit(form.depositLimit?.value),
         dateAdded: Date.now(),
       };
       newAsset.depositDay = DEFAULT_DEPOSIT_DAY;

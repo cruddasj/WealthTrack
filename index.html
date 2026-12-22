@@ -506,6 +506,13 @@
                 Forecasts assume contributions are received at the end of each
                 period.
               </p>
+              <label for="depositLimit" class="form-label mt-2">Total deposits (optional)</label>
+              <input type="number" id="depositLimit" class="input-field" min="1" step="1"
+                max="9007199254740991" placeholder="Unlimited" aria-describedby="depositLimitHelp" />
+              <p id="depositLimitHelp" class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Count from the start date, including past periods. For a one-year
+                monthly saver, enter 12. Leave blank for unlimited deposits.
+              </p>
             </div>
 
             <div class="md:col-span-full">
@@ -2905,6 +2912,13 @@
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Forecasts assume contributions are received at the end of each
               period.
+            </p>
+            <label for="editDepositLimit" class="form-label mt-2">Total deposits (optional)</label>
+            <input type="number" id="editDepositLimit" class="input-field" min="1" step="1"
+              max="9007199254740991" placeholder="Unlimited" aria-describedby="editDepositLimitHelp" />
+            <p id="editDepositLimitHelp" class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Count from the start date, including past periods. For a one-year
+              monthly saver, enter 12. Leave blank for unlimited deposits.
             </p>
           </div>
           <div class="sm:col-span-2">

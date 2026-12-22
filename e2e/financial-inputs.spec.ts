@@ -64,20 +64,27 @@ test.describe('Financial Inputs', () => {
     await page.fill('#assetName', 'Savings');
     await page.fill('#assetValue', '10000');
     await page.fill('#assetReturn', '5');
+    await page.fill('#depositAmount', '25');
+    await page.selectOption('#depositFrequency', 'monthly');
+    await page.fill('#depositLimit', '12');
     await page.click('button:has-text("Add Asset")');
 
     const tableBody = page.locator('#assetTableBody');
     await expect(tableBody).toContainText('Savings');
     await expect(tableBody).toContainText('£10,000.00');
+    await expect(tableBody).toContainText('12 of 12 left');
 
     // Edit Asset
     await page.click('[data-action="edit-asset"]');
     await page.fill('#editAssetName', 'Total Savings');
     await page.fill('#editAssetValue', '12000');
+    await expect(page.locator('#editDepositLimit')).toHaveValue('12');
+    await page.fill('#editDepositLimit', '');
     await page.click('button:has-text("Save Changes")');
 
     await expect(tableBody).toContainText('Total Savings');
     await expect(tableBody).toContainText('£12,000.00');
+    await expect(tableBody).not.toContainText('of 12 left');
   });
 
   test('Add and edit Liability', async ({ page }) => {
