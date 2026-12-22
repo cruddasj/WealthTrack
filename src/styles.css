@@ -740,12 +740,21 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
     gap: 0.5rem;
   }
 
+  /* Responsive visibility utilities must still hide desktop-only icons. */
+  @layer components {
+    #menu-toggle,
+    .btn-icon {
+      display: inline-grid;
+      place-items: center;
+    }
+  }
+
   #menu-toggle,
-  .btn-icon {
+  .btn-icon,
+  [data-snapshot-toggle],
+  [data-snapshot-menu] button {
     min-width: 44px;
     min-height: 44px;
-    display: inline-grid;
-    place-items: center;
     border-radius: 0.75rem;
   }
 

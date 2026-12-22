@@ -4349,11 +4349,11 @@ function renderSnapshots() {
       return `
   <li class="py-3 border-b border-gray-200 last:border-b-0 dark:border-gray-700">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
+      <div class="min-w-0 wrap-anywhere">
         <span class="font-medium text-gray-900 dark:text-gray-100">${s.name}</span>
         <span class="text-gray-500 dark:text-gray-400 text-sm ml-2">(${fmtDate(new Date(s.date))})</span>
       </div>
-      <div class="flex items-center justify-between gap-3 sm:justify-end">
+      <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
         <span class="font-semibold text-gray-900 dark:text-gray-100">${fmtCurrency(s.value)}</span>
         <button data-action="view-snapshot" data-index="${i}" class="hidden text-blue-500 hover:text-blue-700 sm:inline-block">View Details</button>
         <button data-action="rename-snapshot" data-index="${i}" class="hidden sm:inline-flex btn-icon text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" title="Rename Snapshot">
@@ -4362,7 +4362,7 @@ function renderSnapshots() {
         <button data-action="delete-snapshot" data-index="${i}" class="hidden sm:inline-flex btn-icon text-red-600 hover:text-red-900 dark:text-red-500 dark:hover:text-red-400" title="Delete Snapshot">
           <svg class="h-5 w-5" fill="currentColor"><use href="#i-bin"/></svg>
         </button>
-        <div class="relative sm:hidden">
+        <div class="relative ml-auto sm:hidden">
           <button
             type="button"
             class="btn btn-gray px-3 py-1.5 text-sm font-medium flex items-center gap-2"
@@ -4381,7 +4381,7 @@ function renderSnapshots() {
             data-snapshot-menu="${i}"
           >
             <button type="button" data-action="view-snapshot" data-index="${i}" class="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-600">View Details</button>
-            <button type="button" data-action="rename-snapshot" data-index="${i}" class="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-600">Rename</button>
+            <button type="button" data-action="rename-snapshot" data-index="${i}" class="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-600">Edit name</button>
             <button type="button" data-action="delete-snapshot" data-index="${i}" class="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-gray-600">Delete</button>
           </div>
         </div>
