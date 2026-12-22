@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.137",
+    "date": "2026-12-22",
     "changes": [
       "Set a total number of deposits for an asset so forecasts stop contributions automatically while the balance keeps growing."
     ]
