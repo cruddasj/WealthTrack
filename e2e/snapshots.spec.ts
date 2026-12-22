@@ -118,3 +118,49 @@ test.describe('Snapshots', () => {
     await expect(page.locator('#progressCheckResult')).toContainText('£2,345,678.90');
   });
 });
+
+test('snapshots and future net worth account for debt and small losses', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  await expandCard(page, /^Assets$/);
+  await page.fill('#assetName', 'Cash');
+  await page.fill('#assetValue', '10000');
+  await page.fill('#assetReturn', '0');
+  await page.click('button:has-text("Add Asset")');
+  await expandCard(page, 'Liabilities');
+  await page.fill('#liabilityName', 'Loan');
+  await page.fill('#liabilityValue', '4000');
+  await page.fill('#liabilityInterest', '0');
+  await page.click('button:has-text("Add Liability")');
+  const navigate = async (name: string) => {
+    await page.locator('nav button', { hasText: name }).click();
+  };
+  await navigate('Forecasts');
+  await expandCard(page, 'Future Portfolio');
+  await page.selectOption('#futurePortfolioScenario', 'base');
+  await page.fill('#futurePortfolioDate', (new Date().getFullYear() + 1) + '-07-01');
+  await expect(page.locator('#futurePortfolioTotal')).toHaveText('£6,000.00');
+  const table = page.locator('#futurePortfolioTableBody');
+  await expect(table).toContainText('-£4,000.00');
+  await expect(table).toContainText('100.00%');
+
+  await navigate('Snapshots');
+  await expandCard(page, 'Save Snapshot');
+  await page.fill('#snapshotName', 'Baseline');
+  await page.click('#snapshotBtn');
+  await page.locator('button[data-ok]').click();
+  await expandCard(page, 'Forecast Progress Check');
+  await page.locator('#progressCheckSelect').selectOption({ index: 0 });
+  await expect(page.locator('#progressCheckResult')).toContainText('within £0.00');
+
+  await navigate('Financial Inputs');
+  await expandCard(page, /^Assets$/);
+  await page.click('[data-action="edit-asset"]');
+  await page.fill('#editAssetValue', '9999.50');
+  await page.click('button:has-text("Save Changes")');
+  await navigate('Snapshots');
+  await expandCard(page, 'Snapshot Comparison');
+  await expect(page.locator('#snapshotComparisonResult')).toContainText('-£0.50');
+  await expandCard(page, 'Forecast Progress Check');
+  await expect(page.locator('#progressCheckResult')).toContainText('-£0.50');
+});

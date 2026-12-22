@@ -2,6 +2,12 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Include outstanding loans, cash and one-off events consistently in forecast totals and correct the timing of summer dates.
+- Apply platform fees to new savings, keep fee caps in pounds, account for tax on future holdings and show dividend rates more precisely.
+- Cap the final loan payment in monthly cash flow. Compare net worth after debts in Forecast Progress Check and show small losses and same-name assets correctly.
+
 ## 1.1.138 - 2026-12-22
 
 - Keep saved snapshots on screen on phones by grouping View Details, Edit name and Delete under Actions.

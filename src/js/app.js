@@ -19,9 +19,6 @@ let goalValue = 0;
 let goalTargetDate = null;
 let inflationRate = 2.5;
 let wealthChart, snapshotChart, assetBreakdownChart, futurePortfolioChart;
-let assetForecasts = new Map();
-let liabilityForecasts = new Map();
-let netCashFlowForecasts = null;
 let lastForecastScenarios = null;
 let progressCheckSelection = null;
 let snapshotComparisonState = {
@@ -678,7 +675,8 @@ function invalidateTaxCache() {
 }
 
 function computeAssetTaxDetails() {
-  if (taxComputationCache) return taxComputationCache;
+  const now = Date.now();
+  if (taxComputationCache && now < taxComputationCache.nextStart) return taxComputationCache;
   taxSettings = normalizeTaxSettings(taxSettings);
   const band = getTaxBandConfig(taxSettings.band);
   const allowances = {
@@ -688,16 +686,39 @@ function computeAssetTaxDetails() {
     capital: toNonNegativeNumber(taxSettings.capitalAllowance, 0),
   };
 
+  // Each holding keeps its opening tax rate. Reserve allowances for today's
+  // holdings first, then share the remainder among holdings starting together.
+  const remaining = Object.fromEntries(SCENARIO_KEYS.map(key => [key, { ...allowances }]));
+  const current = openingTax(assets, now, band, remaining);
+  const projected = new Map(current.detailMap);
+  const future = new Map();
+  for (const asset of assets) {
+    if (!asset) continue;
+    const start = getStartDate(asset);
+    if (start <= now) continue;
+    if (!future.has(start)) future.set(start, []);
+    future.get(start).push(asset);
+  }
+  const starts = [...future.keys()].sort((a, b) => a - b);
+  for (const start of starts) {
+    const group = openingTax(future.get(start), start, band, remaining);
+    for (const [id, detail] of group.detailMap) projected.set(id, detail);
+  }
+  taxComputationCache = { ...current, projected, band, allowances, nextStart: starts[0] ?? Infinity };
+  return taxComputationCache;
+}
+
+function openingTax(holdings, asOf, band, remaining) {
   const scenarioTotals = SCENARIO_KEYS.reduce((acc, key) => {
     acc[key] = { income: 0, rental: 0, dividend: 0, capital: 0 };
     return acc;
   }, {});
 
   const currentValues = new Map();
-  assets.forEach((asset) => {
+  holdings.forEach((asset) => {
     if (!asset) return;
     const id = asset.dateAdded;
-    const baseValue = calculateCurrentValue(asset);
+    const baseValue = calculateCurrentValue(asset, asOf);
     currentValues.set(id, baseValue);
     const meta = getTaxTreatmentMeta(asset.taxTreatment);
     if (!meta?.totalsKey || !(baseValue > 0)) return;
@@ -712,9 +733,9 @@ function computeAssetTaxDetails() {
   const taxableRatios = SCENARIO_KEYS.reduce((acc, key) => {
     const totals = scenarioTotals[key];
     acc[key] = {};
-    Object.keys(allowances).forEach((type) => {
+    Object.keys(remaining[key]).forEach((type) => {
       const total = totals[type] || 0;
-      const allowance = allowances[type] || 0;
+      const allowance = remaining[key][type] || 0;
       if (!(total > 0)) {
         acc[key][type] = 0;
         return;
@@ -726,7 +747,7 @@ function computeAssetTaxDetails() {
   }, {});
 
   const detailMap = new Map();
-  assets.forEach((asset) => {
+  holdings.forEach((asset) => {
     if (!asset) return;
     const id = asset.dateAdded;
     const baseValue = currentValues.get(id) || 0;
@@ -743,7 +764,7 @@ function computeAssetTaxDetails() {
           ? Math.min(annualFeeAmountUncapped, annualFeeCap)
           : annualFeeAmountUncapped;
       const annualFeeEffectiveRate =
-        baseValue > 0 ? (annualFeeAmount / baseValue) * 100 : 0;
+        baseValue > 0 ? (annualFeeAmount / baseValue) * 100 : annualFeeRate;
       let taxableAmount = 0;
       let allowanceShare = 0;
       let taxDue = 0;
@@ -758,6 +779,11 @@ function computeAssetTaxDetails() {
         const netAmount = grossAmount - taxDue;
         netRate = baseValue > 0 ? (netAmount / baseValue) * 100 : grossRate;
         if (grossAmount > 0) effectiveTaxRate = taxDue / grossAmount;
+      }
+      // A zero opening balance may receive contributions later.
+      if (!baseValue && grossRate > 0 && meta?.rateKey &&
+          scenarioTotals[scenario][meta.totalsKey] >= remaining[scenario][meta.totalsKey]) {
+        netRate *= 1 - band[meta.rateKey] / 100;
       }
       netRate -= annualFeeEffectiveRate;
       detail[scenario] = {
@@ -782,9 +808,10 @@ function computeAssetTaxDetails() {
 
   const totals = SCENARIO_KEYS.reduce((acc, scenario) => {
     acc[scenario] = {};
-    Object.keys(allowances).forEach((type) => {
+    Object.keys(remaining[scenario]).forEach((type) => {
       const total = scenarioTotals[scenario][type] || 0;
-      const allowance = allowances[type] || 0;
+      const allowance = remaining[scenario][type] || 0;
+      remaining[scenario][type] = Math.max(0, allowance - total);
       const taxableRatio = taxableRatios[scenario][type] || 0;
       const taxable = total * taxableRatio;
       const taxRateKey =
@@ -806,8 +833,7 @@ function computeAssetTaxDetails() {
     return acc;
   }, {});
 
-  taxComputationCache = { detailMap, totals, band, allowances };
-  return taxComputationCache;
+  return { detailMap, totals };
 }
 
 function describeAssetTax(asset) {
@@ -1218,6 +1244,7 @@ const startOfToday = () => {
 const toTimestamp = (value) => {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (!value) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return parseDateInput(value);
   const parsed = new Date(value);
   const time = parsed.getTime();
   return Number.isFinite(time) ? time : null;
@@ -1265,6 +1292,13 @@ const toDateInputValue = (timestamp) => {
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
+
+function calendarTime(value) {
+  const time = toTimestamp(value);
+  if (time == null || time % 86400000 !== 0) return time;
+  // Older date inputs were saved as midnight UTC, even during British summer time.
+  return parseDateInput(new Date(time).toISOString().slice(0, 10));
+}
 
 const getStartDate = (item) => {
   if (!item) return startOfToday();
@@ -1452,8 +1486,8 @@ function normalizeData() {
     if (!a || typeof a !== "object") return;
     const added = toTimestamp(a.dateAdded) ?? Date.now();
     a.dateAdded = added;
-    const existingExplicit = toTimestamp(a.explicitStartDate);
-    const start = toTimestamp(a.startDate);
+    const existingExplicit = calendarTime(a.explicitStartDate);
+    const start = calendarTime(a.startDate);
     const inferredExplicit =
       existingExplicit != null
         ? existingExplicit
@@ -1481,8 +1515,8 @@ function normalizeData() {
     if (!inc || typeof inc !== "object") return;
     const added = toTimestamp(inc.dateAdded) ?? Date.now();
     inc.dateAdded = added;
-    const existingExplicit = toTimestamp(inc.explicitStartDate);
-    const start = toTimestamp(inc.startDate);
+    const existingExplicit = calendarTime(inc.explicitStartDate);
+    const start = calendarTime(inc.startDate);
     const inferredExplicit =
       existingExplicit != null
         ? existingExplicit
@@ -1500,8 +1534,8 @@ function normalizeData() {
     if (!exp || typeof exp !== "object") return;
     const added = toTimestamp(exp.dateAdded) ?? Date.now();
     exp.dateAdded = added;
-    const existingExplicit = toTimestamp(exp.explicitStartDate);
-    const start = toTimestamp(exp.startDate);
+    const existingExplicit = calendarTime(exp.explicitStartDate);
+    const start = calendarTime(exp.startDate);
     const inferredExplicit =
       existingExplicit != null
         ? existingExplicit
@@ -1519,8 +1553,8 @@ function normalizeData() {
     if (!l || typeof l !== "object") return;
     const added = toTimestamp(l.dateAdded) ?? Date.now();
     l.dateAdded = added;
-    const existingExplicit = toTimestamp(l.explicitStartDate);
-    const start = toTimestamp(l.startDate);
+    const existingExplicit = calendarTime(l.explicitStartDate);
+    const start = calendarTime(l.startDate);
     const inferredExplicit =
       existingExplicit != null
         ? existingExplicit
@@ -1540,6 +1574,7 @@ function normalizeData() {
     if (!ev) return;
     if (ev.assetId != null) ev.assetId = Number(ev.assetId);
     ev.isPercent = !!ev.isPercent;
+    ev.date = calendarTime(ev.date) ?? ev.date;
   });
   simEvents.sort((a, b) => a.date - b.date);
   invalidateTaxCache();
@@ -1799,10 +1834,17 @@ const passiveMonthsAt = (start, time) => {
   return months + (time - previous) / (next - previous);
 };
 
-const applyPassiveGrowth = (value, fromTime, toTime, annualRate, start = fromTime) => {
+const applyPassiveGrowth = (value, fromTime, toTime, annualRate, start = fromTime, fee = null) => {
   if (!(toTime > fromTime) || !Number.isFinite(value)) return value || 0;
   const years = (passiveMonthsAt(start, toTime) - passiveMonthsAt(start, fromTime)) / 12;
   if (!(years > 0)) return value || 0;
+  if (fee?.annualFeeCap > 0 && fee.annualFeeRate > 0) {
+    const applyGrowth = Forecast.growthStep(annualRate, fee);
+    const months = years * 12;
+    const whole = Math.floor(months);
+    for (let i = 0; i < whole; i++) value = applyGrowth(value);
+    return months > whole ? Forecast.growthStep(annualRate, fee, months - whole)(value) : value;
+  }
   const rateDecimal = (parseFloat(annualRate) || 0) / 100;
   if (rateDecimal === 0) return value || 0;
   const base = 1 + rateDecimal;
@@ -1864,19 +1906,19 @@ const calculatePassiveAssetValueAt = (
   if (targetTs <= referenceTime) return value || 0;
 
   let prevTime = referenceTime;
-  const taxDetail = computeAssetTaxDetails().detailMap.get(asset.dateAdded);
+  const taxDetail = computeAssetTaxDetails().projected.get(asset.dateAdded);
   const annualRate =
     (taxDetail?.base?.netRate ?? parseFloat(asset.return)) || 0;
   for (let i = 0; i < relevantEvents.length; i++) {
     const ev = relevantEvents[i];
     if (ev.date <= referenceTime) continue;
     if (ev.date > targetTs) break;
-    value = applyPassiveGrowth(value, prevTime, ev.date, annualRate, referenceTime);
+    value = applyPassiveGrowth(value, prevTime, ev.date, annualRate, referenceTime, taxDetail?.base);
     prevTime = ev.date;
     value = applyEventToValue(value, ev);
   }
   if (targetTs > prevTime) {
-    value = applyPassiveGrowth(value, prevTime, targetTs, annualRate, referenceTime);
+    value = applyPassiveGrowth(value, prevTime, targetTs, annualRate, referenceTime, taxDetail?.base);
   }
   return value || 0;
 };
@@ -1936,9 +1978,8 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
   const now = Date.now();
   const totals = Object.fromEntries(keys.map(key => [key, times.map(() => 0)]));
   const transfers = times.map(() => 0);
-  const series = new Map();
   const details = [];
-  const tax = computeAssetTaxDetails().detailMap;
+  const tax = computeAssetTaxDetails().projected;
   const sorted = [...events].sort((a, b) => a.date - b.date);
   for (const asset of selected) {
     const id = asset.dateAdded;
@@ -1955,6 +1996,7 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
       values[key] = Forecast.projectAsset({
         opening: Number(asset.value) || 0,
         annualReturn: annualRates[key],
+        fee: tax.get(id)?.[key],
         start: start <= now ? times[0] : start,
         times, deposits, events: assetEvents,
       });
@@ -1963,7 +2005,6 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
     if (!asset.excludeNetCashflow) {
       deposits.forEach((amount, i) => { transfers[i] += amount; });
     }
-    series.set(id, values);
     if (includeBreakdown) {
       details.push({ id, name: asset.name, ...values, annualRates, grossRates, tax: tax.get(id) });
     }
@@ -1990,7 +2031,7 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
       details.push({ id: "__global_events__", name: "One-off events (net)", ...adjustments, isGlobalEvent: true });
     }
   }
-  return { totals, transfers, series, details };
+  return { totals, transfers, details };
 }
 
 function buildForecastScenarios(yearsOverride = null, opts = {}) {
@@ -1998,7 +2039,7 @@ function buildForecastScenarios(yearsOverride = null, opts = {}) {
   const labels = yearsOverride > 0 ? getForecastLabels(yearsOverride) : getGoalLabels();
   const times = labels.map(Number);
   const selected = passiveOnly ? assets.filter(a => a.includeInPassive !== false) : assets;
-  const { totals, transfers, series, details } = projectPortfolio(
+  const { totals, transfers, details } = projectPortfolio(
     selected, times, scenarioEventsEnabled ? simEvents : [], SCENARIO_KEYS, includeBreakdown,
   );
 
@@ -2012,7 +2053,6 @@ function buildForecastScenarios(yearsOverride = null, opts = {}) {
       scheduledAmounts(item, item.amount, times, now).forEach((amount, i) => { flows[i] -= amount; });
     }
 
-    const debts = new Map();
     for (const loan of liabilities) {
       const start = getStartDate(loan);
       let active = start <= now;
@@ -2028,7 +2068,12 @@ function buildForecastScenarios(yearsOverride = null, opts = {}) {
         active = true;
         return -balance;
       });
-      debts.set(loan.dateAdded, outstanding);
+      if (includeBreakdown) {
+        details.push({
+          name: loan.name || "Liability", isLiability: true,
+          base: outstanding, low: outstanding, high: outstanding,
+        });
+      }
       for (const key of SCENARIO_KEYS) {
         outstanding.forEach((value, i) => { totals[key][i] += value; });
       }
@@ -2051,9 +2096,6 @@ function buildForecastScenarios(yearsOverride = null, opts = {}) {
         base: cash, low: cash, high: cash, isIncomeSurplus: true,
       });
     }
-    assetForecasts = series;
-    liabilityForecasts = debts;
-    netCashFlowForecasts = { base: cash, low: cash, high: cash };
   }
 
   const scenarios = {
@@ -2452,9 +2494,7 @@ function showEditEvent(index) {
   tpl.querySelector("#editEventType").value = ev.isPercent
     ? "percent"
     : "absolute";
-  tpl.querySelector("#editEventDate").value = new Date(ev.date)
-    .toISOString()
-    .split("T")[0];
+  tpl.querySelector("#editEventDate").value = toDateInputValue(ev.date);
   const sel = tpl.querySelector("#editEventAsset");
   renderEventAssetOptions(sel);
   sel.value = ev.assetId || "";
@@ -2474,7 +2514,7 @@ function showEditEvent(index) {
       : NaN;
     evt.amount = dir === "loss" ? -editAmount : editAmount;
     evt.isPercent = f.querySelector("#editEventType").value === "percent";
-    evt.date = new Date(f.querySelector("#editEventDate").value).getTime();
+    evt.date = toTimestamp(f.querySelector("#editEventDate").value);
     const assetVal = f.querySelector("#editEventAsset").value;
     if (assetVal) {
       evt.assetId = Number(assetVal);
@@ -2864,7 +2904,7 @@ function minimumSalePrice(pence) {
 
 const pieTooltip = (context) => {
   const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
-  const pct = ((context.raw / total) * 100).toFixed(2);
+  const pct = (total ? (context.raw / total) * 100 : 0).toFixed(2);
   return `${context.label}: ${fmtCurrency(context.raw)} (${pct}%)`;
 };
 
@@ -3065,6 +3105,14 @@ function applyProfilePreferences(profile) {
 }
 
 // Passive income summary (based on expected returns)
+function annualIncomeAtBalance(value, detail, fallbackRate) {
+  if (!detail) return value * (Number(fallbackRate) || 0) / 100;
+  const beforeFee = detail.netRate + detail.annualFeeEffectiveRate;
+  const charge = Math.max(0, value) * detail.annualFeeRate / 100;
+  const fee = detail.annualFeeCap > 0 ? Math.min(charge, detail.annualFeeCap) : charge;
+  return value * beforeFee / 100 - fee;
+}
+
 function updatePassiveIncome() {
   const card = $("passiveIncomeCard");
   if (!card) return;
@@ -3137,11 +3185,9 @@ function updatePassiveIncome() {
       eventsByAsset,
       nowTs,
     );
-    const netRate =
-      ((taxDetails.detailMap.get(asset.dateAdded)?.base?.netRate ??
-        parseFloat(asset?.return)) ||
-        0) / 100;
-    annualIncome += valueAtDate * netRate;
+    annualIncome += annualIncomeAtBalance(
+      valueAtDate, taxDetails.projected.get(asset.dateAdded)?.base, asset.return,
+    );
   });
 
   const daily = annualIncome / 365.25;
@@ -3310,9 +3356,9 @@ function updateFireForecastCard() {
         const values = detail[scenarioKey] || [];
         const rate = detail.annualRates?.[rateKey] ?? 0;
         const value = values[i] ?? 0;
-        annualPassive += value * (rate / 100);
+        annualPassive += annualIncomeAtBalance(value, detail.tax?.[rateKey], rate);
       });
-      if (!result.withoutInflation && annualPassive >= annualCost) {
+      if (!result.withoutInflation && moneyDifference(annualPassive, annualCost) >= 0) {
         result.withoutInflation = {
           index: i,
           date,
@@ -3322,7 +3368,7 @@ function updateFireForecastCard() {
         };
       }
       const adjustedCost = annualCost * inflationFactor;
-      if (!result.withInflation && annualPassive >= adjustedCost) {
+      if (!result.withInflation && moneyDifference(annualPassive, adjustedCost) >= 0) {
         result.withInflation = {
           index: i,
           date,
@@ -3811,7 +3857,7 @@ function updateNetCashFlowCard() {
   const incomeTotalEl = $("netCashFlowIncomeTotal");
   const expenseTotalEl = $("netCashFlowExpenseTotal");
   const netTotalEl = $("netCashFlowNetTotal");
-  const today = startOfToday();
+  const today = Date.now();
   const isActive = (item) => getStartDate(item) <= today;
   const applyNetCashFlowColor = (value) => {
     if (!valueEl) return;
@@ -3853,10 +3899,11 @@ function updateNetCashFlowCard() {
     .filter((row) => row.amount > 0);
 
   const repaymentRows = liabilities
-    .filter(loan => isActive(loan) && calculateCurrentLiability(loan) > 0)
+    .filter(isActive)
     .map(loan => ({
       name: loan.name || "Liability",
-      amount: loan.monthlyPayment || 0,
+      amount: Forecast.averageRepayment(loan, calculateCurrentLiability(loan, today),
+        Forecast.elapsedMonths(getStartDate(loan), today)),
       type: "Loan repayment (monthly average)",
       isOutflow: true,
     }))
@@ -3932,7 +3979,7 @@ function renderAssets() {
       : [...assets].sort((a, b) => a.name.localeCompare(b.name));
 
   const taxSummary = computeAssetTaxDetails();
-  const taxDetails = taxSummary.detailMap;
+  const taxDetails = taxSummary.projected;
 
   tableBody.innerHTML = sorted
     .map((asset) => {
@@ -4504,15 +4551,22 @@ function updateProgressCheckResult() {
     return;
   }
 
+  if (hasSnapshotDay) {
+    // Older snapshots only stored gross assets and the net forecast.
+    // Its first point is the best available estimate of opening net worth.
+    const opening = snapshot.netWorth ?? series[0].value;
+    if (Number.isFinite(opening) && series[0].date <= snapshotDay) {
+      while (series.length > 1 && series[1].date <= snapshotDay) series.shift();
+      series[0] = { date: snapshotDay, value: opening };
+    }
+  }
+
   let forecastValue;
   let comparisonDate = now;
   const sameDayAsSnapshot = hasSnapshotDay && now <= snapshotDay;
 
   if (sameDayAsSnapshot) {
-    const snapshotTotal = Number(snapshot.value);
-    forecastValue = Number.isFinite(snapshotTotal)
-      ? snapshotTotal
-      : calculateNetWorth();
+    forecastValue = series[0].value;
     comparisonDate = snapshotDay;
   } else {
     // Find bounding points around "now"
@@ -4545,15 +4599,10 @@ function updateProgressCheckResult() {
   }
 
   const currentNetWorth = calculateNetWorth();
-  const diff = currentNetWorth - forecastValue;
+  const diff = moneyDifference(currentNetWorth, forecastValue);
   const tolerance = 1;
   const diffAbs = fmtCurrency(Math.abs(diff));
-  const diffSigned =
-    diff > tolerance
-      ? `+${diffAbs}`
-      : diff < -tolerance
-        ? `-${diffAbs}`
-        : diffAbs;
+  const diffSigned = signedMoney(diff);
   const statusClass =
     diff > tolerance
       ? "text-green-600 dark:text-green-400"
@@ -4595,6 +4644,16 @@ function updateProgressCheckResult() {
       </div>
     </div>
   `;
+}
+
+// Compare the same rounded balances that the user sees, independently
+// of the larger thresholds used to colour small changes neutrally.
+function moneyDifference(current, previous) {
+  return (Math.round(current * 100) - Math.round(previous * 100)) / 100;
+}
+
+function signedMoney(value) {
+  return (value > 0 ? "+" : "") + fmtCurrency(value);
 }
 
 function summarizeSnapshotAssets(assetList) {
@@ -4814,20 +4873,14 @@ function renderSnapshotComparisonResult() {
   }
 
   const baseDateLabel = fmtDate(new Date(baseSnapshot.date));
-  const totalChange = comparisonSummary.total - baseSummary.total;
-  const changeAbs = fmtCurrency(Math.abs(totalChange));
+  const totalChange = moneyDifference(comparisonSummary.total, baseSummary.total);
   const changeClass =
     totalChange > 1
       ? "text-green-600 dark:text-green-400"
       : totalChange < -1
         ? "text-red-600 dark:text-red-400"
         : "text-blue-600 dark:text-blue-400";
-  const changeLabel =
-    totalChange > 1
-      ? `+${changeAbs}`
-      : totalChange < -1
-        ? `-${changeAbs}`
-        : changeAbs;
+  const changeLabel = signedMoney(totalChange);
   const pctChange =
     baseSummary.total > 0 ? (totalChange / baseSummary.total) * 100 : null;
   const pctLabel =
@@ -4857,24 +4910,15 @@ function renderSnapshotComparisonResult() {
           : shareDiff < -0.1
             ? "text-red-600 dark:text-red-400"
             : "text-gray-600 dark:text-gray-300";
-      const valueDiff = compareValue - baseValue;
-      const valueAbs = fmtCurrency(Math.abs(valueDiff));
+      const valueDiff = moneyDifference(compareValue, baseValue);
       const valueDiffClass =
         valueDiff > 1
           ? "text-green-600 dark:text-green-400"
           : valueDiff < -1
             ? "text-red-600 dark:text-red-400"
             : "text-gray-600 dark:text-gray-300";
-      const shareChangeLabel =
-        Math.abs(shareDiff) < 0.01
-          ? fmtPercent(0, { signed: true })
-          : fmtPercent(shareDiff, { signed: true });
-      const valueChangeLabel =
-        Math.abs(valueDiff) < 1
-          ? fmtCurrency(0)
-          : valueDiff > 0
-            ? `+${valueAbs}`
-            : `-${valueAbs}`;
+      const shareChangeLabel = fmtPercent(shareDiff, { signed: true }).replace("%", " pp");
+      const valueChangeLabel = signedMoney(valueDiff);
       return {
         name,
         baseValue,
@@ -4911,7 +4955,7 @@ function renderSnapshotComparisonResult() {
               <th class="table-header">Compared Portfolio %</th>
               <th class="table-header">Base Value</th>
               <th class="table-header">Compared Value</th>
-              <th class="table-header">Portfolio % Change</th>
+              <th class="table-header">Allocation change (percentage points)</th>
               <th class="table-header">Value Change</th>
             </tr>
           </thead>
@@ -5044,15 +5088,13 @@ function updateWealthChart() {
     wealthChart?.destroy();
     wealthChart = null;
     lastForecastScenarios = null;
-    assetForecasts = new Map();
-    liabilityForecasts = new Map();
     updateForecastRecommendationsCard();
     refreshFireProjection();
     return;
   }
 
-  const { labels, base, low, high, minSeriesValue, currentBaseline } =
-    buildForecastScenarios();
+  const { labels, base, low, high, minSeriesValue, currentBaseline, assetDetails } =
+    buildForecastScenarios(null, { includeBreakdown: true });
 
   const datasets = [
     {
@@ -5105,7 +5147,7 @@ function updateWealthChart() {
     },
   ];
 
-  if (currentBaseline > 0) {
+  if (currentBaseline !== 0) {
     datasets.push({
       label: "Current (Baseline)",
       data: labels.map((d) => ({ x: d, y: currentBaseline })),
@@ -5129,7 +5171,7 @@ function updateWealthChart() {
   // Anchor the y-axis to current total wealth for a stable baseline
   const minStart = Math.min(currentBaseline, minSeriesValue);
   let yOpts = {
-    max: goalValue > 0 ? goalValue * 1.1 : undefined,
+    suggestedMax: goalValue > 0 ? goalValue * 1.1 : undefined,
     ticks: { callback: currencyTick },
   };
 
@@ -5219,36 +5261,8 @@ function updateWealthChart() {
                 : dataset.label.includes("High")
                   ? "high"
                   : "base";
-              const assetLines = [...assets]
-                .sort((a, b) =>
-                  (a.name || "").localeCompare(b.name || "", undefined, {
-                    sensitivity: "base",
-                  }),
-                )
-                .map((a) => {
-                  const forecast =
-                    assetForecasts.get(a.dateAdded)?.[scenario]?.[dataIndex] ??
-                    0;
-                  return `  ${a.name}: ${fmtCurrency(forecast)}`;
-                });
-              const liabLines = [...liabilities]
-                .sort((a, b) =>
-                  (a.name || "").localeCompare(b.name || "", undefined, {
-                    sensitivity: "base",
-                  }),
-                )
-                .map((l) => {
-                  const forecast =
-                    liabilityForecasts.get(l.dateAdded)?.[dataIndex] ?? 0;
-                  return `  ${l.name}: ${fmtCurrency(forecast)}`;
-                });
-              const netCashFlow =
-                netCashFlowForecasts?.[scenario]?.[dataIndex] ?? null;
-              const netLine =
-                netCashFlow !== null && Number.isFinite(netCashFlow)
-                  ? [`  Net cash flow: ${fmtCurrency(netCashFlow)}`]
-                  : [];
-              const lines = [...assetLines, ...liabLines, ...netLine];
+              const lines = assetDetails.map(row =>
+                `  ${row.name}: ${fmtCurrency(row[scenario][dataIndex])}`);
               return lines.length ? ["\nForecast breakdown:", ...lines] : [];
             },
           },
@@ -5742,7 +5756,7 @@ function updateFuturePortfolioCard() {
     return;
   }
 
-  const targetDate = new Date(dateStr);
+  const targetDate = new Date(toTimestamp(dateStr) ?? NaN);
   if (Number.isNaN(targetDate.getTime())) {
     resetOutputs("Enter a valid future date to view projected values.");
     return;
@@ -5771,22 +5785,10 @@ function updateFuturePortfolioCard() {
     return;
   }
 
-  let index = labels.findIndex((date) => date >= targetDate);
-  if (index >= 0) {
-    const labelDate = labels[index];
-    const labelTime = labelDate?.getTime?.() ?? Number.NaN;
-    const targetTime = targetDate.getTime();
-    if (
-      labelDate &&
-      Number.isFinite(labelTime) &&
-      labelTime > targetTime &&
-      index > 0 &&
-      (labelDate.getMonth() !== targetDate.getMonth() ||
-        labelDate.getFullYear() !== targetDate.getFullYear())
-    ) {
-      index -= 1;
-    }
-  }
+  // Use the last completed forecast point. The final label can be a
+  // December closing balance, which is unavailable earlier in December.
+  const cutoff = new Date(targetDate).setHours(23, 59, 59, 999);
+  const index = targetDate > labels.at(-1) ? -1 : labels.findLastIndex(date => date <= cutoff);
   if (index < 0) {
     resetOutputs(
       "Extend your forecast horizon (for example by updating your goal target year) to cover this date.",
@@ -5797,90 +5799,24 @@ function updateFuturePortfolioCard() {
   const rawRows = assetDetails.map((detail) => {
     const values = detail[scenarioKey] || detail.base || [];
     return {
-      id: detail.id,
       name: detail.name || "Asset",
       value: values[index] ?? 0,
     };
   });
 
-  // The selected point already includes every event through this boundary.
-  const periodStart = labels[index];
-  const periodStartTime = periodStart?.getTime?.();
-  const targetTime = targetDate.getTime();
-  const valueThreshold = 0.005;
-  if (
-    eventsActive &&
-    Number.isFinite(periodStartTime) &&
-    Number.isFinite(targetTime)
-  ) {
-    const adjustmentsByAsset = new Map();
-    const globalEvents = [];
-    const activeEvents = scenarioEventsEnabled ? simEvents : [];
-    activeEvents.forEach((event) => {
-      if (!event || !Number.isFinite(event.date)) return;
-      if (event.date <= periodStartTime || event.date > targetTime) return;
-      if (event.assetId) {
-        const list = adjustmentsByAsset.get(event.assetId) || [];
-        list.push(event);
-        adjustmentsByAsset.set(event.assetId, list);
-      } else {
-        globalEvents.push(event);
-      }
-    });
-    adjustmentsByAsset.forEach((events) =>
-      events.sort((a, b) => a.date - b.date),
-    );
-    globalEvents.sort((a, b) => a.date - b.date);
-    rawRows.forEach((row) => {
-      if (!row?.id) return;
-      const events = adjustmentsByAsset.get(row.id);
-      if (!events || events.length === 0) return;
-      let value = row.value;
-      events.forEach((evt) => {
-        value = evt.isPercent
-          ? value * (1 + evt.amount / 100)
-          : value + evt.amount;
-      });
-      row.value = value;
-    });
-    let globalRowValue = 0;
-    globalEvents.forEach((evt) => {
-      if (evt.isPercent) {
-        const factor = 1 + evt.amount / 100;
-        rawRows.forEach((row) => {
-          row.value *= factor;
-        });
-        globalRowValue *= factor;
-      } else {
-        globalRowValue += evt.amount;
-      }
-    });
-    if (Math.abs(globalRowValue) > valueThreshold) {
-      rawRows.push({
-        id: null,
-        name: "Portfolio adjustments",
-        value: globalRowValue,
-        isGlobal: true,
-      });
-    }
-  }
-
-  const rows = rawRows.filter((row) => Math.abs(row.value) > valueThreshold);
+  const rows = rawRows.filter(row => Math.abs(row.value) >= 0.005);
   const sortedRows = rows.sort((a, b) => b.value - a.value);
-  if (!sortedRows.length) {
-    resetOutputs("No projected asset data is available for this date.");
-    return;
-  }
-  const total = sortedRows.reduce((sum, row) => sum + row.value, 0);
+  const total = scenarios[scenarioKey][index];
   const chartRows = sortedRows.filter((row) => row.value > 0);
+  const positiveTotal = chartRows.reduce((sum, row) => sum + row.value, 0);
   const palette = (i) => `hsl(${(i * 57) % 360},70%,60%)`;
 
   if (tableBody) {
     tableBody.innerHTML = sortedRows
       .map((row) => {
         const share =
-          total > 0 && row.value >= 0
-            ? ((row.value / total) * 100).toFixed(2)
+          positiveTotal > 0 && row.value > 0
+            ? ((row.value / positiveTotal) * 100).toFixed(2)
             : "—";
         return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
       <td class="px-6 py-3 whitespace-nowrap">${row.name}</td>
@@ -5894,10 +5830,13 @@ function updateFuturePortfolioCard() {
   if (tableContainer)
     tableContainer.classList.toggle("hidden", !sortedRows.length);
 
-  if (chartRows.length === 0 && sortedRows.length) {
-    const firstPositive = sortedRows.find((row) => row.value > 0);
-    if (firstPositive) chartRows.push(firstPositive);
+  if (!chartRows.length) {
+    futurePortfolioChart?.destroy();
+    futurePortfolioChart = null;
+    const legend = $("futurePortfolioLegend");
+    if (legend) legend.innerHTML = "";
   }
+  $("futurePortfolioChart").parentElement.hidden = !chartRows.length;
   if (chartRows.length) {
     const data = {
       labels: chartRows.map((row) => row.name),
@@ -5938,7 +5877,7 @@ function updateFuturePortfolioCard() {
     }
   }
 
-  const formattedDate = targetDate.toLocaleDateString(undefined, {
+  const formattedDate = labels[index].toLocaleDateString(undefined, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -5948,7 +5887,7 @@ function updateFuturePortfolioCard() {
   if (resultEl) resultEl.classList.remove("hidden");
   if (totalEl) totalEl.textContent = fmtCurrency(total);
   if (noteEl) {
-    const baseText = `All values are projected for ${formattedDate} using your ${scenarioLabel} growth scenario.`;
+    const baseText = `Net worth at the forecast point on ${formattedDate} using your ${scenarioLabel} growth scenario. Percentages show shares of positive balances only.`;
     noteEl.textContent = eventsActive
       ? baseText
       : `${baseText} Scenario Modelling events are currently paused, so one-off adjustments are not included.`;
@@ -5969,27 +5908,21 @@ function updateSnapshotChart() {
 
   const snapshotHistory = snapshots.slice(-SNAPSHOT_DISPLAY_LIMIT);
   const labels = snapshotHistory.map((s) => fmtDate(new Date(s.date)));
-  const totals = {};
-  snapshotHistory.forEach((s) =>
-    s.assets.forEach((a) => {
-      totals[a.name] = (totals[a.name] || 0) + a.value;
-    }),
-  );
-  const names = Object.keys(totals).sort((a, b) => totals[b] - totals[a]);
-
-  const colorFor = (i) => `hsl(${(i * 57) % 360},70%,60%)`;
+  const summaries = snapshotHistory.map(s => summarizeSnapshotAssets(s.assets));
+  const totals = new Map();
+  for (const { entries } of summaries) {
+    for (const { name, value } of entries) totals.set(name, (totals.get(name) || 0) + value);
+  }
+  const names = [...totals.keys()].sort((a, b) => totals.get(b) - totals.get(a));
   const datasets = names.map((name, i) => ({
     label: name,
-    data: snapshotHistory.map(
-      (s) => s.assets.find((a) => a.name === name)?.value || 0,
-    ),
-    backgroundColor: colorFor(i),
+    data: summaries.map(summary => summary.map.get(name) || 0),
+    backgroundColor: `hsl(${(i * 57) % 360},70%,60%)`,
   }));
 
-  const data = { labels, datasets };
   const cfg = {
     type: "bar",
-    data,
+    data: { labels, datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -6778,7 +6711,7 @@ function handleFormSubmit(e) {
         name: form.eventName.value,
         amount: direction === "loss" ? -normalizedAmount : normalizedAmount,
         isPercent: form.eventType.value === "percent",
-        date: new Date(form.eventDate.value).getTime(),
+        date: toTimestamp(form.eventDate.value),
       };
       const assetId = form.eventAsset.value;
       if (assetId) ev.assetId = Number(assetId);
@@ -7938,6 +7871,7 @@ window.addEventListener("load", () => {
               name,
               date: new Date().toISOString(),
               value: total,
+              netWorth: calculateNetWorth(),
               assets: detailed,
               forecast: getSnapshotForecastSeries(),
               goalAchievementDates: getCurrentGoalAchievementDates(),
@@ -8371,7 +8305,7 @@ window.addEventListener("load", () => {
   }
   const fpDate = $("futurePortfolioDate");
   if (fpDate) {
-    fpDate.min = new Date().toISOString().split("T")[0];
+    fpDate.min = toDateInputValue(Date.now());
     on(fpDate, "change", () => updateFuturePortfolioCard());
   }
   const fpScenario = $("futurePortfolioScenario");
@@ -8900,6 +8834,7 @@ if (typeof module !== "undefined") {
     updateTaxSettingsUI,
     computeAssetTaxDetails,
     applyPassiveGrowth,
+    annualIncomeAtBalance,
     applyEventToValue,
     calculateCurrentValue,
     calculateCurrentLiability,

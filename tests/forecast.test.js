@@ -215,3 +215,102 @@ test('a February event keeps a 31 January investment on its original growth sche
   ]]]);
   expect(app.calculatePassiveAssetValueAt(asset, end, events, start)).toBeCloseTo(12320, 8);
 });
+
+test('the breakdown reconciles to net worth including debt, cash and one-off events', () => {
+  app.setAssets([holding]);
+  app.setLiabilities([{ ...monthly, name: 'Loan', value: 5000, interest: 12, originalPayment: 200 }]);
+  app.setIncomes([{ ...monthly, amount: 500 }]);
+  app.setSimEvents([{ date: jan, amount: -5, isPercent: true }]);
+  const result = app.buildForecastScenarios(1, { includeBreakdown: true });
+  for (const key of ['low', 'base', 'high']) {
+    result[key].forEach((value, index) => {
+      const total = result.assetDetails.reduce((sum, row) => sum + row[key][index], 0);
+      expect(total).toBeCloseTo(value, 8);
+    });
+  }
+  expect(result.base[1]).toBeCloseTo(10000 * 1.12 ** (1 / 12) - 500 - 4850 + 300, 8);
+});
+
+test('a funded account starting at zero still pays percentage fees', () => {
+  app.setAssets([{ ...holding, value: 0, return: 1, annualFeeRate: 1,
+    frequency: 'monthly', originalDeposit: 100 }]);
+  expect(app.buildForecastScenarios(1).base[12]).toBeCloseTo(1200, 8);
+});
+
+test('future holdings use their opening fee cap and only unused allowances', () => {
+  const july = new Date(2024, 6, 1).getTime();
+  const future = { ...holding, dateAdded: jan + 1, startDate: july,
+    return: 10, taxTreatment: 'income', annualFeeRate: 2, annualFeeCap: 50 };
+  app.setAssets([future, { ...holding, return: 8, taxTreatment: 'income' }]);
+  const tax = app.computeAssetTaxDetails();
+  expect(tax.totals.base.income.total).toBe(800);
+  const result = app.buildForecastScenarios(2, { includeBreakdown: true });
+  // £1,000 return less £160 tax on £800 and a capped £50 fee.
+  expect(result.assetDetails[0].base[18]).toBeCloseTo(10790, 8);
+  expect(result.assetDetails[1].base[12]).toBeCloseTo(10800, 8);
+  expect(app.calculatePassiveAssetValueAt(future, new Date(2025, 6, 1).getTime(),
+    new Map(), jan)).toBeCloseTo(10790, 8);
+});
+
+test('a summer month opening is the same boundary for holdings, events and forecasts', () => {
+  const july = new Date(2024, 6, 1).getTime();
+  expect(app.toTimestamp('2024-07-01')).toBe(july);
+  app.setAssets([{ ...holding, startDate: '2024-07-01', return: 0 }]);
+  app.setSimEvents([{ assetId: jan, date: '2024-07-01', amount: 100 }]);
+  app.normalizeData();
+  expect(app.buildForecastScenarios(1).base[6]).toBe(10100);
+});
+
+test('the cash-flow average caps the final repayment including interest', () => {
+  const loan = { frequency: 'quarterly', originalPayment: 900, interest: 12 };
+  expect(Forecast.averageRepayment(loan, 100, 1)).toBeCloseTo(100 * 1.01 ** 2 / 3, 9);
+  expect(Forecast.averageRepayment(loan, 1000, 0)).toBe(300);
+  expect(Forecast.averageRepayment({ monthlyPayment: 100 }, 42, 4)).toBe(42);
+});
+
+test('future groups share the remaining allowance and refresh on their start day', () => {
+  const july = new Date(2024, 6, 1).getTime();
+  app.setAssets([1, 2].map(n => ({
+    ...holding, dateAdded: jan + n, startDate: july, taxTreatment: 'income', return: 10,
+  })));
+  const before = app.computeAssetTaxDetails();
+  expect(before.totals.base.income.taxDue).toBe(0);
+  for (const detail of before.projected.values()) expect(detail.base.annualTax).toBe(100);
+  jest.setSystemTime(july);
+  expect(app.computeAssetTaxDetails().totals.base.income.taxDue).toBe(200);
+});
+
+test('legacy UTC midnight selections stay on the first of the local month', () => {
+  const july = Date.UTC(2024, 6, 1);
+  app.setAssets([{ ...holding, startDate: july, return: 0 }]);
+  app.setSimEvents([{ date: july, amount: 100 }]);
+  app.normalizeData();
+  expect(app.buildForecastScenarios(1).base[6]).toBe(10100);
+});
+
+test('a zero opening balance does not exempt future rental profits from tax', () => {
+  app.setAssets([{ ...holding, value: 0, taxTreatment: 'rental-profit', return: 10,
+    frequency: 'yearly', originalDeposit: 1000, depositLimit: 1 }]);
+  expect(app.buildForecastScenarios(2).base[24]).toBeCloseTo(1080, 8);
+});
+
+test.each([0, 12])('a binding annual fee cap stays fixed in pounds across years at %i%%', rate => {
+  const asset = { ...holding, return: rate, annualFeeRate: 2, annualFeeCap: 50 };
+  app.setAssets([asset]);
+  const result = app.buildForecastScenarios(3);
+  let expected = asset.value;
+  for (let year = 1; year <= 3; year++) {
+    expected = expected * (1 + rate / 100) - 50;
+    expect(result.base[12 * year]).toBeCloseTo(expected, 7);
+    const end = new Date(2024 + year, 0, 1).getTime();
+    expect(app.calculatePassiveAssetValueAt(asset, end, new Map(), jan)).toBeCloseTo(expected, 7);
+  }
+  const detail = app.computeAssetTaxDetails().projected.get(jan).base;
+  expect(app.annualIncomeAtBalance(expected, detail)).toBeCloseTo(expected * rate / 100 - 50, 8);
+});
+
+test('fees switch back to the percentage when the balance falls below the cap', () => {
+  app.setAssets([{ ...holding, return: 0, annualFeeRate: 2, annualFeeCap: 50 }]);
+  app.setSimEvents([{ assetId: jan, date: new Date(2025, 0, 1).getTime(), amount: -8950 }]);
+  expect(app.buildForecastScenarios(2).base[24]).toBeCloseTo(980, 7);
+});

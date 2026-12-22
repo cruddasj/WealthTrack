@@ -242,3 +242,9 @@ test('formatChangelogDate gracefully falls back when locale formatting throws', 
 });
 
 });
+
+test('tax band summaries show the exact dividend percentages used for calculations', () => {
+  expect(app.getBandSummary('basic')).toContain('10.75% dividends');
+  expect(app.getBandSummary('higher')).toContain('35.75% dividends');
+  expect(app.getBandSummary('additional')).toContain('39.35% dividends');
+});
