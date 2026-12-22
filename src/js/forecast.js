@@ -84,7 +84,44 @@ const Forecast = (() => {
     return Math.max(0, months - (b.getDate() < Math.min(a.getDate(), lastDay) ? 1 : 0));
   }
 
-  return { monthlyRate, growthStep, calculateFutureValueFreq, projectAsset, loanMonth, averageRepayment, elapsedMonths };
+  // Count calendar days so a clock change cannot distort the fraction.
+  function dayNumber(date) {
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  }
+
+  function snapshotAt(snapshot, now) {
+    const series = snapshot.forecast || snapshot.expectedForecast;
+    const points = series
+      .filter(point => point?.date != null && point.value != null)
+      .map(point => ({
+        date: new Date(point.date), value: Number(point.value), growth: point.growth,
+      }))
+      .filter(point => Number.isFinite(+point.date) && Number.isFinite(point.value))
+      .sort((a, b) => a.date - b.date);
+    if (!points.length) return null;
+    const day = dayNumber(now);
+    const captured = new Date(snapshot.date);
+    const start = dayNumber(captured);
+    const last = points.at(-1);
+    if (day < start) return null;
+    if (day > dayNumber(last.date)) return { ...last, expired: true };
+
+    const index = points.findLastIndex(point => dayNumber(point.date) <= day);
+    if (index < 0) return null;
+    const previous = points[index];
+    const opening = dayNumber(previous.date) <= start;
+    const date = opening ? captured : previous.date;
+    const value = opening && Number.isFinite(snapshot.netWorth) ? snapshot.netWorth : previous.value;
+    if (day === dayNumber(date)) return { date, value };
+
+    const next = points[index + 1];
+    // Old snapshots cannot distinguish a deposit from an investment return.
+    if (!Number.isFinite(next?.growth)) return { date, value, legacy: true };
+    const fraction = (day - dayNumber(date)) / (dayNumber(next.date) - dayNumber(date));
+    return { date: now, value: value + fraction * next.growth };
+  }
+
+  return { snapshotAt, monthlyRate, growthStep, calculateFutureValueFreq, projectAsset, loanMonth, averageRepayment, elapsedMonths };
 })();
 
 if (typeof module !== "undefined") module.exports = Forecast;

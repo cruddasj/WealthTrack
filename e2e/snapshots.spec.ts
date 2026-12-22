@@ -164,3 +164,57 @@ test('snapshots and future net worth account for debt and small losses', async (
   await expandCard(page, 'Forecast Progress Check');
   await expect(page.locator('#progressCheckResult')).toContainText('-£0.50');
 });
+
+test('reloading a saved forecast respects payment dates, month rollover and expiry', async ({ page }) => {
+  await setupE2ETest(page);
+  const onDay = (date: string) => page.clock.setFixedTime(new Date(date + 'T12:00:00Z'));
+  await onDay('2026-01-16');
+  await page.goto('/');
+  await expandCard(page, /^Assets$/);
+  await page.fill('#assetName', 'Savings');
+  await page.fill('#assetValue', '10000');
+  await page.fill('#assetReturn', '0');
+  await page.selectOption('#depositFrequency', 'monthly');
+  await page.fill('#depositAmount', '1600');
+  await page.fill('#depositLimit', '1');
+  await page.click('button:has-text("Add Asset")');
+  await expandCard(page, /^Goal$/);
+  await page.fill('#goalValue', '11500');
+  await page.fill('#goalYear', '2026');
+  await page.click('#goalBtn');
+  await page.locator('button[data-ok]').click();
+  const openSnapshots = async () => {
+    await page.locator('nav button', { hasText: 'Snapshots' }).click();
+    await expandCard(page, 'Save Snapshot');
+  };
+  const capture = async (name: string) => {
+    await page.fill('#snapshotName', name);
+    await page.click('#snapshotBtn');
+    await page.locator('button[data-ok]').click();
+  };
+  await openSnapshots();
+  await capture('January');
+  await onDay('2026-02-15');
+  await capture('Open tab');
+  await page.reload();
+  await openSnapshots();
+  await capture('Fresh tab');
+  const snapshots = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('wealthtrack:profiles')!)[0].snapshots);
+  expect(snapshots[1].forecast).toEqual(snapshots[2].forecast);
+  expect(snapshots[1].goalAchievementDates).toEqual(snapshots[2].goalAchievementDates);
+  expect(snapshots[1].forecast[1].value).toBe(10000);
+  for (const [date, expected] of [
+    ['2026-01-24', 'expected £10,000.00'],
+    ['2026-02-01', 'expected £11,600.00'],
+    ['2027-06-15', 'forecast ended on 31/12/2026'],
+  ]) {
+    await onDay(date);
+    await page.reload();
+    await openSnapshots();
+    await expandCard(page, 'Forecast Progress Check');
+    await page.locator('#progressCheckSelect').selectOption({ index: 0 });
+    await expect(page.locator('#progressCheckResult')).toContainText(expected);
+  }
+  await expect(page.locator('#progressCheckResult')).not.toContainText('Difference');
+});

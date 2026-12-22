@@ -2108,12 +2108,22 @@ function buildForecastScenarios(yearsOverride = null, opts = {}) {
   return scenarios;
 }
 
-function getSnapshotForecastSeries() {
-  const scenarios = lastForecastScenarios || buildForecastScenarios();
-  if (!scenarios) return [];
+function getSnapshotForecastSeries(scenarios) {
+  // Save only investment growth between points. Cash, debt payments, new
+  // holdings and one-off events belong to their exact forecast boundaries.
+  const growth = scenarios.labels.map(() => 0);
+  for (const row of scenarios.assetDetails) {
+    if (!row.annualRates) continue;
+    const step = Forecast.growthStep(row.annualRates.base, row.tax?.base);
+    for (let i = 1; i < growth.length; i++) {
+      const opening = row.base[i - 1];
+      growth[i] += step(opening) - opening;
+    }
+  }
   return scenarios.labels.map((label, index) => ({
     date: label.toISOString(),
     value: scenarios.base[index],
+    growth: growth[index],
   }));
 }
 
@@ -4534,68 +4544,15 @@ function updateProgressCheckResult() {
     return;
   }
 
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const snapshotDay = new Date(snapshot.date);
-  const hasSnapshotDay = Number.isFinite(snapshotDay?.getTime?.());
-  if (hasSnapshotDay) snapshotDay.setHours(0, 0, 0, 0);
-  // Ensure data is sorted and valid
-  const series = forecastSeries
-    .map((e) => ({ date: new Date(e.date), value: Number(e.value) }))
-    .filter((e) => !Number.isNaN(e.date.getTime()) && Number.isFinite(e.value))
-    .sort((a, b) => a.date - b.date);
-
-  if (series.length === 0) {
-    result.innerHTML =
-      '<p class="text-sm text-gray-500 dark:text-gray-400">Saved projection data for this snapshot could not be read.</p>';
+  const comparison = Forecast.snapshotAt(snapshot, new Date());
+  if (!comparison) {
+    result.textContent = "No saved forecast is available for this date.";
     return;
   }
-
-  if (hasSnapshotDay) {
-    // Older snapshots only stored gross assets and the net forecast.
-    // Its first point is the best available estimate of opening net worth.
-    const opening = snapshot.netWorth ?? series[0].value;
-    if (Number.isFinite(opening) && series[0].date <= snapshotDay) {
-      while (series.length > 1 && series[1].date <= snapshotDay) series.shift();
-      series[0] = { date: snapshotDay, value: opening };
-    }
-  }
-
-  let forecastValue;
-  let comparisonDate = now;
-  const sameDayAsSnapshot = hasSnapshotDay && now <= snapshotDay;
-
-  if (sameDayAsSnapshot) {
-    forecastValue = series[0].value;
-    comparisonDate = snapshotDay;
-  } else {
-    // Find bounding points around "now"
-    let prev = null;
-    let next = null;
-    for (const pt of series) {
-      if (pt.date <= now) prev = pt;
-      if (pt.date >= now) {
-        next = pt;
-        break;
-      }
-    }
-
-    if (prev && next && prev.date.getTime() !== next.date.getTime()) {
-      // Linear interpolation between prev and next
-      const span = next.date - prev.date;
-      const alpha = Math.min(1, Math.max(0, (now - prev.date) / span));
-      forecastValue = prev.value + alpha * (next.value - prev.value);
-    } else if (prev) {
-      // After last known point; use last value
-      forecastValue = prev.value;
-    } else if (next) {
-      // Before first known point; use first value
-      forecastValue = next.value;
-    } else {
-      result.innerHTML =
-        '<p class="text-sm text-gray-500 dark:text-gray-400">Saved projection data for this snapshot could not be read.</p>';
-      return;
-    }
+  const { value: forecastValue, date: comparisonDate, expired, legacy } = comparison;
+  if (expired) {
+    result.textContent = `This forecast ended on ${fmtDate(comparisonDate)} at ${fmtCurrency(forecastValue)}. Take a new snapshot for a current projection.`;
+    return;
   }
 
   const currentNetWorth = calculateNetWorth();
@@ -4623,6 +4580,7 @@ function updateProgressCheckResult() {
           forecastValue,
         )}</span> by ${fmtDate(comparisonDate)}.
       </p>
+      ${legacy ? '<p class="text-sm">This older snapshot only has monthly totals. The comparison uses the last saved point.</p>' : ""}
       <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
           <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Current Net Worth</p>
@@ -4631,7 +4589,7 @@ function updateProgressCheckResult() {
           )}</p>
         </div>
         <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
-          <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Projected by Now</p>
+          <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">${legacy ? "Last saved projection" : "Projected by Now"}</p>
           <p class="text-lg font-semibold text-gray-900 dark:text-gray-100">${fmtCurrency(
             forecastValue,
           )}</p>
@@ -7867,14 +7825,16 @@ window.addEventListener("load", () => {
               value: calculateCurrentValue(a),
             }));
             const total = detailed.reduce((sum, a) => sum + a.value, 0);
+            // A tab may have been open across one or more month boundaries.
+            const scenarios = buildForecastScenarios(null, { includeBreakdown: true });
             snapshots.push({
               name,
               date: new Date().toISOString(),
               value: total,
               netWorth: calculateNetWorth(),
               assets: detailed,
-              forecast: getSnapshotForecastSeries(),
-              goalAchievementDates: getCurrentGoalAchievementDates(),
+              forecast: getSnapshotForecastSeries(scenarios),
+              goalAchievementDates: getGoalAchievementDatesFromScenarios(scenarios),
             });
             showAllSnapshots = false;
             persist();
@@ -8889,6 +8849,7 @@ if (typeof module !== "undefined") {
     getGoalHorizonYears,
     updateForecastRecommendationsCard,
     minimumSalePrice,
+    getSnapshotForecastSeries,
     getGoalAchievementDatesFromScenarios,
     getCurrentGoalAchievementDates,
     describeGoalDateImpact,

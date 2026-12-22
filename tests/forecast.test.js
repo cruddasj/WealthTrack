@@ -314,3 +314,46 @@ test('fees switch back to the percentage when the balance falls below the cap', 
   app.setSimEvents([{ assetId: jan, date: new Date(2025, 0, 1).getTime(), amount: -8950 }]);
   expect(app.buildForecastScenarios(2).base[24]).toBeCloseTo(980, 7);
 });
+
+test.each([12, 0, -12])('snapshot progress separates %i%% growth from cash movements', rate => {
+  const date = new Date(2024, 0, 16);
+  jest.setSystemTime(date);
+  app.setAssets([{ ...holding, ...monthly, originalDeposit: 1600, return: rate }]);
+  app.setSimEvents([{ date: new Date(2024, 2, 1).getTime(), amount: 3000 }]);
+  const scenarios = app.buildForecastScenarios(1, { includeBreakdown: true });
+  const snapshot = JSON.parse(JSON.stringify({
+    date, netWorth: 10000, forecast: app.getSnapshotForecastSeries(scenarios),
+  }));
+  app.setAssets([]);
+  app.setSimEvents([]);
+  const factor = (1 + rate / 100) ** (1 / 12);
+  const feb = 10000 * factor + 1600;
+  const value = (month, day) => Forecast.snapshotAt(snapshot, new Date(2024, month, day)).value;
+  expect(value(0, 16)).toBe(10000);
+  expect(value(0, 24)).toBeCloseTo(10000 + 5000 * (factor - 1), 7);
+  expect(value(1, 1)).toBeCloseTo(feb, 7);
+  expect(value(1, 15)).toBeCloseTo(feb * (1 + (factor - 1) * 14 / 29), 7);
+  expect(value(2, 1)).toBeCloseTo(feb * factor + 1600 + 3000, 7);
+});
+
+test('legacy totals use the last available point without changing the saved data', () => {
+  const date = new Date(2024, 0, 16);
+  const feb = new Date(2024, 1, 1);
+  const snapshot = { date, expectedForecast: [
+    { date: new Date(2024, 2, 1), value: 14600 },
+    { date: feb, value: 11600 },
+    { date: new Date(jan), value: 10000 },
+  ] };
+  const original = JSON.stringify(snapshot);
+  expect(Forecast.snapshotAt(snapshot, new Date(jan))).toBeNull();
+  expect(Forecast.snapshotAt(snapshot, new Date(2024, 0, 24))).toEqual({ date, value: 10000, legacy: true });
+  expect(Forecast.snapshotAt(snapshot, new Date(2024, 1, 15))).toEqual({ date: feb, value: 11600, legacy: true });
+  expect(JSON.stringify(snapshot)).toBe(original);
+});
+
+test('a December closing point is available on the last day and expires the next day', () => {
+  const date = new Date(2024, 11, 31, 23, 59, 59, 999);
+  const snapshot = { date: new Date(jan), forecast: [{ date, value: 900 }] };
+  expect(Forecast.snapshotAt(snapshot, new Date(2024, 11, 31))).toEqual({ date, value: 900 });
+  expect(Forecast.snapshotAt(snapshot, new Date(2025, 0, 1))).toMatchObject({ expired: true, value: 900 });
+});
