@@ -12,7 +12,7 @@ test.describe('Snapshots', () => {
     // Add Asset
     await expandCard(page, /^Assets$/);
     await page.fill('#assetName', 'Savings');
-    await page.fill('#assetValue', '10000');
+    await page.fill('#assetValue', '2345678.90');
     await page.click('button:has-text("Add Asset")');
 
     // Navigate to Snapshots
@@ -46,6 +46,37 @@ test.describe('Snapshots', () => {
     await expect(snapshotList).not.toContainText('Renamed Snapshot');
   });
 
+  test('Mobile snapshot actions', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await expandCard(page, 'Save Snapshot');
+    await page.fill('#snapshotName', 'LongSnapshotNameWithoutAnySpaces');
+    await page.click('#snapshotBtn');
+    await page.locator('button[data-ok]').click();
+
+    const row = page.locator('#snapshotUl li').first();
+    const toggle = row.getByRole('button', { name: 'Actions' });
+    await expect(row.getByRole('button')).toHaveCount(1);
+    await expect(row).toContainText('£2,345,678.90');
+    await toggle.click();
+    const menu = row.locator('[data-snapshot-menu]');
+    await expect(menu).toBeVisible();
+    for (const control of [toggle, menu]) {
+      const bounds = await control.boundingBox();
+      const container = await row.boundingBox();
+      expect(bounds!.x).toBeGreaterThanOrEqual(container!.x);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(container!.x + container!.width);
+    }
+    await expect(menu.getByText('View Details')).toBeVisible();
+    await menu.getByText('Edit name').click();
+    await page.fill('input[data-input]', 'Updated');
+    await page.locator('button[data-ok]').click();
+    await expect(row).toContainText('Updated');
+    await toggle.click();
+    await menu.getByText('Delete').click();
+    await page.locator('button[data-confirm]').click();
+    await expect(row).toHaveCount(0);
+  });
+
   test('Snapshot Comparison', async ({ page }) => {
     // Take a snapshot
     await expandCard(page, 'Save Snapshot');
@@ -64,7 +95,7 @@ test.describe('Snapshots', () => {
     // Change current assets to see comparison change
     await page.locator('nav').locator('button', { hasText: 'Financial Inputs' }).click();
     await page.click('[data-action="edit-asset"]');
-    await page.fill('#editAssetValue', '15000');
+    await page.fill('#editAssetValue', '2350678.90');
     await page.click('button:has-text("Save Changes")');
 
     await page.locator('nav').locator('button', { hasText: 'Snapshots' }).click();
@@ -84,6 +115,6 @@ test.describe('Snapshots', () => {
 
     await page.locator('#progressCheckSelect').selectOption({ index: 0 });
     await expect(page.locator('#progressCheckResult')).toContainText('Current Net Worth');
-    await expect(page.locator('#progressCheckResult')).toContainText('£10,000.00');
+    await expect(page.locator('#progressCheckResult')).toContainText('£2,345,678.90');
   });
 });
