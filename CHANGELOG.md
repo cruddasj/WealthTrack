@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Set a total number of deposits for an asset so forecasts stop contributions automatically while the balance keeps growing.
+
 ## 1.1.136 - 2026-12-21
 
 - Make better use of phone screens with roomier fields, larger tap targets and easier scrolling in dialogues.
