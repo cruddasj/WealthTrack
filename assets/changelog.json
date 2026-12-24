@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.156",
+    "date": "2026-12-24",
     "changes": [
       "On mobile, the Future Wealth chart shows just the amount on the goal marker to leave more room for the graph."
     ]

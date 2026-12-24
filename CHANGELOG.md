@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.156 - 2026-12-24
 
 - On mobile, the Future Wealth chart shows just the amount on the goal marker to leave more room for the graph.
 
