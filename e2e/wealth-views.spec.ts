@@ -95,6 +95,16 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   const check = () => page.locator('#wealthChart').evaluate(canvas => {
     const chart = (window as any).Chart.getChart(canvas);
     const ctx = chart.ctx;
+    const lineTo = ctx.lineTo;
+    const guides: number[] = [];
+    ctx.lineTo = function (x: number, y: number) {
+      if (y === chart.chartArea.bottom && ctx.getLineDash().join() === '2,4') {
+        guides.push(chart.data.datasets.findIndex((dataset: any, i: number) =>
+          dataset.borderColor === ctx.strokeStyle &&
+          chart.getDatasetMeta(i).data[dataset.goalIndex]?.x === x));
+      }
+      return lineTo.call(this, x, y);
+    };
     const gradient = ctx.createRadialGradient;
     const halos: number[] = [];
     ctx.createRadialGradient = function (...args: number[]) {
@@ -112,6 +122,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
     try {
       chart.draw();
     } finally {
+      ctx.lineTo = lineTo;
       ctx.createRadialGradient = gradient;
       ctx.fillText = draw;
     }
@@ -119,7 +130,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
     const plot = canvas.getBoundingClientRect();
     const y = chart.scales.y;
     return {
-      halos, min: y.min, max: y.max, gap: plot.top - tabs.bottom,
+      guides, halos, min: y.min, max: y.max, gap: plot.top - tabs.bottom,
       offset: Math.abs(badgeY - y.getPixelForValue(1500000)),
       breakdownOnTop: labels.indexOf('£1.5m goal') >= 0 &&
         labels.indexOf('Forecast breakdown:') > labels.indexOf('£1.5m goal'),
@@ -128,6 +139,13 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   await expect.poll(async () => (await check()).offset).toBeLessThan(1);
   const goal = await check();
   await expect.poll(async () => (await check()).halos).toEqual([6.5, 8, 6.5]);
+  const guides = async () => (await check()).guides;
+  await expect.poll(guides).toEqual([0, 1, 2]);
+  const low = page.getByRole('button', { name: /^Low growth/i });
+  await low.click();
+  await expect.poll(guides).toEqual([1, 2]);
+  await low.click();
+  await expect.poll(guides).toEqual([0, 1, 2]);
   expect(goal.min).toBeGreaterThanOrEqual(1300000);
   expect(goal.min).toBeLessThanOrEqual(1315000);
   expect(goal.gap).toBeGreaterThanOrEqual(24);
@@ -140,6 +158,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   await page.locator('.forecast-ranges').getByText('1Y').click();
   await expect.poll(async () => (await check()).max).toBeLessThan(goal.max);
   expect((await check()).halos).toEqual([]);
+  expect(await guides()).toEqual([]);
   await expect.poll(async () => (await check()).offset).toBeLessThan(1);
   await page.click('#ForecastCard summary');
   await page.locator('#forecastExtras').getByText('Wealth Goal').click();
