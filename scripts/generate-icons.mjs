@@ -7,7 +7,7 @@ const srcSvg = path.join(root, 'assets', 'icons', 'app-logo.svg');
 const outDir = path.join(root, 'assets', 'icons');
 
 const sizes = [192, 256, 384, 512, 1024];
-const brandBg = '#111827';
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
 const SCALE_MASKABLE = 0.8; // safe zone recommended
 const SCALE_ANY = 0.9; // slightly larger for launcher
 const MIN_DENSITY = 2048; // oversample the vector for crisper rasterization on large outputs
@@ -22,7 +22,7 @@ async function run() {
   const svgBlack = Buffer.from(svgBlackStr);
 
   for (const size of sizes) {
-    // Maskable (splash): dark tile + white logo centered
+    // Maskable (splash): match the launch background around the white logo
     {
       const outMaskable = path.join(outDir, `icon-${size}-maskable.png`);
       const density = Math.max(MIN_DENSITY, size);
@@ -30,7 +30,7 @@ async function run() {
         .resize(Math.round(size * SCALE_MASKABLE), Math.round(size * SCALE_MASKABLE), { fit: 'contain' })
         .png(PNG_TRANSPARENT)
         .toBuffer();
-      await sharp({ create: { width: size, height: size, channels: 4, background: brandBg } })
+      await sharp({ create: { width: size, height: size, channels: 4, background: manifest.background_color } })
         .composite([
           {
             input: logoBuf,
