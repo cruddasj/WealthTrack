@@ -986,7 +986,9 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
 #assetBreakdownLegend small { display: block; }
 .dark #assetBreakdownLegend :is(i,small) { color: var(--slice); }
 #newSnapshot { width: auto; font-size: .9rem; padding: .6rem .9rem; }
-#changeYear { width: auto; font-size: .95rem; }
+.change-heading { margin-bottom: 1rem; gap: 1rem; }
+#changeYear { width: auto; font-size: .95rem; padding-inline: 1rem; }
+#changeNote:empty { display: none; }
 #changeBars:not([hidden]) {
   height: 164px;
   margin: .6rem 0 1.7rem;

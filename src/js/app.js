@@ -4451,37 +4451,69 @@ function renderEvents() {
   updatePassiveIncome();
 }
 
-// Keep source indices for edit/delete. Never infer net worth from older
-// asset-only snapshots, or present a multi-month gap as a monthly change.
+// Before netWorth was stored separately, the opening forecast point
+// included outstanding debts. Later points are projections, not balances.
+function snapshotNetWorth(record, date) {
+  if (Number.isFinite(record.netWorth)) return record.netWorth;
+  for (const series of [record.forecast, record.expectedForecast]) {
+    const opening = series?.[0];
+    if (!Number.isFinite(opening?.value) || opening.date == null) continue;
+    const start = new Date(opening.date);
+    if (start <= date && start.getFullYear() === date.getFullYear() &&
+        start.getMonth() === date.getMonth()) return opening.value;
+  }
+  return null;
+}
+
+// Derive display values without rewriting saved snapshots or their indices.
 function snapshotTimeline(records) {
-  return records.map((record, index) => ({ record, index, date: new Date(record.date) }))
-    .sort((a, b) => a.date - b.date);
+  return records.map((record, index) => {
+    const date = new Date(record.date);
+    return { record, index, date, netWorth: snapshotNetWorth(record, date) };
+  }).sort((a, b) => a.date - b.date);
 }
 
 function snapshotYear(timeline, year) {
+  const rows = timeline.filter(({date}) => date.getFullYear() === year ||
+    (date.getFullYear() === year - 1 && date.getMonth() === 11));
+  // Only the final December reading can serve as the opening balance.
+  const comparable = valid => {
+    const readings = rows.filter(valid);
+    return readings.length >= 2 && readings.at(-1).date.getFullYear() === year;
+  };
+  const assetsOnly = !comparable(row => Number.isFinite(row.netWorth)) &&
+    comparable(row => Number.isFinite(row.record.value));
   const latest = new Map();
-  for (const { date, record } of timeline) {
-    if (Number.isFinite(record.netWorth)) {
-      latest.set((date.getFullYear() - year) * 12 + date.getMonth(), record.netWorth);
-    }
+  let firstCapture;
+  for (const row of rows) {
+    // Never subtract an asset total from a debt-adjusted balance.
+    const value = assetsOnly ? row.record.value : row.netWorth;
+    if (!Number.isFinite(value)) continue;
+    const month = row.date.getFullYear() === year ? row.date.getMonth() : -1;
+    const reading = { value, date: row.date };
+    if (month >= 0) firstCapture ??= reading;
+    latest.set(month, reading);
   }
   const months = Array.from({ length: 12 }, (_, i) =>
-    latest.has(i) && latest.has(i - 1) ? moneyDifference(latest.get(i), latest.get(i - 1)) : null);
-  const indices = [...latest.keys()].filter(i => i >= -1 && i < 12);
+    latest.has(i) && latest.has(i - 1) ? moneyDifference(latest.get(i).value, latest.get(i - 1).value) : null);
+  const indices = [...latest.keys()];
   const first = indices[0];
   const last = indices.at(-1);
-  const opening = latest.get(first);
-  const change = first !== last ? moneyDifference(latest.get(last), opening) : null;
-  return { months, first, last, opening, change };
+  // A single month can still have several captures. Show their actual
+  // dates for the total, without inventing a previous month's bar.
+  const start = first === last ? firstCapture : latest.get(first);
+  const end = latest.get(last);
+  const opening = start?.value;
+  const change = start && start !== end ? moneyDifference(end.value, opening) : null;
+  return { months, first, last, opening, change, assetsOnly, start, end };
 }
-
 
 function renderSnapshotChanges(timeline) {
   const card = $("snapshotChanges");
   if (!card) return;
   const selector = $("changeYear");
-  const years = [...new Set(timeline.filter(({record, date}) =>
-    Number.isFinite(record.netWorth) && Number.isFinite(+date)).map(row => row.date.getFullYear()))].reverse();
+  const years = [...new Set(timeline.filter(({record, date, netWorth}) =>
+    (Number.isFinite(netWorth) || Number.isFinite(record.value)) && Number.isFinite(+date)).map(row => row.date.getFullYear()))].reverse();
   card.hidden = !years.length;
   if (!years.length) return;
   const selected = Number(selector.value);
@@ -4489,19 +4521,26 @@ function renderSnapshotChanges(timeline) {
   if (years.includes(selected)) selector.value = selected;
   selector.onchange = () => {
     const year = Number(selector.value);
-    const { months, first, last, opening, change } = snapshotYear(timeline, year);
+    const { months, first, last, opening, change, assetsOnly, start, end } = snapshotYear(timeline, year);
+    const metric = assetsOnly ? "Asset change" : "Net worth change";
+    $("changeTitle").textContent = metric;
+    selector.setAttribute("aria-label", "Year for " + metric.toLowerCase());
     const period = i => new Date(year, i, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
     const total = $("changeTotal");
     total.textContent = change == null ? "—" : signedMoney(change);
     const percent = change != null && opening > 0
       ? ` · ${(change / opening).toLocaleString("en-GB", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" })}` : "";
-    $("changePeriod").textContent = change == null ? "Save another month to compare net worth."
-      : `${period(first)} – ${period(last)}${percent}`;
+    const dates = change == null ? "" : first === last
+      ? `${fmtDate(start.date)} – ${fmtDate(end.date)}`
+      : `${period(first)} – ${period(last)}`;
+    $("changePeriod").textContent = change == null ? "Save another snapshot to compare balances."
+      : dates + percent;
     const bars = $("changeBars");
     bars.hidden = !months.some(v => v != null);
     const max = Math.max(0.01, ...months.map(Math.abs));
     const note = $("changeNote");
-    note.textContent = bars.hidden ? "" : "Latest snapshot each month. Select a bar for details.";
+    const explanation = assetsOnly ? "Comparing assets because earlier debt balances are unavailable. " : "";
+    note.textContent = explanation + (bars.hidden ? "" : "Latest snapshot each month. Select a bar for details.");
     bars.innerHTML = months.map((v, i) => {
       const label = period(i) + (v == null ? " · No comparison" : " · " + signedMoney(v));
       const state = v == null ? "missing" : v < 0 ? "loss" : v > 0 ? "gain" : "flat";
@@ -4510,7 +4549,7 @@ function renderSnapshotChanges(timeline) {
     }).join("");
     bars.onclick = event => {
       const button = event.target.closest("button");
-      if (button) note.textContent = button.title;
+      if (button) note.textContent = explanation + button.title;
     };
   };
   selector.onchange();
@@ -4523,10 +4562,10 @@ function renderSnapshots() {
   const visibleSnapshots = showAllSnapshots ? timeline : timeline.slice(-SNAPSHOT_DISPLAY_LIMIT);
 
   $("snapshotUl").innerHTML = visibleSnapshots.slice().reverse()
-    .map(({record: s, index: i, date}, position) => {
-      const previous = timeline[timeline.length - 2 - position]?.record;
-      const hasNet = Number.isFinite(s.netWorth);
-      const delta = hasNet && Number.isFinite(previous?.netWorth) ? moneyDifference(s.netWorth, previous.netWorth) : null;
+    .map(({record: s, index: i, date, netWorth}, position) => {
+      const previous = timeline[timeline.length - 2 - position];
+      const hasNet = Number.isFinite(netWorth);
+      const delta = hasNet && Number.isFinite(previous?.netWorth) ? moneyDifference(netWorth, previous.netWorth) : null;
       const title = document.createElement("span");
       title.textContent = s.name;
       return `
@@ -4534,7 +4573,7 @@ function renderSnapshots() {
       <div class="min-w-0 wrap-anywhere">
         <strong>${title.innerHTML}</strong>
         <small>${fmtDate(date)} · ${hasNet ? "Net worth" : "Assets"}</small>
-        <span>${fmtCurrency(hasNet ? s.netWorth : s.value)}</span>
+        <span>${fmtCurrency(hasNet ? netWorth : s.value)}</span>
       </div>
       <div class="snapshot-tools">
         ${delta == null ? "" : `<span class="snapshot-delta ${delta < 0 ? "loss" : delta > 0 ? "gain" : ""}" title="Since previous snapshot">${signedMoney(delta)}</span>`}

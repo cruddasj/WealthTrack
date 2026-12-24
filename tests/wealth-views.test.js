@@ -36,3 +36,40 @@ test('monthly changes use the latest net worth and skip gaps and asset-only snap
   expect(year).toMatchObject({ first: -1, last: 4, opening: 100, change: -15 });
   expect(app.snapshotYear(timeline, 2025).change).toBeNull();
 });
+
+test('old snapshots use the captured forecast opening, never later returns or gross assets', () => {
+  const records = [
+    { date: '2025-12-20', value: 150, forecast: [
+      { date: '2025-12-01', value: 95 }, { date: '2026-01-01', value: 999 },
+    ] },
+    { date: '2026-01-15', value: 170, expectedForecast: [{ date: '2026-01-01', value: 100 }] },
+    { date: '2026-02-10', value: 180, netWorth: 0, forecast: [{ date: '2026-02-01', value: 130 }] },
+  ];
+  const timeline = app.snapshotTimeline(records);
+  expect(timeline.map(row => row.netWorth)).toEqual([95, 100, 0]);
+  expect(records[0]).not.toHaveProperty('netWorth');
+  const year = app.snapshotYear(timeline, 2026);
+  expect(year.months.slice(0, 2)).toEqual([5, -100]);
+  expect(year.change).toBe(-95);
+});
+
+test('when only assets are comparable use assets on both sides of the change', () => {
+  const timeline = app.snapshotTimeline([
+    { date: '2026-01-10', value: 150, forecast: [{ date: '2026-02-01', value: 90 }] },
+    { date: '2026-02-10', value: 170, forecast: [{ date: '2026-01-01', value: 100 }] },
+    { date: '2026-03-10', value: 180, netWorth: 80 },
+  ]);
+  expect(timeline.map(row => row.netWorth)).toEqual([null, null, 80]);
+  const year = app.snapshotYear(timeline, 2026);
+  expect(year.assetsOnly).toBe(true);
+  expect(year.change).toBe(30);
+  expect(year.months.slice(0, 3)).toEqual([null, 20, 10]);
+});
+
+test('multiple captures in one month show the change without adding a monthly bar', () => {
+  const year = app.snapshotYear(app.snapshotTimeline([
+    { date: '2026-04-22', netWorth: -5 }, { date: '2026-04-02', netWorth: 20 },
+  ]), 2026);
+  expect(year.change).toBe(-25);
+  expect(year.months.every(value => value === null)).toBe(true);
+});
