@@ -726,8 +726,12 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
   cursor: pointer;
   user-select: none;
 }
-.dark-mode-toggle input[type="checkbox"] {
+.dark-mode-toggle input[type="checkbox"]:not(.sr-only) {
   display: none;
+}
+.dark-mode-toggle input:focus-visible + .toggle-track {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 .dark-mode-toggle .toggle-track {
   display: inline-block;
