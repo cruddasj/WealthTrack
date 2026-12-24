@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.146",
+    "date": "2026-12-24",
     "changes": [
       "Use the same switch as the other asset settings for forecasting the balance as cash after the final deposit."
     ]
