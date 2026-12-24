@@ -1,5 +1,5 @@
 // Generated from src/worker/service-worker.ts
-const APP_VERSION = "1.1.149";
+const APP_VERSION = "1.1.150";
 "use strict";
 const worker = self;
 const CACHE_VERSION = APP_VERSION && APP_VERSION.endsWith("-dev")

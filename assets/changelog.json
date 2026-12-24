@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.150",
+    "date": "2026-12-24",
     "changes": [
       "Move the app and offline worker to TypeScript, organise the code by feature and check builds for outdated files.",
       "Resize the forecast chart when it opens with a zero-width canvas."
