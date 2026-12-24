@@ -58,15 +58,13 @@ const GoalMarkers = {
       const point = chart.getDatasetMeta(i).data[idx];
       if (!point || point.x < area.left || point.x > area.right) return;
       ctx.save();
-      if (i === 1) {
-        ctx.strokeStyle = dataset.borderColor;
-        ctx.setLineDash([2, 4]);
-        ctx.beginPath();
-        ctx.moveTo(point.x, point.y);
-        ctx.lineTo(point.x, area.bottom);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
+      ctx.strokeStyle = dataset.borderColor;
+      ctx.setLineDash([2, 4]);
+      ctx.beginPath();
+      ctx.moveTo(point.x, point.y);
+      ctx.lineTo(point.x, area.bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
       ctx.fillStyle = dataset.borderColor;
       const radius = i === 1 ? 6 : 4.5;
       // Keep a fine white rim and fade it out over the next two CSS pixels.
