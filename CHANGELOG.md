@@ -2,6 +2,12 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- See when each forecast first reaches your wealth goal and switch between time ranges.
+- Explore your portfolio by account size and choose an icon or let WealthTrack pick one from the name.
+- Review monthly net worth changes by year and see your newest snapshots first.
+
 ## 1.1.146 - 2026-12-24
 
 - Use the same switch as the other asset settings for forecasting the balance as cash after the final deposit.
