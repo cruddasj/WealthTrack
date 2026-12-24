@@ -89,7 +89,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   await page.goto('/');
   await page.click('nav [data-target="forecasts"]');
   await expandCard(page, 'Future Wealth');
-  await page.setViewportSize({ width: 360, height: 800 });
+  await page.setViewportSize({ width: 1024, height: 800 });
   const badge = page.locator('#forecastGoalLabel');
   await expect(badge).toHaveText('£1.5m goal');
   const check = () => page.locator('#wealthChart').evaluate(canvas => {
@@ -116,7 +116,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
     let badgeY = Infinity;
     ctx.fillText = function (text: string, x: number, y: number) {
       labels.push(text.trim());
-      if (text === '£1.5m goal') badgeY = y;
+      if (text === '£1.5m') badgeY = y;
       return draw.call(this, text, x, y);
     };
     try {
@@ -130,14 +130,19 @@ test('mobile forecast fits the selected period and labels the goal line', async 
     const plot = canvas.getBoundingClientRect();
     const y = chart.scales.y;
     return {
+      fullLabel: labels.includes('£1.5m goal'),
       guides, halos, min: y.min, max: y.max, gap: plot.top - tabs.bottom,
       offset: Math.abs(badgeY - y.getPixelForValue(1500000)),
-      breakdownOnTop: labels.indexOf('£1.5m goal') >= 0 &&
-        labels.indexOf('Forecast breakdown:') > labels.indexOf('£1.5m goal'),
+      breakdownOnTop: labels.indexOf('£1.5m') >= 0 &&
+        labels.indexOf('Forecast breakdown:') > labels.indexOf('£1.5m'),
     };
   });
+  await expect.poll(async () => (await check()).fullLabel).toBe(true);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(badge).toHaveText('£1.5m goal');
   await expect.poll(async () => (await check()).offset).toBeLessThan(1);
   const goal = await check();
+  expect(goal.fullLabel).toBe(false);
   await expect.poll(async () => (await check()).halos).toEqual([6.5, 8, 6.5]);
   const guides = async () => (await check()).guides;
   await expect.poll(guides).toEqual([0, 1, 2]);

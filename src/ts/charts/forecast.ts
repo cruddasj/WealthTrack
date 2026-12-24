@@ -36,7 +36,8 @@ const GoalMarkers = {
     const target = visibleGoal(chart);
     if (target != null) {
       const y = chart.scales.y.getPixelForValue(target);
-      const text = $("forecastGoalLabel").textContent;
+      // Keep the full goal description for screen readers at every width.
+      const text = window.innerWidth < 768 ? shortMoney(target) : $("forecastGoalLabel").textContent;
       ctx.save();
       ctx.font = "700 12px " + Chart.defaults.font.family;
       ctx.textBaseline = "middle";
