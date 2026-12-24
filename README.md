@@ -37,7 +37,7 @@ To keep local development and CI behaviour consistent, use the same major toolin
 - npm **11+**
 - Tailwind CSS CLI **4.x** (`tailwindcss` + `@tailwindcss/cli`)
 - Jest **30.x** for unit tests
-- Playwright **1.58.x** for E2E tests
+- Playwright **1.x** for E2E tests
 
 Install dependencies before running lint, tests, or CSS builds:
 
@@ -63,14 +63,23 @@ To install the app, open it in a supporting browser (Chrome, Edge, or mobile equ
 
 ### Where to make changes
 
-The browser loads the three scripts directly from source in the order shown below. No JavaScript build step is needed.
+Edit the TypeScript files in `src/ts` and `src/worker`. Run `npm run build` after changes and commit the generated files in `src/js`, `service-worker.js` and `assets/styles.css`. A fresh checkout remains directly servable.
+
+The browser uses three classic scripts in the existing load order. The compiler writes intermediate files to `dist/`. The build joins the application files in the order listed in `scripts/app-order.json` because they share browser state and some initialise immediately. Add new application files there once. The build rejects missing or duplicate entries.
+
+Run `npm run typecheck` to check all sources. Forecast calculations, shared utilities and the service worker have strict checks. The UI still allows implicit types for dynamic DOM and library callbacks. `npm test` checks that the compiled outputs are current before running Jest against the same files that ship to browsers.
 
 | File | Responsibility |
 | --- | --- |
 | `index.html` | Page structure, forms and script loading |
-| `src/js/utilities.js` | Formatting, tax settings and shared helpers |
-| `src/js/forecast.js` | Interest conversion, investment growth, loan schedules and compound calculator maths, independent of the DOM |
-| `src/js/app.js` | Profile storage, input handling, scenario assembly and rendering |
+| `src/ts/utilities.ts` | Formatting, tax settings and shared helpers |
+| `src/ts/forecast.ts` | Interest conversion, investment growth, loan schedules and compound calculator maths, independent of the DOM |
+| `src/ts/models.d.ts` | Shared records and financial types |
+| `src/ts/calculations/`, `src/ts/snapshots/` | Portfolio projections, deposits, tax and saved comparisons |
+| `src/ts/services/` | Profile storage, imports and updates |
+| `src/ts/ui/`, `src/ts/charts/` | Forms, navigation, tables and charts |
+| `src/ts/state.ts`, `src/ts/bootstrap.ts` | State and event wiring |
+| `src/worker/service-worker.ts` | Offline cache and update messages. The build reads the release version from `assets/version.json`. |
 | `src/styles.css` | Editable Tailwind styles |
 | `assets/` | Generated CSS, icons and release data |
 | `tests/forecast.test.js` | Independent checks against financial formulas |

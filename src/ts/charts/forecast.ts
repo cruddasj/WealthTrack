@@ -1,0 +1,578 @@
+function goalWindow(series: number[][]) {
+  const hits = series.map(values => goalValue > 0 ? values.findIndex(reachesGoal) : -1);
+  const end = series[0].length - 1;
+  const lastHit = Math.max(...hits);
+  return { hits, end: lastHit < 0 ? end : Math.min(end, lastHit + 6) };
+}
+
+function visibleGoal(chart) {
+  const index = chart.data.datasets.findIndex(dataset => dataset.label === "Wealth Goal");
+  return index >= 0 && chart.isDatasetVisible(index) ? chart.data.datasets[index].data[0].y : null;
+}
+
+function forecastTick(value) {
+  const target = visibleGoal(this.chart);
+  // Keep the goal badge clear of nearby tick labels, even between ticks.
+  if (target != null && Math.abs(value - target) * this.height < 20 * (this.max - this.min)) return "";
+  return shortMoney(value);
+}
+
+// Draw at the first actual forecast point meeting the goal. A deposit can
+// take the balance above the line without ever equalling the target.
+const GoalMarkers = {
+  id: "goalMarkers",
+  afterLayout(chart) {
+    const label = $("forecastGoalLabel");
+    const target = visibleGoal(chart);
+    label.hidden = target == null;
+    if (!label.hidden) {
+      label.textContent = shortMoney(target) + " goal";
+      label.style.top = chart.scales.y.getPixelForValue(target) + "px";
+    }
+  },
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea: area } = chart;
+    chart.data.datasets.slice(0, 3).forEach((dataset, i) => {
+      const idx = dataset.goalIndex;
+      if (!(idx >= 0) || !chart.isDatasetVisible(i)) return;
+      const point = chart.getDatasetMeta(i).data[idx];
+      if (!point || point.x < area.left || point.x > area.right) return;
+      ctx.save();
+      if (i === 1) {
+        ctx.strokeStyle = dataset.borderColor;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(point.x, point.y);
+        ctx.lineTo(point.x, area.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = dataset.borderColor;
+      ctx.strokeStyle = "#101417";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, i === 1 ? 6 : 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+  },
+};
+
+function renderForecastControls(labels, hits, end, current) {
+  const overview = $("forecastOverview");
+  if (!overview) return;
+  const target = goalValue > 0;
+  const expected = labels[hits[1]];
+  const date = (d, month = "short") => d.toLocaleDateString("en-GB", { month, year: "numeric" });
+  const progress = target ? Math.max(0, Math.min(100, current / goalValue * 100)) : 0;
+  const months = expected ? (expected.getFullYear() - labels[0].getFullYear()) * 12
+    + expected.getMonth() - labels[0].getMonth() : 0;
+  const duration = [[Math.floor(months / 12), "year"], [months % 12, "month"]]
+    .filter(([n]) => n).map(([n, unit]) => `${n} ${unit}${n === 1 ? "" : "s"}`).join(", ");
+  const headline = !expected ? "Not reached" : hits[1] === 0 ? "Goal reached" : date(expected, "long");
+  overview.innerHTML = target ? `
+    <p>Expected to reach ${fmtCurrency(goalValue)}</p>
+    <strong class="wealth-headline">${headline}</strong>
+    <span class="wealth-accent">${duration ? duration + " from now" : expected ? "At the start of the forecast" : "By " + date(labels.at(-1))}</span>
+    <progress max="100" value="${progress}" aria-label="Wealth goal progress"></progress>
+    <div class="progress-caption"><span>${fmtCurrency(current)} today</span><span>${+progress.toFixed(1)}% of goal</span></div>`
+    : `Current net worth<strong class="wealth-headline">${fmtCurrency(current)}</strong>`;
+  const tabs = document.createElement("div");
+  tabs.className = "forecast-ranges";
+  const select = (button, index) => {
+    for (const tab of tabs.children) tab.setAttribute("aria-pressed", String(tab === button));
+    const x = wealthChart.options.scales.x;
+    x.min = +labels[0];
+    x.max = +labels[index];
+    clearChartTooltip(wealthChart);
+    adaptChartToZoom(wealthChart);
+  };
+  const ranges: [string, number][] = [1, 3, 5, 10].filter(n => n * 12 < labels.length)
+    .map(n => [n + "Y", n * 12]);
+  ranges.push([target ? "Goal" : "All", end]);
+  for (const [title, index] of ranges) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.textContent = title;
+    tab.setAttribute("aria-pressed", String(title === ranges.at(-1)[0]));
+    tab.onclick = () => select(tab, index);
+    tabs.append(tab);
+  }
+  overview.append(tabs);
+  const keys = $("forecastGoalsDates");
+  const extras = $("forecastExtras");
+  keys.replaceChildren();
+  extras.replaceChildren();
+  wealthChart.data.datasets.forEach((dataset, i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.style.setProperty("--slice", dataset.borderColor);
+    const label = ["Low growth", "Expected", "High growth"][i] || dataset.label;
+    const hit = labels[hits[i]];
+    button.innerHTML = `<span>${label}</span>`;
+    if (i < 3 && target) button.innerHTML += `<strong>${hit ? date(hit) : "Not reached"}</strong>`;
+    button.setAttribute("aria-pressed", String(wealthChart.isDatasetVisible?.(i) ?? true));
+    button.onclick = () => {
+      const visible = !wealthChart.isDatasetVisible(i);
+      wealthChart.setDatasetVisibility(i, visible);
+      button.setAttribute("aria-pressed", String(visible));
+      wealthChart.update();
+    };
+    (i < 3 ? keys : extras).append(button);
+  });
+}
+
+function updateWealthChart() {
+  const hasData =
+    assets.length > 0 || liabilities.length > 0 || incomes.length > 0;
+  $("wealthChart").hidden = !hasData;
+  $("wealthChartMessage").hidden = hasData;
+  if (!hasData) {
+    $("forecastGoalLabel").hidden = true;
+    $("forecastOverview")?.replaceChildren();
+    $("forecastGoalsDates")?.replaceChildren();
+    $("forecastExtras")?.replaceChildren();
+    wealthChart?.destroy();
+    wealthChart = null;
+    lastForecastScenarios = null;
+    updateForecastRecommendationsCard();
+    refreshFireProjection();
+    return;
+  }
+
+  const { labels, base, low, high, currentBaseline, assetDetails } =
+    buildForecastScenarios(null, { includeBreakdown: true });
+
+  // The breakdown starts with one row per asset. Keep events, loans and cash
+  // at the end without changing the shared forecast data.
+  const tooltipRows = assetDetails.slice(0, assets.length).sort((a, b) =>
+    (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }),
+  ).concat(assetDetails.slice(assets.length));
+
+  const series = [low, base, high];
+  const { hits, end } = goalWindow(series);
+  const datasets: ChartSeries[] = series.map((values, i) => ({
+    label: ["Low Growth", "Expected Growth", "High Growth"][i],
+    data: values.map((y, j) => ({ x: labels[j], y })),
+    goalIndex: hits[i],
+    borderColor: growthColours[i],
+    backgroundColor: "rgba(49,213,162,0.15)",
+    fill: i === 2 ? 0 : false,
+    borderWidth: i === 1 ? 3 : 1.5,
+    pointBackgroundColor: growthColours[i],
+    pointRadius: 0,
+    pointHoverRadius: 6,
+    pointHitRadius: 14,
+    tension: 0,
+  }));
+
+  if (currentBaseline !== 0) {
+    datasets.push({
+      label: "Current (Baseline)",
+      hidden: true,
+      data: labels.map((d) => ({ x: d, y: currentBaseline })),
+      borderColor: "#6b7280",
+      pointRadius: 0,
+      borderDash: [2, 2],
+      fill: false,
+    });
+  }
+
+  if (goalValue > 0) {
+    datasets.push({
+      label: "Wealth Goal",
+      data: labels.map((d) => ({ x: d, y: goalValue })),
+      borderColor: "#e9b862",
+      borderDash: [5, 4],
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: false,
+    });
+  }
+
+  const config = {
+    type: "line",
+    data: { datasets },
+    plugins: [GoalMarkers],
+    options: {
+      ...baseLineOpts,
+      layout: { padding: { top: 10, right: 8 } },
+      scales: {
+        x: { ...baseLineOpts.scales.x, min: +labels[0], max: +labels[end],
+          time: { ...baseLineOpts.scales.x.time, displayFormats: { month: "MMM yy", quarter: "MMM yy" } },
+          grid: { display: false }, ticks: { maxTicksLimit: 4, maxRotation: 0 } },
+        // Chart.js fits the visible series within the active time window,
+        // including falling balances and the goal when it is switched on.
+        y: { ticks: { callback: forecastTick, maxTicksLimit: 8 } },
+      },
+      plugins: {
+        ...baseLineOpts.plugins,
+        legend: { display: false },
+        legendPad: false,
+        filler: { propagate: false },
+        zoom: {
+          ...baseLineOpts.plugins.zoom,
+          // Prevent zooming/panning outside data bounds and beyond full range
+          limits: {
+            x: {
+              min: labels[0].getTime(),
+              max: labels[labels.length - 1].getTime(),
+              maxRange:
+                labels[labels.length - 1].getTime() - labels[0].getTime(),
+            },
+          },
+          pan: {
+            ...baseLineOpts.plugins.zoom.pan,
+            onPan: onForecastGesture,
+            onPanComplete: ({ chart }) => adaptChartToZoom(chart),
+          },
+          zoom: {
+            ...baseLineOpts.plugins.zoom.zoom,
+            onZoom: onForecastGesture,
+            onZoomComplete: ({ chart }) => adaptChartToZoom(chart),
+          },
+        },
+
+        tooltip: {
+          bodyFont: { size: 11 },
+          titleFont: { size: 12 },
+          callbacks: {
+            label: (c) => `${c.dataset.label}: ${fmtCurrency(c.raw.y)}`,
+            footer: (items) => {
+              const [item] = items;
+              const { dataIndex, dataset } = item;
+              if (
+                dataset.label.includes("Goal") ||
+                dataset.label.includes("Baseline")
+              )
+                return "";
+              const scenario = dataset.label.includes("Low")
+                ? "low"
+                : dataset.label.includes("High")
+                  ? "high"
+                  : "base";
+              const lines = tooltipRows
+                .filter(row => dataIndex < (row.cashFrom ?? Infinity) &&
+                  (!row.isMaturedCash || row[scenario][dataIndex] !== 0))
+                .map(row => `  ${row.name}: ${fmtCurrency(row[scenario][dataIndex])}`);
+              return lines.length ? ["\nForecast breakdown:", ...lines] : [];
+            },
+          },
+        },
+      },
+    },
+  };
+
+  wealthChart = ensureChart(
+    wealthChart,
+    $("wealthChart").getContext("2d"),
+    config,
+  );
+  adaptChartToZoom(wealthChart);
+  updateChartTheme();
+  attachMobileTooltipDismiss(wealthChart, $("wealthChart"));
+
+  renderForecastControls(labels, hits, end, currentBaseline);
+  updateForecastRecommendationsCard(labels, low, base, high);
+  updateFuturePortfolioCard();
+  updateInflationImpactCard();
+  updateProgressCheckResult();
+  refreshFireProjection();
+  updateFireForecastCard();
+}
+
+function getGoalHitsFromChart() {
+  if (!wealthChart || !goalValue) return null;
+  const ds = wealthChart.data?.datasets || [];
+  const getHit = (arr) => {
+    if (!arr) return null;
+    for (let i = 0; i < arr.length; i++)
+      if (reachesGoal(arr[i].y)) return arr[i].x;
+    return null;
+  };
+  return {
+    low: getHit(ds[0]?.data),
+    base: getHit(ds[1]?.data),
+    high: getHit(ds[2]?.data),
+  };
+}
+
+function updateForecastRecommendationsCard(
+  labels = null,
+  lowSeries = null,
+  baseSeries = null,
+  highSeries = null,
+) {
+  const container = $("forecastRecommendationsBody");
+  if (!container) return;
+  const arraysValid =
+    Array.isArray(labels) &&
+    Array.isArray(lowSeries) &&
+    Array.isArray(baseSeries) &&
+    Array.isArray(highSeries) &&
+    labels.length > 0 &&
+    labels.length === lowSeries.length &&
+    labels.length === baseSeries.length &&
+    labels.length === highSeries.length;
+
+  if (!arraysValid) {
+    container.innerHTML =
+      '<p class="text-sm text-gray-600 dark:text-gray-300">Update your assets and rerun the forecast to see suggested milestones.</p>';
+    return;
+  }
+
+  const currentNetWorth = calculateNetWorth();
+  const horizons = [
+    { years: 1, label: "In 1 year" },
+    { years: 3, label: "In 3 years" },
+    { years: 5, label: "In 5 years" },
+  ];
+
+  const segments = horizons
+    .map((horizon) => {
+      // Each series starts at month zero, regardless of today's day of month.
+      const index = horizon.years * 12;
+      const targetDate = labels[index];
+      if (!targetDate) return null;
+      const valueAt = series => series[index]?.y ?? series[index];
+      const lowValue = valueAt(lowSeries);
+      const baseValue = valueAt(baseSeries);
+      const highValue = valueAt(highSeries);
+      const availableValues = [lowValue, baseValue, highValue].filter((v) =>
+        Number.isFinite(v),
+      );
+      if (availableValues.length === 0) return null;
+
+      const average =
+        availableValues.reduce((sum, value) => sum + value, 0) /
+        availableValues.length;
+
+      const roundedDefault = Math.round(average / 10000) * 10000;
+      let milestoneTarget = roundedDefault;
+      let milestoneSource = "rounded";
+
+      if (Number.isFinite(highValue) && average >= 200000) {
+        const optimisticCandidate = Math.ceil(average / 100000) * 100000;
+        const hasHeadroom =
+          optimisticCandidate > milestoneTarget &&
+          optimisticCandidate > 0 &&
+          highValue >= optimisticCandidate;
+        const notTooFar =
+          optimisticCandidate - average <= Math.max(average * 0.12, 200000);
+        const meaningfulJump = optimisticCandidate - milestoneTarget >= 50000;
+        if (hasHeadroom && notTooFar && meaningfulJump) {
+          milestoneTarget = optimisticCandidate;
+          milestoneSource = "stretch";
+        }
+      }
+
+      const optimistic = milestoneTarget > average;
+
+      const scenarioBreakdown = [];
+      if (Number.isFinite(lowValue))
+        scenarioBreakdown.push({ label: "Low", value: lowValue });
+      if (Number.isFinite(baseValue))
+        scenarioBreakdown.push({ label: "Expected", value: baseValue });
+      if (Number.isFinite(highValue))
+        scenarioBreakdown.push({ label: "High", value: highValue });
+      const scenarioSummary = scenarioBreakdown.length
+        ? `
+            <div class="space-y-0.5">
+              <p class="text-xs font-medium text-gray-600 dark:text-gray-300">Scenario range:</p>
+              ${scenarioBreakdown
+                .map(
+                  ({ label, value }) => `
+                    <p class="text-xs text-gray-500 dark:text-gray-400 flex justify-between">
+                      <span>${label}</span>
+                      <span class="font-medium">${fmtCurrency(value)}</span>
+                    </p>
+                  `,
+                )
+                .join("")}
+            </div>
+          `.trim()
+        : '<p class="text-xs text-gray-500 dark:text-gray-400">Scenario forecasts unavailable for this horizon.</p>';
+
+      const averageSummary = `Average across scenarios: ${fmtCurrency(
+        average,
+      )}.`;
+
+      const outlookLabel = optimistic
+        ? "Optimistic stretch goal"
+        : "Conservative baseline target";
+      const outlookToneClass = optimistic
+        ? "text-blue-700 dark:text-blue-200"
+        : "text-slate-700 dark:text-slate-200";
+      const outlookSummary = `Milestone outlook: <span class="font-semibold ${outlookToneClass}">${outlookLabel}</span>.`;
+
+      let roundingSummary;
+      if (milestoneSource === "stretch") {
+        const highContext = Number.isFinite(highValue)
+          ? ` Your high growth scenario reaches about ${fmtCurrency(
+              highValue,
+            )}, so this stretch remains plausible.`
+          : "";
+        roundingSummary = `Rounded up to the next £100,000 from ${fmtCurrency(
+          average,
+        )} to stay within reach of that stretch.${highContext}`;
+      } else if (optimistic) {
+        roundingSummary = `Rounded to the nearest £10,000 from ${fmtCurrency(
+          average,
+        )}, nudging the target slightly above the overall forecast average.`;
+      } else {
+        roundingSummary = `Rounded to the nearest £10,000 from ${fmtCurrency(
+          average,
+        )} to keep the target grounded.`;
+      }
+
+      const gap = milestoneTarget - currentNetWorth;
+      const gapAmount = fmtCurrency(Math.abs(gap));
+      const currentNetWorthFormatted = fmtCurrency(currentNetWorth);
+      const statusClass =
+        gap > 0
+          ? "text-slate-700 dark:text-slate-200"
+          : gap < 0
+            ? "text-emerald-600 dark:text-emerald-300"
+            : "text-blue-600 dark:text-blue-300";
+      const statusText =
+        gap > 0
+          ? `${gapAmount} of additional growth beyond today's ${currentNetWorthFormatted} net worth keeps you aligned to this projection.`
+          : gap < 0
+            ? `You're about ${gapAmount} ahead of this projection with today's ${currentNetWorthFormatted} net worth.`
+            : `You're right on pace at ${currentNetWorthFormatted} compared with this projection.`;
+
+      const targetDateLabel = targetDate.toLocaleString("default", {
+        month: "short",
+        year: "numeric",
+      });
+
+      const badgeClass = optimistic
+        ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-200"
+        : "bg-slate-200 text-slate-700 dark:bg-slate-700/60 dark:text-slate-200";
+      const badgeLabel = optimistic ? "Optimistic stretch" : "Conservative";
+      const optimisticBadge = `<span class="ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${badgeClass}">${badgeLabel}</span>`;
+
+      return `
+        <div class="p-4 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 stat-box text-left space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-md font-medium text-gray-700 dark:text-gray-300">${horizon.label}</h4>
+            ${optimisticBadge}
+          </div>
+          <p class="text-xs text-gray-600 dark:text-gray-300">${targetDateLabel}</p>
+          <p class="text-2xl font-bold">${fmtCurrency(milestoneTarget)}</p>
+          <p class="text-xs text-gray-600 dark:text-gray-300">${averageSummary}</p>
+          ${scenarioSummary}
+          <p class="text-xs text-gray-500 dark:text-gray-400">${outlookSummary}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">${roundingSummary}</p>
+          <p class="text-sm font-medium ${statusClass}">${statusText}</p>
+        </div>
+      `;
+    })
+    .filter(Boolean);
+
+  if (segments.length === 0) {
+    container.innerHTML =
+      '<p class="text-sm text-gray-600 dark:text-gray-300">Extend your forecast horizon to cover the next few years and unlock suggested milestones.</p>';
+    return;
+  }
+
+  container.innerHTML = segments.join("");
+}
+
+function updateInflationImpactCard() {
+  const lowEl = $("inflLow"),
+    expEl = $("inflExpected"),
+    highEl = $("inflHigh");
+  const lowYearEl = $("inflLowYear"),
+    expYearEl = $("inflExpectedYear"),
+    highYearEl = $("inflHighYear");
+  const lowEqEl = $("inflLowEq"),
+    expEqEl = $("inflExpectedEq"),
+    highEqEl = $("inflHighEq");
+  const rateInput = $("inflationRate");
+  const container = $("inflationImpactCard");
+  if (!lowEl || !expEl || !highEl || !container) return;
+  const hasPrereq =
+    goalValue > 0 && (assets.length > 0 || liabilities.length > 0);
+  const rate =
+    Math.max(0, parseFloat(rateInput?.value ?? inflationRate) || 0) / 100;
+  const hits = getGoalHitsFromChart();
+  const dates = wealthChart?.data?.datasets?.[0]?.data || [];
+  const yearsTo = (date) => {
+    if (!date) return null;
+    const month = dates.findIndex(point => Number(point.x) === Number(date));
+    return month < 0 ? null : month / 12;
+  };
+  const pv = (date) => {
+    const years = yearsTo(date);
+    if (years == null) return null;
+    return goalValue / Math.pow(1 + rate, years);
+  };
+  const fv = (date) => {
+    const years = yearsTo(date);
+    if (years == null) return null;
+    return goalValue * Math.pow(1 + rate, years);
+  };
+  const missText = () => {
+    const y = getGoalTargetYear();
+    return y ? `Not met by ${y}` : "Not met in 30 years";
+  };
+  const setVal = (el, yearEl, date, val) => {
+    if (!el) return;
+    if (!date) {
+      el.textContent = missText();
+      el.className = "mt-1 text-red-600";
+      if (yearEl) yearEl.textContent = "";
+    } else {
+      el.textContent = fmtCurrency(val || 0);
+      el.className = "mt-1 text-green-500";
+      if (yearEl) {
+        yearEl.textContent = `Year: ${new Date(date).getFullYear()}`;
+        yearEl.className = "text-xs text-gray-500 dark:text-gray-400";
+      }
+    }
+  };
+  if (!hasPrereq) {
+    if (lowEl) {
+      lowEl.textContent = "N/A";
+      lowEl.className = "mt-1";
+    }
+    if (expEl) {
+      expEl.textContent = "N/A";
+      expEl.className = "mt-1";
+    }
+    if (highEl) {
+      highEl.textContent = "N/A";
+      highEl.className = "mt-1";
+    }
+    if (lowYearEl) lowYearEl.textContent = "";
+    if (expYearEl) expYearEl.textContent = "";
+    if (highYearEl) highYearEl.textContent = "";
+    if (lowEqEl) lowEqEl.textContent = "";
+    if (expEqEl) expEqEl.textContent = "";
+    if (highEqEl) highEqEl.textContent = "";
+    return;
+  }
+  const lowV = pv(hits?.low);
+  const baseV = pv(hits?.base);
+  const highV = pv(hits?.high);
+  const lowF = fv(hits?.low);
+  const baseF = fv(hits?.base);
+  const highF = fv(hits?.high);
+  setVal(lowEl, lowYearEl, hits?.low, lowV);
+  setVal(expEl, expYearEl, hits?.base, baseV);
+  setVal(highEl, highYearEl, hits?.high, highV);
+  if (lowEqEl)
+    lowEqEl.textContent = hits?.low
+      ? `Equivalent that year: ${fmtCurrency(lowF || 0)}`
+      : "";
+  if (expEqEl)
+    expEqEl.textContent = hits?.base
+      ? `Equivalent that year: ${fmtCurrency(baseF || 0)}`
+      : "";
+  if (highEqEl)
+    highEqEl.textContent = hits?.high
+      ? `Equivalent that year: ${fmtCurrency(highF || 0)}`
+      : "";
+}
