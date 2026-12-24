@@ -1178,6 +1178,17 @@ const remainingDeposits = (asset, now = Date.now()) => {
   return Math.max(0, limit - completedDepositPeriods(getStartDate(asset), step, now));
 };
 
+// Use the same month-end date and strict cutoff as the deposit iterator.
+const finalCashDepositDate = asset => {
+  const limit = normalizeDepositLimit(asset.depositLimit);
+  const step = DEPOSIT_MONTH_STEPS[asset.frequency];
+  if (!limit || !step || !(asset.originalDeposit > 0) || asset.cashAtMaturity === false) {
+    return Infinity;
+  }
+  const date = addMonthsForDeposit(getStartDate(asset), limit * step - 1, DEFAULT_DEPOSIT_DAY);
+  return Number.isFinite(date) ? date : Infinity;
+};
+
 const firstDepositOnOrAfter = (start, monthsPerPeriod, depositDay, referenceTime = start) => {
   if (!(monthsPerPeriod > 0)) return null;
   const period = completedDepositPeriods(start, monthsPerPeriod, referenceTime) + 1;
@@ -1979,11 +1990,16 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
   const totals = Object.fromEntries(keys.map(key => [key, times.map(() => 0)]));
   const transfers = times.map(() => 0);
   const details = [];
+  let maturedCash;
   const tax = computeAssetTaxDetails().projected;
   const sorted = [...events].sort((a, b) => a.date - b.date);
   for (const asset of selected) {
     const id = asset.dateAdded;
     const start = getStartDate(asset);
+    const finalDeposit = finalCashDepositDate(asset);
+    const cashFrom = finalDeposit < times.at(-1)
+      ? times.findIndex(time => time > finalDeposit)
+      : Infinity;
     const deposits = scheduledAmounts(asset, asset.originalDeposit, times, now);
     const assetEvents = sorted.filter(event =>
       event.assetId != null && event.assetId === id && event.date >= start);
@@ -1998,7 +2014,7 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
         annualReturn: annualRates[key],
         fee: tax.get(id)?.[key],
         start: start <= now ? times[0] : start,
-        times, deposits, events: assetEvents,
+        times, deposits, cashFrom, events: assetEvents,
       });
       values[key].forEach((value, i) => { totals[key][i] += value; });
     }
@@ -2006,8 +2022,22 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
       deposits.forEach((amount, i) => { transfers[i] += amount; });
     }
     if (includeBreakdown) {
-      details.push({ id, name: asset.name, ...values, annualRates, grossRates, tax: tax.get(id) });
+      // Totals already include the proceeds. Only move them in the breakdown.
+      if (Number.isFinite(cashFrom)) {
+        maturedCash ??= Object.fromEntries(keys.map(key => [key, times.map(() => 0)]));
+        for (const key of keys) {
+          for (let i = cashFrom; i < times.length; i++) {
+            maturedCash[key][i] += values[key][i];
+            values[key][i] = 0;
+          }
+        }
+      }
+      details.push({ id, name: asset.name, ...values, cashFrom, annualRates, grossRates, tax: tax.get(id) });
     }
+  }
+
+  if (maturedCash) {
+    details.push({ name: "Cash from matured accounts", isMaturedCash: true, ...maturedCash });
   }
 
   // Global shocks are one-off cash adjustments. A percentage applies to the
@@ -2325,6 +2355,7 @@ function showEditAsset(index) {
   tpl.querySelector("#editDepositAmount").value = asset.originalDeposit;
   tpl.querySelector("#editDepositFrequency").value = asset.frequency;
   tpl.querySelector("#editDepositLimit").value = asset.depositLimit ?? "";
+  tpl.querySelector("#editCashAtMaturity").checked = asset.cashAtMaturity !== false;
   const editAssetStart = tpl.querySelector("#editAssetStartDate");
   if (editAssetStart)
     editAssetStart.value = toDateInputValue(asset.explicitStartDate);
@@ -2357,6 +2388,7 @@ function showEditAsset(index) {
       parseFloat(f.querySelector("#editDepositAmount").value) || 0;
     a.frequency = f.querySelector("#editDepositFrequency").value;
     a.depositLimit = normalizeDepositLimit(f.querySelector("#editDepositLimit").value);
+    a.cashAtMaturity = f.querySelector("#editCashAtMaturity").checked;
     const explicitInput = f.querySelector("#editAssetStartDate")?.value;
     a.explicitStartDate = toTimestamp(explicitInput);
     a.startDate = a.explicitStartDate ?? getStartDate(a);
@@ -3194,6 +3226,7 @@ function updatePassiveIncome() {
   let annualIncome = 0;
   const taxDetails = computeAssetTaxDetails();
   consideredAssets.forEach((asset) => {
+    if (targetTs > finalCashDepositDate(asset)) return;
     const valueAtDate = calculatePassiveAssetValueAt(
       asset,
       targetTs,
@@ -5059,6 +5092,12 @@ function updateWealthChart() {
   const { labels, base, low, high, minSeriesValue, currentBaseline, assetDetails } =
     buildForecastScenarios(null, { includeBreakdown: true });
 
+  // The breakdown starts with one row per asset. Keep events, loans and cash
+  // at the end without changing the shared forecast data.
+  const tooltipRows = assetDetails.slice(0, assets.length).sort((a, b) =>
+    (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }),
+  ).concat(assetDetails.slice(assets.length));
+
   const datasets = [
     {
       label: "Low Growth",
@@ -5224,8 +5263,10 @@ function updateWealthChart() {
                 : dataset.label.includes("High")
                   ? "high"
                   : "base";
-              const lines = assetDetails.map(row =>
-                `  ${row.name}: ${fmtCurrency(row[scenario][dataIndex])}`);
+              const lines = tooltipRows
+                .filter(row => dataIndex < (row.cashFrom ?? Infinity) &&
+                  (!row.isMaturedCash || row[scenario][dataIndex] !== 0))
+                .map(row => `  ${row.name}: ${fmtCurrency(row[scenario][dataIndex])}`);
               return lines.length ? ["\nForecast breakdown:", ...lines] : [];
             },
           },
@@ -6558,6 +6599,7 @@ function handleFormSubmit(e) {
         originalDeposit: parseFloat(form.depositAmount.value) || 0,
         frequency: form.depositFrequency.value,
         depositLimit: normalizeDepositLimit(form.depositLimit?.value),
+        cashAtMaturity: form.cashAtMaturity?.checked !== false,
         dateAdded: Date.now(),
       };
       newAsset.depositDay = DEFAULT_DEPOSIT_DAY;

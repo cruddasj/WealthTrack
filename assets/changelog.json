@@ -1,5 +1,13 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Show asset names in alphabetical order when you select a point on the forecast chart.",
+      "Forecast accounts with a fixed number of deposits as cash after the last payment, unless you choose to keep them invested."
+    ]
+  },
+  {
     "version": "1.1.142",
     "date": "2026-12-24",
     "changes": [
