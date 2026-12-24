@@ -2759,6 +2759,16 @@ const HtmlLegend = {
   },
 };
 
+// A restored canvas can lose its transform while retaining its full pixel
+// dimensions. Chart.js then skips rescaling because the size hasn't changed.
+const ChartPixelScale = {
+  id: "chartPixelScale",
+  beforeDraw(chart) {
+    const ratio = chart.currentDevicePixelRatio;
+    chart.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  },
+};
+
 // Plugin to add extra spacing beneath the legend (push chart down)
 const LegendPad = {
   id: "legendPad",
@@ -2888,11 +2898,6 @@ const updateChartContainers = () => {
   containers.forEach((container) => {
     container.style.height = `${targetHeight}px`;
     container.style.padding = padding;
-    const canvas = container.querySelector("canvas");
-    if (canvas) {
-      canvas.style.width = "100%";
-      canvas.style.height = "100%";
-    }
   });
 };
 
@@ -7365,6 +7370,10 @@ window.addEventListener("load", () => {
   updateGoalButton();
 
   Chart.register(ChartZoom);
+  Chart.register(ChartPixelScale);
+  document.querySelectorAll(".chart-container canvas").forEach((canvas) => {
+    on(canvas, "contextrestored", () => Chart.getChart(canvas)?.draw());
+  });
   Chart.register(LegendPad);
   Chart.register(HtmlLegend);
   Chart.defaults.font.family = "Inter";
