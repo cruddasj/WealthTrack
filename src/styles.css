@@ -1,6 +1,42 @@
 @config "../tailwind.config.js";
 @import "tailwindcss";
 
+/* Latin web fonts from Fontsource 5.3.1. Licences are in assets/fonts. */
+@font-face {
+  font-family: "Open Sans Variable";
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("./fonts/open-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Roboto Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/roboto-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans Variable";
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("./fonts/dm-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Lato";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/lato-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Lato";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/lato-latin-700-normal.woff2") format("woff2");
+}
+
 /* Extracted from index.html <style type="text/tailwindcss"> */
 @layer base {
   html {
@@ -10,8 +46,13 @@
     height: 100%;
   }
 
+  html[data-font="System"] body { font-family: system-ui, sans-serif; }
+  html[data-font="Roboto"] body { font-family: "Roboto Variable", system-ui, sans-serif; }
+  html[data-font="Lato"] body { font-family: Lato, system-ui, sans-serif; }
+  html[data-font="DM Sans"] body { font-family: "DM Sans Variable", system-ui, sans-serif; }
+
   body {
-    font-family: "Inter", sans-serif;
+    font-family: "Open Sans Variable", system-ui, sans-serif;
     overflow-x: hidden;
     overscroll-behavior-x: none;
     overscroll-behavior-y: contain;
