@@ -506,9 +506,12 @@
                 Count from the start date, including past periods. For a one-year
                 monthly saver, enter 12. Leave blank for unlimited deposits.
               </p>
-              <label class="form-label mt-2">
-                <input type="checkbox" id="cashAtMaturity" checked />
+              <label for="cashAtMaturity" class="form-label mt-2">
                 Forecast the balance as cash earning 0% after the final deposit.
+              </label>
+              <label class="dark-mode-toggle">
+                <input type="checkbox" id="cashAtMaturity" class="sr-only" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
             </div>
 
@@ -2927,9 +2930,12 @@
               Count from the start date, including past periods. For a one-year
               monthly saver, enter 12. Leave blank for unlimited deposits.
             </p>
-            <label class="form-label mt-2">
-              <input type="checkbox" id="editCashAtMaturity" checked />
+            <label for="editCashAtMaturity" class="form-label mt-2">
               Forecast the balance as cash earning 0% after the final deposit.
+            </label>
+            <label class="dark-mode-toggle">
+              <input type="checkbox" id="editCashAtMaturity" class="sr-only" checked />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
             </label>
           </div>
           <div class="sm:col-span-2">
