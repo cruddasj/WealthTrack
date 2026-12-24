@@ -59,58 +59,66 @@ function renderSnapshotChanges(timeline: ReturnType<typeof snapshotTimeline>) {
   const card = $("snapshotChanges");
   if (!card) return;
   const selector = $("changeYear");
-  const years = [...new Set(timeline.filter(({record, date, netWorth}) =>
-    (Number.isFinite(netWorth) || Number.isFinite(record.value)) && Number.isFinite(+date)).map(row => row.date.getFullYear()))].reverse();
+  const years = [...new Set(timeline.filter(row => Number.isFinite(+row.date))
+    .map(row => row.date.getFullYear()))].reverse();
   card.hidden = !years.length;
-  if (!years.length) return;
+  if (!years.length) { selector.replaceChildren(); return; }
   const selected = Number(selector.value);
   selector.replaceChildren(...years.map(year => new Option(String(year), String(year))));
   if (years.includes(selected)) selector.value = selected;
   selector.onchange = () => {
-    const year = Number(selector.value);
-    const { months, first, last, opening, change, assetsOnly, start, end } = snapshotYear(timeline, year);
-    const metric = assetsOnly ? "Asset change" : "Net worth change";
-    $("changeTitle").textContent = metric;
-    selector.setAttribute("aria-label", "Year for " + metric.toLowerCase());
-    const period = i => new Date(year, i, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
-    const total = $("changeTotal");
-    total.textContent = change == null ? "—" : signedMoney(change);
-    const percent = change != null && opening > 0
-      ? ` · ${(change / opening).toLocaleString("en-GB", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" })}` : "";
-    const dates = change == null ? "" : first === last
-      ? `${fmtDate(start.date)} – ${fmtDate(end.date)}`
-      : `${period(first)} – ${period(last)}`;
-    $("changePeriod").textContent = change == null ? "Save another snapshot to compare balances."
-      : dates + percent;
-    const bars = $("changeBars");
-    bars.hidden = !months.some(v => v != null);
-    const max = Math.max(0.01, ...months.map(Math.abs));
-    const note = $("changeNote");
-    const explanation = assetsOnly ? "Comparing assets because earlier debt balances are unavailable. " : "";
-    note.textContent = explanation + (bars.hidden ? "" : "Latest snapshot each month. Select a bar for details.");
-    bars.innerHTML = months.map((v, i) => {
-      const label = period(i) + (v == null ? " · No comparison" : " · " + signedMoney(v));
-      const state = v == null ? "missing" : v < 0 ? "loss" : v > 0 ? "gain" : "flat";
-      return `<button type="button" class="${state}" aria-label="${label}" title="${label}"
-        style="--bar:${Math.abs(v) / max * 44}%"><span>${period(i)[0]}</span></button>`;
-    }).join("");
-    bars.onclick = event => {
-      const button = event.target.closest("button");
-      if (button) note.textContent = explanation + button.title;
-    };
+    showAllSnapshots = false;
+    renderSnapshots();
   };
-  selector.onchange();
+  const year = Number(selector.value);
+  const { months, first, last, opening, change, assetsOnly, start, end } = snapshotYear(timeline, year);
+  const metric = assetsOnly ? "Asset change" : "Net worth change";
+  $("changeTitle").textContent = metric;
+  selector.setAttribute("aria-label", "Snapshot history year");
+  const period = i => new Date(year, i, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+  const total = $("changeTotal");
+  total.textContent = change == null ? "—" : signedMoney(change);
+  const percent = change != null && opening > 0
+    ? ` · ${(change / opening).toLocaleString("en-GB", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" })}` : "";
+  const dates = change == null ? "" : first === last
+    ? `${fmtDate(start.date)} – ${fmtDate(end.date)}`
+    : `${period(first)} – ${period(last)}`;
+  $("changePeriod").textContent = change == null ? "Save another snapshot to compare balances."
+    : dates + percent;
+  const bars = $("changeBars");
+  bars.hidden = !months.some(v => v != null);
+  const max = Math.max(0.01, ...months.map(Math.abs));
+  const note = $("changeNote");
+  const explanation = assetsOnly ? "Comparing assets because earlier debt balances are unavailable. " : "";
+  note.textContent = explanation + (bars.hidden ? "" : "Changes compare the latest snapshots in consecutive months. Select a bar for details.");
+  bars.innerHTML = months.map((v, i) => {
+    const label = period(i) + (v == null ? " · No comparison" : " · " + signedMoney(v));
+    const state = v == null ? "missing" : v < 0 ? "loss" : v > 0 ? "gain" : "flat";
+    return `<button type="button" class="${state}" aria-label="${label}" title="${label}"
+      style="--bar:${Math.abs(v) / max * 44}%"><span>${period(i)[0]}</span></button>`;
+  }).join("");
+  bars.onclick = event => {
+    const button = event.target.closest("button");
+    if (button) note.textContent = explanation + button.title;
+  };
+}
+
+function selectedSnapshotHistory(timeline = snapshotTimeline(snapshots)) {
+  const year = Number($("changeYear")?.value);
+  return year ? timeline.filter(row => row.date.getFullYear() === year) : timeline;
 }
 
 function renderSnapshots() {
   $("snapshotsHeader").style.display = snapshots.length > 0 ? "block" : "none";
   const timeline = snapshotTimeline(snapshots);
   renderSnapshotChanges(timeline);
-  const visibleSnapshots = showAllSnapshots ? timeline : timeline.slice(-SNAPSHOT_DISPLAY_LIMIT);
+  const history = selectedSnapshotHistory(timeline);
+  const lastIndex = timeline.indexOf(history.at(-1));
+  const visibleSnapshots = showAllSnapshots ? history : history.slice(-SNAPSHOT_DISPLAY_LIMIT);
 
   $("snapshotUl").innerHTML = visibleSnapshots.slice().reverse()
     .map(({record: s, index: i, date, netWorth}, position) => {
-      const previous = timeline[timeline.length - 2 - position];
+      const previous = timeline[lastIndex - 1 - position];
       const hasNet = Number.isFinite(netWorth);
       const delta = hasNet && Number.isFinite(previous?.netWorth) ? moneyDifference(netWorth, previous.netWorth) : null;
       const title = document.createElement("span");
@@ -159,7 +167,7 @@ function renderSnapshots() {
 
   const snapshotSeeMore = $("snapshotSeeMore");
   if (snapshotSeeMore) {
-    const hasMoreThanLimit = snapshots.length > SNAPSHOT_DISPLAY_LIMIT;
+    const hasMoreThanLimit = history.length > SNAPSHOT_DISPLAY_LIMIT;
     snapshotSeeMore.classList.toggle("hidden", !hasMoreThanLimit);
     if (hasMoreThanLimit) {
       snapshotSeeMore.textContent = showAllSnapshots ? "Show less" : "See more";

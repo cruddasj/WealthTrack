@@ -50,7 +50,6 @@ function updateEmptyStates() {
     forecastRecommendationsCard.hidden = !canForecast;
   const saveSnapCard = $("saveSnapshotCard");
   if (saveSnapCard) saveSnapCard.hidden = isFresh;
-  if ($("newSnapshot")) $("newSnapshot").hidden = !hasAssets;
   const snapHistCard = $("snapshotHistoryCard");
   if (snapHistCard) snapHistCard.hidden = snapshots.length === 0;
   const progressCard = $("progressCheckCard");

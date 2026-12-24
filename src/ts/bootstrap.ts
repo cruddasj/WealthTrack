@@ -298,13 +298,6 @@ window.addEventListener("load", () => {
     updateChartContainers();
   });
 
-  if ($("newSnapshot")) on($("newSnapshot"), "click", () => {
-    const card = $("saveSnapshotCard");
-    if (card.classList.contains("collapsed")) card.querySelector("h3").click();
-    $("snapshotName").focus();
-    card.scrollIntoView({ block: "center" });
-  });
-
   const resetBtn = $("wealthChartReset");
   if (resetBtn)
     on(resetBtn, "click", () => {
@@ -582,6 +575,7 @@ window.addEventListener("load", () => {
               goalAchievementDates: getGoalAchievementDatesFromScenarios(scenarios),
             });
             showAllSnapshots = false;
+            $("changeYear").value = "";
             persist();
             renderSnapshots();
             updateEmptyStates();
