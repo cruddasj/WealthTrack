@@ -47,6 +47,15 @@ test('automatic icon responds to the name and an edit persists after reload', as
   const row = page.locator('#assetBreakdownLegend button').first();
   await expect(row.locator('.fa-house')).toHaveCount(1);
   await expect(row).toContainText('100%');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect.poll(() => page.locator('#assetBreakdownChart').evaluate(canvas => {
+    const chart = (window as any).Chart.getChart(canvas);
+    const ring = chart.getDatasetMeta(0).data[0];
+    const centre = document.querySelector('#allocationCentre')!.getBoundingClientRect();
+    const row = document.querySelector('#assetBreakdownLegend button')!.getBoundingClientRect();
+    const y = canvas.getBoundingClientRect().top + ring.y;
+    return Math.abs(centre.top + centre.height / 2 - y) < 1 && row.top - y - ring.outerRadius >= 35;
+  })).toBe(true);
   await row.click();
   await expect(row).toHaveAttribute('aria-pressed', 'false');
 });
@@ -67,4 +76,62 @@ test('snapshot list and annual chart use the correct comparisons', async ({ page
   await expect(page.locator('#changeNote')).toContainText('Jan 2026');
   await page.selectOption('#changeYear', '2025');
   await expect(page.locator('#changeBars')).toBeHidden();
+});
+
+test('mobile forecast fits the selected period and labels the goal line', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('wealthtrack:goalValue', '1500000');
+    localStorage.setItem('wealthtrack:assets', JSON.stringify([
+      { name: 'Fund', dateAdded: Date.now(), value: 1315000, return: 10, lowGrowth: 9, highGrowth: 11 },
+    ]));
+  });
+  await page.goto('/');
+  await page.click('nav [data-target="forecasts"]');
+  await expandCard(page, 'Future Wealth');
+  await page.setViewportSize({ width: 360, height: 800 });
+  const badge = page.locator('#forecastGoalLabel');
+  await expect(badge).toHaveText('£1.5m goal');
+  const check = () => page.locator('#wealthChart').evaluate(canvas => {
+    const chart = (window as any).Chart.getChart(canvas);
+    const label = document.querySelector('#forecastGoalLabel')!.getBoundingClientRect();
+    const tabs = document.querySelector('.forecast-ranges')!.getBoundingClientRect();
+    const plot = canvas.getBoundingClientRect();
+    const y = chart.scales.y;
+    return {
+      min: y.min, max: y.max, gap: plot.top - tabs.bottom,
+      offset: Math.abs(label.top + label.height / 2 - plot.top - y.getPixelForValue(1500000)),
+    };
+  });
+  await expect.poll(async () => (await check()).offset).toBeLessThan(1);
+  const goal = await check();
+  expect(goal.min).toBeGreaterThanOrEqual(1300000);
+  expect(goal.min).toBeLessThanOrEqual(1315000);
+  expect(goal.gap).toBeGreaterThanOrEqual(24);
+  await page.locator('.forecast-ranges').getByText('1Y').click();
+  await expect.poll(async () => (await check()).max).toBeLessThan(goal.max);
+  await expect.poll(async () => (await check()).offset).toBeLessThan(1);
+  await page.click('#ForecastCard summary');
+  await page.locator('#forecastExtras').getByText('Wealth Goal').click();
+  await expect(badge).toBeHidden();
+});
+
+test('a falling forecast stays in view without a goal', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('wealthtrack:assets', JSON.stringify([
+      { name: 'Fund', dateAdded: Date.now(), value: 10000, return: 0, lowGrowth: -10, highGrowth: 5 },
+    ]));
+  });
+  await page.goto('/');
+  await page.click('nav [data-target="forecasts"]');
+  await expandCard(page, 'Future Wealth');
+  await page.locator('.forecast-ranges').getByText('1Y').click();
+  await expect(page.locator('#forecastGoalLabel')).toBeHidden();
+  const bounds = await page.locator('#wealthChart').evaluate(canvas => {
+    const chart = (window as any).Chart.getChart(canvas);
+    return { min: chart.scales.y.min, low: chart.data.datasets[0].data[12].y };
+  });
+  expect(bounds.low).toBeLessThan(10000);
+  expect(bounds.min).toBeLessThanOrEqual(bounds.low);
 });
