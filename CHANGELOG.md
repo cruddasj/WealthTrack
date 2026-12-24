@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.151 - 2026-12-24
 
 - Keep the forecast goal label behind the account breakdown when you select a chart point.
 - Build the app from source before testing and publishing it, and document the steps for running it locally.
