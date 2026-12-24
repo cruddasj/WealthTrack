@@ -907,19 +907,6 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
 }
 .forecast-ranges [aria-pressed=true] { background: var(--view-edge); font-weight: 700; }
 .forecast-plot { position: relative; margin-top: 1.5rem; height: clamp(260px, 68vw, 440px); }
-#forecastGoalLabel {
-  position: absolute;
-  left: 0;
-  transform: translateY(-50%);
-  pointer-events: none;
-  padding: 3px 8px;
-  border: 1px solid #73532b;
-  border-radius: 7px;
-  background: #302517;
-  color: #f3c670;
-  font-size: .75rem;
-  font-weight: 700;
-}
 .scenario-keys, .net-total { border-top: 1px solid var(--view-edge); padding-top: .8rem; }
 .scenario-keys button span::before, #forecastExtras span::before {
   display: inline-block;

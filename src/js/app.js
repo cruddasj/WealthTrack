@@ -5038,11 +5038,31 @@ const GoalMarkers = {
         label.hidden = target == null;
         if (!label.hidden) {
             label.textContent = shortMoney(target) + " goal";
-            label.style.top = chart.scales.y.getPixelForValue(target) + "px";
         }
     },
     afterDatasetsDraw(chart) {
         const { ctx, chartArea: area } = chart;
+        // Chart.js paints its tooltip after datasets. Keep the badge on the
+        // same canvas so only the part under the tooltip is covered.
+        const target = visibleGoal(chart);
+        if (target != null) {
+            const y = chart.scales.y.getPixelForValue(target);
+            const text = $("forecastGoalLabel").textContent;
+            ctx.save();
+            ctx.font = "700 12px " + Chart.defaults.font.family;
+            ctx.textBaseline = "middle";
+            ctx.textAlign = "left";
+            ctx.beginPath();
+            ctx.roundRect(0.5, y - 12.5, ctx.measureText(text).width + 17, 25, 7);
+            ctx.fillStyle = "#302517";
+            ctx.fill();
+            ctx.strokeStyle = "#73532b";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = "#f3c670";
+            ctx.fillText(text, 9, y);
+            ctx.restore();
+        }
         chart.data.datasets.slice(0, 3).forEach((dataset, i) => {
             const idx = dataset.goalIndex;
             if (!(idx >= 0) || !chart.isDatasetVisible(i))
