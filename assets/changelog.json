@@ -1,5 +1,14 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "See when each forecast first reaches your wealth goal and switch between time ranges.",
+      "Explore your portfolio by account size and choose an icon or let WealthTrack pick one from the name.",
+      "Review monthly net worth changes by year and see your newest snapshots first."
+    ]
+  },
+  {
     "version": "1.1.146",
     "date": "2026-12-24",
     "changes": [

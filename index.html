@@ -460,6 +460,11 @@
                 required
               />
             </div>
+            <fieldset class="min-w-0 col-span-full" id="assetIcon">
+              <legend class="form-label">Portfolio icon</legend>
+              <div class="icon-choices"></div>
+              <p class="icon-preview text-sm mt-2" aria-live="polite"></p>
+            </fieldset>
             <div class="md:col-span-full">
               <label for="assetValue" class="form-label required-label"
                 >Value (<span data-currency-symbol>£</span>)</label
@@ -996,13 +1001,8 @@
 
         <div id="ForecastCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Future Wealth</h3>
-          <p class="text-gray-700 dark:text-gray-300 text-sm">
-            Returns compound monthly before end-of-period deposits. When you enter income,
-            the forecast keeps unspent cash after expenses, savings and loan payments.
-            Without income, it assumes savings and loan payments are funded separately.
-            Click legend items to show or hide lines on the chart.
-          </p>
-          <div class="chart-container">
+          <div id="forecastOverview"></div>
+          <div class="chart-container forecast-plot">
             <canvas id="wealthChart"></canvas>
             <div
               id="wealthChartMessage"
@@ -1015,35 +1015,15 @@
               </p>
             </div>
           </div>
-          <div
-            class="mt-4 flex flex-col gap-3 text-sm text-gray-600 dark:text-gray-300 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <p class="text-xs sm:text-sm">
-              Tip: On mobile you can drag to pan, pinch to zoom, and tap an empty area to hide the
-              tooltip.
-            </p>
-            <button
-              id="wealthChartReset"
-              type="button"
-              class="btn btn-gray text-sm self-start sm:self-auto"
-              style="padding: 0.4rem 0.75rem"
-            >
-              Reset view
-            </button>
-          </div>
-          <div class="mt-6 space-y-4">
-            <p class="text-gray-700 dark:text-gray-300 text-sm">
-              Current totals and projected goal achievement dates based on your inputs.
-            </p>
-            <div class="grid grid-cols-1 gap-4">
-              <div
-                class="flex flex-col items-center justify-center gap-1 p-4 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 stat-box"
-              >
-                <h4 class="text-md font-medium text-gray-700 dark:text-gray-300">Total Current Wealth</h4>
-                <span id="totalWealthForecast" class="text-3xl font-bold">£0</span>
-              </div>
-              <div id="forecastGoalsDates" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
-            </div>
+          <div id="forecastGoalsDates" class="scenario-keys"></div>
+          <div class="view-tools">
+            <details class="text-sm">
+              <summary>Chart options</summary>
+              <div id="forecastExtras"></div>
+              <p>Tap a growth label to hide or show its line. Pinch to zoom and drag to pan.</p>
+              <p>Returns compound monthly before end-of-period deposits. With income, unspent cash is retained after expenses, savings and loan payments. Without income, savings and repayments are funded separately.</p>
+            </details>
+            <button id="wealthChartReset" type="button">Reset view</button>
           </div>
         </div>
 
@@ -1403,44 +1383,15 @@
 
         <div class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Portfolio Allocation</h3>
-          <div
-            class="flex flex-col items-center justify-center gap-1 p-4 mb-6 rounded-lg bg-gray-100 dark:bg-gray-700 text-center text-gray-900 dark:text-gray-100 stat-box w-full"
-          >
-            <h4 class="text-md font-medium text-gray-700 dark:text-gray-300">
-              Current Total
-            </h4>
-            <span id="totalWealth" class="text-3xl font-bold">£0</span>
+          <div class="chart-container allocation-ring">
+            <canvas id="assetBreakdownChart" aria-label="Share of total assets by account"></canvas>
+            <div id="allocationCentre" class="allocation-centre"></div>
+            <p id="noAssetMessage" class="text-center">Add an asset to see your breakdown.</p>
           </div>
-          <div class="chart-container chart-container--donut">
-            <canvas id="assetBreakdownChart"></canvas>
-            <div id="noAssetMessage" class="text-center text-gray-500">
-              <p>
-                No assets added. Add an asset on the Financial Inputs page to see
-                your breakdown.
-              </p>
-            </div>
+          <div id="assetBreakdownTableContainer">
+            <div id="assetBreakdownLegend" aria-label="Portfolio allocation"></div>
           </div>
-          <div id="assetBreakdownLegend" class="chart-html-legend" aria-label="Portfolio allocation chart legend"></div>
-          <div
-            id="assetBreakdownTableContainer"
-            class="mt-6 overflow-x-auto hidden"
-          >
-            <table
-              class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left"
-            >
-              <thead class="bg-gray-200 dark:bg-gray-700">
-                <tr>
-                  <th class="table-header">Asset</th>
-                  <th class="table-header">Current Value</th>
-                  <th class="table-header">Portfolio %</th>
-                </tr>
-              </thead>
-              <tbody
-                id="assetBreakdownTableBody"
-                class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700 text-sm text-gray-700 dark:text-gray-300"
-              ></tbody>
-            </table>
-          </div>
+          <div class="net-total">Net worth after debts <strong id="totalWealth"></strong></div>
         </div>
 
         <div class="card" id="passiveIncomeCard">
@@ -1544,7 +1495,18 @@
       <div id="snapshots" class="content-section">
         <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6">
           Snapshots
+          <button type="button" id="newSnapshot" class="btn btn-green">+ Snapshot</button>
         </h2>
+        <div id="snapshotChanges" class="card" hidden>
+          <h3 class="text-xl font-semibold">Net worth change</h3>
+          <div class="change-heading">
+            <strong id="changeTotal"></strong>
+            <select id="changeYear" class="input-field" aria-label="Year for net worth change"></select>
+          </div>
+          <p id="changePeriod" class="text-sm"></p>
+          <div id="changeBars"></div>
+          <p id="changeNote" class="text-sm" aria-live="polite"></p>
+        </div>
         <div id="saveSnapshotCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Save Snapshot</h3>
           <p class="text-gray-700 dark:text-gray-300 text-sm mb-1">
@@ -1581,7 +1543,7 @@
             <h4
               id="snapshotsHeader"
               class="text-md font-medium text-gray-700 dark:text-gray-300 mb-2"
-            >Saved Snapshots:</h4>
+            >Saved Snapshots · Latest first</h4>
             <ul
               id="snapshotUl"
               class="divide-y divide-gray-200 dark:divide-gray-700"
@@ -2886,6 +2848,11 @@
               required
             />
           </div>
+            <fieldset class="min-w-0 col-span-full" id="editAssetIcon">
+              <legend class="form-label">Portfolio icon</legend>
+              <div class="icon-choices"></div>
+              <p class="icon-preview text-sm mt-2" aria-live="polite"></p>
+            </fieldset>
           <div>
             <label for="editAssetValue" class="form-label required-label"
               >Value (<span data-currency-symbol>£</span>)</label

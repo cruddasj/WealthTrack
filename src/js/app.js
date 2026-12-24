@@ -2360,6 +2360,7 @@ function showEditAsset(index) {
   const tpl = document.importNode($("tpl-edit-asset").content, true);
   tpl.querySelector("#editAssetIndex").value = index;
   tpl.querySelector("#editAssetName").value = asset.name;
+  setupIconPicker(tpl.querySelector("#editAssetIcon"), tpl.querySelector("#editAssetName"), asset.portfolioIcon);
   tpl.querySelector("#editAssetValue").value = asset.value;
   tpl.querySelector("#editDepositAmount").value = asset.originalDeposit;
   tpl.querySelector("#editDepositFrequency").value = asset.frequency;
@@ -2392,6 +2393,7 @@ function showEditAsset(index) {
     const a = assets[i];
     if (!a) return;
     a.name = f.querySelector("#editAssetName").value;
+    a.portfolioIcon = f.querySelector("[name=portfolioIcon]:checked").value;
     a.value = parseFloat(f.querySelector("#editAssetValue").value);
     a.originalDeposit =
       parseFloat(f.querySelector("#editDepositAmount").value) || 0;
@@ -2736,12 +2738,48 @@ function renderStressEvents() {
 }
 
 // Charts: helpers
-const CHART_COLOURS = {
-  blue: "rgba(59,130,246,1)",
-  blueFill: "rgba(59,130,246,.2)",
-  red: "rgba(239,68,68,.5)",
-  green: "rgba(16,185,129,.5)",
-};
+const growthColours = ["#9ba9bc", "#41e2ac", "#62c6ff"];
+const compactPounds = new Intl.NumberFormat("en-GB", {
+  style: "currency", currency: "GBP", notation: "compact", maximumSignificantDigits: 4,
+});
+const shortMoney = value => compactPounds.format(value).toLowerCase();
+
+const portfolioIcons = [
+  ["Auto", "wand-magic-sparkles"],
+  ["Pension", "umbrella", /pension|sipp|retirement/i],
+  ["Investing", "chart-line", /stock|share|invest|\betf\b|fund/i],
+  ["Bonds", "ticket", /bond|ns&i/i],
+  ["Property", "house", /property|house|flat|home/i],
+  ["Savings", "piggy-bank", /saving|saver|isa\b|deposit/i],
+  ["Cash", "wallet", /cash|current account/i],
+  ["Bank", "building-columns"],
+];
+
+function resolvePortfolioIcon(name, choice) {
+  // Only use classes from our own list, including for imported profiles.
+  const manual = portfolioIcons.find(([label]) => choice === label && label !== "Auto");
+  return manual || portfolioIcons.find(([, , match]) => match?.test(name)) || portfolioIcons.at(-1);
+}
+
+function setupIconPicker(field, input, selected = "Auto") {
+  if (!field || !input) return;
+  const choice = portfolioIcons.some(([label]) => label === selected) ? selected : "Auto";
+  const group = field.querySelector(".icon-choices");
+  group.innerHTML = portfolioIcons.map(([label, icon]) => `
+    <label><input type="radio" class="sr-only" name="portfolioIcon" value="${label}" ${label === choice ? "checked" : ""}>
+      <span><i class="fa-solid fa-${icon}" aria-hidden="true"></i>${label}</span>
+    </label>`).join("");
+  const preview = () => {
+    const pick = group.querySelector(":checked").value;
+    const [label, icon] = resolvePortfolioIcon(input.value, pick);
+    field.querySelector(".icon-preview").innerHTML = `<i class="fa-solid fa-${icon}" aria-hidden="true"></i>
+      ${pick === "Auto" ? "Automatic icon" : "Selected icon"} · ${label}`;
+  };
+  on(group, "change", preview);
+  on(input, "input", preview);
+  on(field.closest("form"), "reset", () => queueMicrotask(preview));
+  preview();
+}
 
 const getOrCreateLegendList = (chart, id) => {
   const legendContainer = document.getElementById(id);
@@ -2760,6 +2798,12 @@ const getOrCreateLegendList = (chart, id) => {
 const HtmlLegend = {
   id: "htmlLegend",
   afterUpdate(chart, _args, options) {
+    if (options.containerID === "assetBreakdownLegend") {
+      document.querySelectorAll("#assetBreakdownLegend button").forEach((button, i) => {
+        button.setAttribute("aria-pressed", String(chart.getDataVisibility(i)));
+      });
+      return;
+    }
     const listContainer = getOrCreateLegendList(chart, options.containerID);
     if (!listContainer) return;
     while (listContainer.firstChild) {
@@ -2937,6 +2981,7 @@ const updateChartContainers = () => {
   const targetHeight = Math.min(600, Math.max(300, window.innerHeight * 0.65));
   const padding = window.innerWidth < 640 ? "8px 0" : "12px 0";
   containers.forEach((container) => {
+    if (container.matches(".allocation-ring, .forecast-plot")) return;
     container.style.height = `${targetHeight}px`;
     container.style.padding = padding;
   });
@@ -2964,6 +3009,11 @@ const pieTooltip = (context) => {
   return `${context.label}: ${fmtCurrency(context.raw)} (${pct}%)`;
 };
 
+function onForecastGesture({ chart }) {
+  document.querySelector('.forecast-ranges [aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+  adaptChartToZoom(chart);
+}
+
 function adaptChartToZoom(chart) {
   // Derive range from current x-scale; prefer options min/max which the
   // zoom plugin updates, then fall back to computed scale bounds.
@@ -2972,51 +3022,13 @@ function adaptChartToZoom(chart) {
   let max = chart.options?.scales?.x?.max ?? sx.max;
   const range = max - min;
   const twoYears = 2 * 365.25 * 24 * 60 * 60 * 1000,
-    fiveYears = 5 * 365.25 * 24 * 60 * 60 * 1000,
-    tenYears = 10 * 365.25 * 24 * 60 * 60 * 1000;
+    fiveYears = 5 * 365.25 * 24 * 60 * 60 * 1000;
+
   chart.options.scales.x.time.unit =
     range <= twoYears ? "month" : range <= fiveYears ? "quarter" : "year";
-  // Clearer sizing: decide by widest range first
-  let radius, hover, hit;
-  if (range > tenYears) {
-    // very zoomed out (>10y)
-    radius = 1;
-    hover = 3;
-    hit = 5;
-  } else if (range > fiveYears) {
-    // 5–10y
-    radius = 2;
-    hover = 3;
-    hit = 5;
-  } else if (range > twoYears) {
-    // 2–5y
-    radius = 3;
-    hover = 5;
-    hit = 7;
-  } else {
-    // <2y (close zoom)
-    radius = 4;
-    hover = 8;
-    hit = 16;
-  }
-
-  chart.data.datasets.forEach((d, di) => {
-    const isGoal = d.label && d.label.includes("Goal");
-    const isBaseline = d.label && d.label.includes("Baseline");
-    if (isGoal || isBaseline) return; // keep those as lines only
-    d.pointRadius = radius;
-    d.pointHoverRadius = hover;
-    d.pointHitRadius = hit;
-    // Also push sizes down to rendered elements to avoid stale cached options
-    const meta = chart.getDatasetMeta(di);
-    if (meta && Array.isArray(meta.data)) {
-      meta.data.forEach((pt) => {
-        if (!pt || !pt.options) return;
-        pt.options.radius = radius;
-        pt.options.hoverRadius = hover;
-        pt.options.hitRadius = hit;
-      });
-    }
+  // Leave the paths clean when zoomed out, but keep every point tappable.
+  chart.data.datasets.slice(0, 3).forEach(dataset => {
+    dataset.pointRadius = range <= twoYears ? 2 : 0;
   });
   // Schedule a microtask update so we run outside the current plugin tick
   // and ensure the new point sizes render immediately without animation.
@@ -3063,7 +3075,7 @@ function updateChartTheme() {
           : (plugins.legend.labels.padding ?? 30);
       }
     }
-    if (c.options?.layout?.padding) {
+    if (c !== wealthChart && c !== assetBreakdownChart && c.options?.layout?.padding) {
       c.options.layout.padding.top = isMobile
         ? 16
         : (c.options.layout.padding.top ?? 56);
@@ -3831,6 +3843,7 @@ function updateEmptyStates() {
     forecastRecommendationsCard.hidden = !canForecast;
   const saveSnapCard = $("saveSnapshotCard");
   if (saveSnapCard) saveSnapCard.hidden = isFresh;
+  if ($("newSnapshot")) $("newSnapshot").hidden = !hasAssets;
   const snapHistCard = $("snapshotHistoryCard");
   if (snapHistCard) snapHistCard.hidden = snapshots.length === 0;
   const progressCard = $("progressCheckCard");
@@ -4368,9 +4381,7 @@ function updateTotals() {
   );
   const current = fmtCurrency(totalAssets - totalLiabs);
   const elWealthOld = $("totalWealth");
-  const elWealthForecast = $("totalWealthForecast");
   if (elWealthOld) elWealthOld.textContent = current;
-  if (elWealthForecast) elWealthForecast.textContent = current;
 }
 
 function updateScenarioEventsUI() {
@@ -4440,25 +4451,93 @@ function renderEvents() {
   updatePassiveIncome();
 }
 
+// Keep source indices for edit/delete. Never infer net worth from older
+// asset-only snapshots, or present a multi-month gap as a monthly change.
+function snapshotTimeline(records) {
+  return records.map((record, index) => ({ record, index, date: new Date(record.date) }))
+    .sort((a, b) => a.date - b.date);
+}
+
+function snapshotYear(timeline, year) {
+  const latest = new Map();
+  for (const { date, record } of timeline) {
+    if (Number.isFinite(record.netWorth)) {
+      latest.set((date.getFullYear() - year) * 12 + date.getMonth(), record.netWorth);
+    }
+  }
+  const months = Array.from({ length: 12 }, (_, i) =>
+    latest.has(i) && latest.has(i - 1) ? moneyDifference(latest.get(i), latest.get(i - 1)) : null);
+  const indices = [...latest.keys()].filter(i => i >= -1 && i < 12);
+  const first = indices[0];
+  const last = indices.at(-1);
+  const opening = latest.get(first);
+  const change = first !== last ? moneyDifference(latest.get(last), opening) : null;
+  return { months, first, last, opening, change };
+}
+
+
+function renderSnapshotChanges(timeline) {
+  const card = $("snapshotChanges");
+  if (!card) return;
+  const selector = $("changeYear");
+  const years = [...new Set(timeline.filter(({record, date}) =>
+    Number.isFinite(record.netWorth) && Number.isFinite(+date)).map(row => row.date.getFullYear()))].reverse();
+  card.hidden = !years.length;
+  if (!years.length) return;
+  const selected = Number(selector.value);
+  selector.replaceChildren(...years.map(year => new Option(year, year)));
+  if (years.includes(selected)) selector.value = selected;
+  selector.onchange = () => {
+    const year = Number(selector.value);
+    const { months, first, last, opening, change } = snapshotYear(timeline, year);
+    const period = i => new Date(year, i, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+    const total = $("changeTotal");
+    total.textContent = change == null ? "—" : signedMoney(change);
+    const percent = change != null && opening > 0
+      ? ` · ${(change / opening).toLocaleString("en-GB", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" })}` : "";
+    $("changePeriod").textContent = change == null ? "Save another month to compare net worth."
+      : `${period(first)} – ${period(last)}${percent}`;
+    const bars = $("changeBars");
+    bars.hidden = !months.some(v => v != null);
+    const max = Math.max(0.01, ...months.map(Math.abs));
+    const note = $("changeNote");
+    note.textContent = bars.hidden ? "" : "Latest snapshot each month. Select a bar for details.";
+    bars.innerHTML = months.map((v, i) => {
+      const label = period(i) + (v == null ? " · No comparison" : " · " + signedMoney(v));
+      const state = v == null ? "missing" : v < 0 ? "loss" : v > 0 ? "gain" : "flat";
+      return `<button type="button" class="${state}" aria-label="${label}" title="${label}"
+        style="--bar:${Math.abs(v) / max * 44}%"><span>${period(i)[0]}</span></button>`;
+    }).join("");
+    bars.onclick = event => {
+      const button = event.target.closest("button");
+      if (button) note.textContent = button.title;
+    };
+  };
+  selector.onchange();
+}
+
 function renderSnapshots() {
   $("snapshotsHeader").style.display = snapshots.length > 0 ? "block" : "none";
+  const timeline = snapshotTimeline(snapshots);
+  renderSnapshotChanges(timeline);
+  const visibleSnapshots = showAllSnapshots ? timeline : timeline.slice(-SNAPSHOT_DISPLAY_LIMIT);
 
-  const visibleSnapshots = showAllSnapshots
-    ? snapshots
-    : snapshots.slice(-SNAPSHOT_DISPLAY_LIMIT);
-
-  $("snapshotUl").innerHTML = visibleSnapshots
-    .map((s) => {
-      const i = snapshots.indexOf(s);
+  $("snapshotUl").innerHTML = visibleSnapshots.slice().reverse()
+    .map(({record: s, index: i, date}, position) => {
+      const previous = timeline[timeline.length - 2 - position]?.record;
+      const hasNet = Number.isFinite(s.netWorth);
+      const delta = hasNet && Number.isFinite(previous?.netWorth) ? moneyDifference(s.netWorth, previous.netWorth) : null;
+      const title = document.createElement("span");
+      title.textContent = s.name;
       return `
-  <li class="py-3 border-b border-gray-200 last:border-b-0 dark:border-gray-700">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <li class="snapshot-row">
       <div class="min-w-0 wrap-anywhere">
-        <span class="font-medium text-gray-900 dark:text-gray-100">${s.name}</span>
-        <span class="text-gray-500 dark:text-gray-400 text-sm ml-2">(${fmtDate(new Date(s.date))})</span>
+        <strong>${title.innerHTML}</strong>
+        <small>${fmtDate(date)} · ${hasNet ? "Net worth" : "Assets"}</small>
+        <span>${fmtCurrency(hasNet ? s.netWorth : s.value)}</span>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
-        <span class="font-semibold text-gray-900 dark:text-gray-100">${fmtCurrency(s.value)}</span>
+      <div class="snapshot-tools">
+        ${delta == null ? "" : `<span class="snapshot-delta ${delta < 0 ? "loss" : delta > 0 ? "gain" : ""}" title="Since previous snapshot">${signedMoney(delta)}</span>`}
         <button data-action="view-snapshot" data-index="${i}" class="hidden text-blue-500 hover:text-blue-700 sm:inline-block">View Details</button>
         <button data-action="rename-snapshot" data-index="${i}" class="hidden sm:inline-flex btn-icon text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" title="Rename Snapshot">
           <svg class="h-5 w-5" fill="currentColor"><use href="#i-edit"/></svg>
@@ -4475,10 +4554,8 @@ function renderSnapshots() {
             data-snapshot-toggle="${i}"
             aria-expanded="false"
           >
-            Actions
-            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.25a.75.75 0 01-1.06 0L5.21 8.27a.75.75 0 01.02-1.06z" />
-            </svg>
+            <span class="sr-only">Actions</span>
+            <i aria-hidden="true" class="fa-solid fa-ellipsis"></i>
           </button>
           <div
             class="hidden absolute right-0 mt-2 w-44 rounded-lg border border-gray-200 bg-white py-1 shadow-lg z-20 dark:border-gray-600 dark:bg-gray-700"
@@ -4490,7 +4567,6 @@ function renderSnapshots() {
           </div>
         </div>
       </div>
-    </div>
   </li>`;
     })
     .join("");
@@ -5084,12 +5160,119 @@ function renderSnapshotComparisonResult() {
   `;
 }
 
+function goalWindow(series) {
+  const hits = series.map(values => goalValue > 0 ? values.findIndex(reachesGoal) : -1);
+  const end = series[0].length - 1;
+  const lastHit = Math.max(...hits);
+  return { hits, end: lastHit < 0 ? end : Math.min(end, lastHit + 6) };
+}
+
+// Draw at the first actual forecast point meeting the goal. A deposit can
+// take the balance above the line without ever equalling the target.
+const GoalMarkers = {
+  id: "goalMarkers",
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea: area } = chart;
+    chart.data.datasets.slice(0, 3).forEach((dataset, i) => {
+      const idx = dataset.goalIndex;
+      if (!(idx >= 0) || !chart.isDatasetVisible(i)) return;
+      const point = chart.getDatasetMeta(i).data[idx];
+      if (!point || point.x < area.left || point.x > area.right) return;
+      ctx.save();
+      if (i === 1) {
+        ctx.strokeStyle = dataset.borderColor;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(point.x, point.y);
+        ctx.lineTo(point.x, area.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = dataset.borderColor;
+      ctx.strokeStyle = "#101417";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, i === 1 ? 6 : 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+  },
+};
+
+function renderForecastControls(labels, hits, end, current) {
+  const overview = $("forecastOverview");
+  if (!overview) return;
+  const target = goalValue > 0;
+  const expected = labels[hits[1]];
+  const date = (d, month = "short") => d.toLocaleDateString("en-GB", { month, year: "numeric" });
+  const progress = target ? Math.max(0, Math.min(100, current / goalValue * 100)) : 0;
+  const months = expected ? (expected.getFullYear() - labels[0].getFullYear()) * 12
+    + expected.getMonth() - labels[0].getMonth() : 0;
+  const duration = [[Math.floor(months / 12), "year"], [months % 12, "month"]]
+    .filter(([n]) => n).map(([n, unit]) => `${n} ${unit}${n === 1 ? "" : "s"}`).join(", ");
+  const headline = !expected ? "Not reached" : hits[1] === 0 ? "Goal reached" : date(expected, "long");
+  overview.innerHTML = target ? `
+    <p>Expected to reach ${fmtCurrency(goalValue)}</p>
+    <strong class="wealth-headline">${headline}</strong>
+    <span class="wealth-accent">${duration ? duration + " from now" : expected ? "At the start of the forecast" : "By " + date(labels.at(-1))}</span>
+    <progress max="100" value="${progress}" aria-label="Wealth goal progress"></progress>
+    <div class="progress-caption"><span>${fmtCurrency(current)} today</span><span>${+progress.toFixed(1)}% of goal</span></div>`
+    : `Current net worth<strong class="wealth-headline">${fmtCurrency(current)}</strong>`;
+  const tabs = document.createElement("div");
+  tabs.className = "forecast-ranges";
+  const select = (button, index) => {
+    for (const tab of tabs.children) tab.setAttribute("aria-pressed", String(tab === button));
+    const x = wealthChart.options.scales.x;
+    x.min = +labels[0];
+    x.max = +labels[index];
+    clearChartTooltip(wealthChart);
+    adaptChartToZoom(wealthChart);
+  };
+  const ranges = [1, 3, 5, 10].filter(n => n * 12 < labels.length)
+    .map(n => [n + "Y", n * 12]);
+  ranges.push([target ? "Goal" : "All", end]);
+  for (const [title, index] of ranges) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.textContent = title;
+    tab.setAttribute("aria-pressed", String(title === ranges.at(-1)[0]));
+    tab.onclick = () => select(tab, index);
+    tabs.append(tab);
+  }
+  overview.append(tabs);
+  const keys = $("forecastGoalsDates");
+  const extras = $("forecastExtras");
+  keys.replaceChildren();
+  extras.replaceChildren();
+  wealthChart.data.datasets.forEach((dataset, i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.style.setProperty("--slice", dataset.borderColor);
+    const label = ["Low growth", "Expected", "High growth"][i] || dataset.label;
+    const hit = labels[hits[i]];
+    button.innerHTML = `<span>${label}</span>`;
+    if (i < 3 && target) button.innerHTML += `<strong>${hit ? date(hit) : "Not reached"}</strong>`;
+    button.setAttribute("aria-pressed", String(wealthChart.isDatasetVisible?.(i) ?? true));
+    button.onclick = () => {
+      const visible = !wealthChart.isDatasetVisible(i);
+      wealthChart.setDatasetVisibility(i, visible);
+      button.setAttribute("aria-pressed", String(visible));
+      wealthChart.update();
+    };
+    (i < 3 ? keys : extras).append(button);
+  });
+}
+
 function updateWealthChart() {
   const hasData =
     assets.length > 0 || liabilities.length > 0 || incomes.length > 0;
   $("wealthChart").hidden = !hasData;
   $("wealthChartMessage").hidden = hasData;
   if (!hasData) {
+    $("forecastOverview")?.replaceChildren();
+    $("forecastGoalsDates")?.replaceChildren();
+    $("forecastExtras")?.replaceChildren();
     wealthChart?.destroy();
     wealthChart = null;
     lastForecastScenarios = null;
@@ -5107,60 +5290,27 @@ function updateWealthChart() {
     (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }),
   ).concat(assetDetails.slice(assets.length));
 
-  const datasets = [
-    {
-      label: "Low Growth",
-      data: low.map((y, i) => ({ x: labels[i], y })),
-      borderColor: CHART_COLOURS.red,
-      borderDash: [6, 4],
-      fill: false,
-      tension: 0.4,
-      pointRadius: 0,
-      pointHoverRadius: 6,
-      pointHitRadius: 15,
-      pointStyle: "circle",
-      pointBackgroundColor: CHART_COLOURS.red,
-      pointBorderColor: CHART_COLOURS.red,
-      pointBorderWidth: 2,
-      borderWidth: 2,
-    },
-    {
-      label: "Expected Growth",
-      data: base.map((y, i) => ({ x: labels[i], y })),
-      borderColor: CHART_COLOURS.blue,
-      backgroundColor: CHART_COLOURS.blueFill,
-      tension: 0.4,
-      fill: true,
-      pointRadius: 0,
-      pointHoverRadius: 6,
-      pointHitRadius: 15,
-      pointStyle: "circle",
-      pointBackgroundColor: "#ffffff",
-      pointBorderColor: CHART_COLOURS.blue,
-      pointBorderWidth: 2,
-      borderWidth: 3,
-    },
-    {
-      label: "High Growth",
-      data: high.map((y, i) => ({ x: labels[i], y })),
-      borderColor: CHART_COLOURS.green,
-      borderDash: [6, 4],
-      fill: false,
-      tension: 0.4,
-      pointRadius: 0,
-      pointHoverRadius: 6,
-      pointHitRadius: 15,
-      pointStyle: "circle",
-      pointBackgroundColor: CHART_COLOURS.green,
-      pointBorderColor: CHART_COLOURS.green,
-      pointBorderWidth: 2,
-      borderWidth: 2,
-    },
-  ];
+  const series = [low, base, high];
+  const { hits, end } = goalWindow(series);
+  const datasets = series.map((values, i) => ({
+    label: ["Low Growth", "Expected Growth", "High Growth"][i],
+    data: values.map((y, j) => ({ x: labels[j], y })),
+    goalIndex: hits[i],
+    borderColor: growthColours[i],
+    backgroundColor: "rgba(49,213,162,0.15)",
+    fill: i === 2 ? 0 : false,
+    borderWidth: i === 1 ? 3 : 1.5,
+    pointBackgroundColor: growthColours[i],
+    pointRadius: 0,
+    pointHoverRadius: 6,
+    pointHitRadius: 14,
+    tension: 0,
+  }));
 
   if (currentBaseline !== 0) {
     datasets.push({
       label: "Current (Baseline)",
+      hidden: true,
       data: labels.map((d) => ({ x: d, y: currentBaseline })),
       borderColor: "#6b7280",
       pointRadius: 0,
@@ -5173,17 +5323,19 @@ function updateWealthChart() {
     datasets.push({
       label: "Wealth Goal",
       data: labels.map((d) => ({ x: d, y: goalValue })),
-      borderColor: "#ef4444",
+      borderColor: "#e9b862",
+      borderDash: [5, 4],
+      borderWidth: 1.5,
       pointRadius: 0,
       fill: false,
     });
   }
 
   // Anchor the y-axis to current total wealth for a stable baseline
-  const minStart = Math.min(currentBaseline, minSeriesValue);
+  const minStart = Math.min(currentBaseline, minSeriesValue, goalValue > 0 ? goalValue : Infinity);
   let yOpts = {
     suggestedMax: goalValue > 0 ? goalValue * 1.1 : undefined,
-    ticks: { callback: currencyTick },
+    ticks: { callback: shortMoney, maxTicksLimit: 6 },
   };
 
   if (minStart > 0) {
@@ -5202,35 +5354,23 @@ function updateWealthChart() {
     yOpts.beginAtZero = true;
   }
 
-  // Determine initial x-axis window. If goal is set and the Low Forecast
-  // reaches it earlier than the full horizon, default the view to that
-  // point so the data is better distributed horizontally.
-  let xMin = labels[0];
-  let xMax = labels[labels.length - 1];
-
-  if (goalValue > 0) {
-    const hitIdx = low.findIndex((v) => reachesGoal(v));
-    if (hitIdx >= 0) {
-      // Add a small buffer (6 months) beyond the hit point so the
-      // marker isn't flush against the right edge and is easier to select.
-      const bufferMonths = 6;
-      const paddedIdx = Math.min(hitIdx + bufferMonths, labels.length - 1);
-      xMax = labels[paddedIdx];
-    }
-  }
-
   const config = {
     type: "line",
     data: { datasets },
+    plugins: [GoalMarkers],
     options: {
       ...baseLineOpts,
+      layout: { padding: { top: 10, right: 8 } },
       scales: {
-        ...baseLineOpts.scales,
-        x: { ...baseLineOpts.scales.x, min: xMin, max: xMax },
+        x: { ...baseLineOpts.scales.x, min: +labels[0], max: +labels[end],
+          grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 0 } },
         y: { ...baseLineOpts.scales.y, ...yOpts },
       },
       plugins: {
         ...baseLineOpts.plugins,
+        legend: { display: false },
+        legendPad: false,
+        filler: { propagate: false },
         zoom: {
           ...baseLineOpts.plugins.zoom,
           // Prevent zooming/panning outside data bounds and beyond full range
@@ -5244,12 +5384,12 @@ function updateWealthChart() {
           },
           pan: {
             ...baseLineOpts.plugins.zoom.pan,
-            onPan: ({ chart }) => adaptChartToZoom(chart),
+            onPan: onForecastGesture,
             onPanComplete: ({ chart }) => adaptChartToZoom(chart),
           },
           zoom: {
             ...baseLineOpts.plugins.zoom.zoom,
-            onZoom: ({ chart }) => adaptChartToZoom(chart),
+            onZoom: onForecastGesture,
             onZoomComplete: ({ chart }) => adaptChartToZoom(chart),
           },
         },
@@ -5293,60 +5433,7 @@ function updateWealthChart() {
   updateChartTheme();
   attachMobileTooltipDismiss(wealthChart, $("wealthChart"));
 
-  const wrap = $("forecastGoalsDates");
-  wrap.innerHTML = "";
-  if (goalValue > 0 && (assets.length > 0 || liabilities.length > 0)) {
-    const getHit = (arr) => {
-      for (let i = 0; i < arr.length; i++) {
-        if (reachesGoal(arr[i].y)) return arr[i].x;
-      }
-      return null;
-    };
-    // Datasets are ordered: 0=Low, 1=Expected, 2=High
-    const lowHit = getHit(config.data.datasets[0].data);
-    const expHit = getHit(config.data.datasets[1].data);
-    const highHit = getHit(config.data.datasets[2].data);
-
-    const fmt = (d) => {
-      if (d)
-        return d.toLocaleString("default", { month: "short", year: "numeric" });
-      const y = getGoalTargetYear();
-      return y ? `Not met by ${y}` : "Not met in 30 years";
-    };
-    const cls = (d) => (d ? "text-green-500 " : "text-red-600");
-    wrap.innerHTML = `
-    <div class="md:col-span-3 text-left text-sm text-gray-600 dark:text-gray-300">
-      <strong>Goal achieved by</strong> (estimates based on your inputs):
-    </div>
-    <div class="p-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-center stat-box">
-      <h5 class="font-bold text-gray-900 dark:text-gray-100 flex items-center justify-center gap-1">Low Growth
-        <span class="relative group inline-block align-middle cursor-help">
-          <span class="text-gray-400">?</span>
-          <span class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-xs">Estimated date your goal will be achieved using low growth.</span>
-        </span>
-      </h5>
-      <p class="${cls(lowHit)}">${fmt(lowHit)}</p>
-    </div>
-    <div class="p-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-center stat-box">
-      <h5 class="font-bold text-gray-900 dark:text-gray-100 flex items-center justify-center gap-1">Expected Growth
-        <span class="relative group inline-block align-middle cursor-help">
-          <span class="text-gray-400">?</span>
-          <span class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-xs">Estimated date your goal will be achieved using expected growth.</span>
-        </span>
-      </h5>
-      <p class="${cls(expHit)}">${fmt(expHit)}</p>
-    </div>
-    <div class="p-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-center stat-box">
-      <h5 class="font-bold text-gray-900 dark:text-gray-100 flex items-center justify-center gap-1">High Growth
-        <span class="relative group inline-block align-middle cursor-help">
-          <span class="text-gray-400">?</span>
-          <span class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-xs">Estimated date your goal will be achieved using high growth.</span>
-        </span>
-      </h5>
-      <p class="${cls(highHit)}">${fmt(highHit)}</p>
-    </div>`;
-  }
-
+  renderForecastControls(labels, hits, end, currentBaseline);
   updateForecastRecommendationsCard(labels, low, base, high);
   updateFuturePortfolioCard();
   updateInflationImpactCard();
@@ -5655,45 +5742,63 @@ function renderAssetBreakdownChart() {
   $("assetBreakdownChart").hidden = !has;
   $("noAssetMessage").hidden = has;
   const tableContainer = $("assetBreakdownTableContainer");
-  const tableBody = $("assetBreakdownTableBody");
+  const centre = $("allocationCentre");
+  const legend = $("assetBreakdownLegend");
+  if (centre) centre.hidden = !has;
+  if (tableContainer) tableContainer.hidden = !has;
   if (!has) {
     assetBreakdownChart?.destroy();
     assetBreakdownChart = null;
-    const legendContainer = $("assetBreakdownLegend");
-    if (legendContainer) legendContainer.innerHTML = "";
-    if (tableContainer) tableContainer.classList.add("hidden");
-    if (tableBody) tableBody.innerHTML = "";
+    legend?.replaceChildren();
     return;
   }
+  const palette = ["#31d5a2", "#719fff", "#62cedf", "#f2ba6f", "#fa889c", "#99c879"];
+  const rows = assets.map(asset => ({
+    name: asset.name,
+    icon: resolvePortfolioIcon(asset.name, asset.portfolioIcon)[1],
+    value: calculateCurrentValue(asset),
+  })).sort((a, b) => b.value - a.value);
+  const total = rows.reduce((sum, row) => sum + row.value, 0);
+  const colours = rows.map((_, i) => palette[i] || `hsl(${i * 137.5 % 360} 65% 65%)`);
+  if (centre) {
+    centre.innerHTML = `Total assets<strong>${fmtCurrency(total)}</strong>${rows.length} ${rows.length === 1 ? "account" : "accounts"}`;
+  }
 
-  const colorFor = (i) => `hsl(${(i * 57) % 360},70%,60%)`;
-  const rows = assets
-    .map((asset) => ({
-      name: asset.name,
-      value: calculateCurrentValue(asset),
-    }))
-    .sort((a, b) => b.value - a.value);
-  const data = {
-    labels: rows.map((r) => r.name),
-    datasets: [
-      {
-        data: rows.map((r) => r.value),
-        backgroundColor: rows.map((_, i) => colorFor(i)),
-      },
-    ],
-  };
+  if (legend) {
+    legend.replaceChildren();
+    rows.forEach((row, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.style.setProperty("--slice", colours[i]);
+      button.innerHTML = `<i class="fa-solid fa-${row.icon}" aria-hidden="true"></i>
+        <span></span><strong>${fmtCurrency(row.value)}
+        <small>${total ? +(100 * row.value / total).toFixed(2) : 0}%</small></strong>`;
+      button.querySelector("span").textContent = row.name;
+      button.onclick = () => {
+        assetBreakdownChart.toggleDataVisibility(i);
+        assetBreakdownChart.update();
+      };
+      legend.appendChild(button);
+    });
+  }
+
   const cfg = {
     type: "doughnut",
-    data,
+    plugins: [{
+      id: "allocationCentre",
+      afterDraw(chart) {
+        // Allow the canvas tooltip to occupy the centre of the ring.
+        if (centre) centre.hidden = !!chart.tooltip?.opacity;
+      },
+    }],
+    data: {
+      labels: rows.map(row => row.name),
+      datasets: [{ data: rows.map(row => row.value), backgroundColor: colours, borderWidth: 0, spacing: 3 }],
+    },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: "70%",
-      layout: {
-        padding: {
-          bottom: 36,
-        },
-      },
+      cutout: "80%",
       plugins: {
         htmlLegend: { containerID: "assetBreakdownLegend" },
         legend: { display: false },
@@ -5701,26 +5806,11 @@ function renderAssetBreakdownChart() {
       },
     },
   };
-  assetBreakdownChart = ensureChart(
-    assetBreakdownChart,
-    $("assetBreakdownChart").getContext("2d"),
-    cfg,
-  );
-  if (tableContainer && tableBody) {
-    const total = rows.reduce((sum, row) => sum + row.value, 0);
-    tableBody.innerHTML = rows
-      .map((row) => {
-        const share =
-          total > 0 ? ((row.value / total) * 100).toFixed(2) : "0.00";
-        return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
-      <td class="px-6 py-3 whitespace-nowrap">${row.name}</td>
-      <td class="px-6 py-3 whitespace-nowrap font-semibold">${fmtCurrency(row.value)}</td>
-      <td class="px-6 py-3 whitespace-nowrap">${share}%</td>
-    </tr>`;
-      })
-      .join("");
-    tableContainer.classList.toggle("hidden", rows.length === 0);
-  }
+  // Visibility is indexed by slice. Do not transfer a hidden slice to another account.
+  assetBreakdownChart?.data.datasets[0]?.data.forEach((_, i) => {
+    if (!assetBreakdownChart.getDataVisibility(i)) assetBreakdownChart.toggleDataVisibility(i);
+  });
+  assetBreakdownChart = ensureChart(assetBreakdownChart, $("assetBreakdownChart").getContext("2d"), cfg);
   updateChartTheme();
 }
 
@@ -6604,6 +6694,7 @@ function handleFormSubmit(e) {
     case "assetForm": {
       const newAsset = {
         name: form.assetName.value,
+        portfolioIcon: form.querySelector("[name=portfolioIcon]:checked")?.value || "Auto",
         value: parseFloat(form.assetValue.value),
         originalDeposit: parseFloat(form.depositAmount.value) || 0,
         frequency: form.depositFrequency.value,
@@ -7420,6 +7511,7 @@ window.addEventListener("load", () => {
     : "";
   updateGoalButton();
 
+  setupIconPicker($("assetIcon"), $("assetName"));
   Chart.register(ChartZoom);
   Chart.register(ChartPixelScale);
   document.querySelectorAll(".chart-container canvas").forEach((canvas) => {
@@ -7635,6 +7727,13 @@ window.addEventListener("load", () => {
     updateChartContainers();
   });
 
+  if ($("newSnapshot")) on($("newSnapshot"), "click", () => {
+    const card = $("saveSnapshotCard");
+    if (card.classList.contains("collapsed")) card.querySelector("h3").click();
+    $("snapshotName").focus();
+    card.scrollIntoView({ block: "center" });
+  });
+
   const resetBtn = $("wealthChartReset");
   if (resetBtn)
     on(resetBtn, "click", () => {
@@ -7644,8 +7743,7 @@ window.addEventListener("load", () => {
           wealthChart.resetZoom();
         }
       } catch (_) {}
-      clearChartTooltip(wealthChart);
-      adaptChartToZoom(wealthChart);
+      $("forecastOverview")?.querySelector("button:last-child")?.click();
     });
 
   const brandHome = $("brandHome");
@@ -8860,6 +8958,7 @@ if ("serviceWorker" in navigator) {
 
 if (typeof module !== "undefined") {
   module.exports = {
+    goalWindow, resolvePortfolioIcon, snapshotTimeline, snapshotYear,
     // Functions
     normalizeData,
     generateRandomEvents,
