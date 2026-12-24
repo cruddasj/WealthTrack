@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.149 - 2026-12-24
 
 - Include older snapshots in yearly changes using their saved opening balances. Show asset changes separately when debt history is unavailable.
 - Compare snapshots taken within one month and add space below the year selector.
