@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.143 - 2026-12-24
 
 - Show asset names in alphabetical order when you select a point on the forecast chart.
 - Forecast accounts with a fixed number of deposits as cash after the last payment, unless you choose to keep them invested.
