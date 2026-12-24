@@ -5167,10 +5167,31 @@ function goalWindow(series) {
   return { hits, end: lastHit < 0 ? end : Math.min(end, lastHit + 6) };
 }
 
+function visibleGoal(chart) {
+  const index = chart.data.datasets.findIndex(dataset => dataset.label === "Wealth Goal");
+  return index >= 0 && chart.isDatasetVisible(index) ? chart.data.datasets[index].data[0].y : null;
+}
+
+function forecastTick(value) {
+  const target = visibleGoal(this.chart);
+  // Keep the goal badge clear of nearby tick labels, even between ticks.
+  if (target != null && Math.abs(value - target) * this.height < 20 * (this.max - this.min)) return "";
+  return shortMoney(value);
+}
+
 // Draw at the first actual forecast point meeting the goal. A deposit can
 // take the balance above the line without ever equalling the target.
 const GoalMarkers = {
   id: "goalMarkers",
+  afterLayout(chart) {
+    const label = $("forecastGoalLabel");
+    const target = visibleGoal(chart);
+    label.hidden = target == null;
+    if (!label.hidden) {
+      label.textContent = shortMoney(target) + " goal";
+      label.style.top = chart.scales.y.getPixelForValue(target) + "px";
+    }
+  },
   afterDatasetsDraw(chart) {
     const { ctx, chartArea: area } = chart;
     chart.data.datasets.slice(0, 3).forEach((dataset, i) => {
@@ -5270,6 +5291,7 @@ function updateWealthChart() {
   $("wealthChart").hidden = !hasData;
   $("wealthChartMessage").hidden = hasData;
   if (!hasData) {
+    $("forecastGoalLabel").hidden = true;
     $("forecastOverview")?.replaceChildren();
     $("forecastGoalsDates")?.replaceChildren();
     $("forecastExtras")?.replaceChildren();
@@ -5281,7 +5303,7 @@ function updateWealthChart() {
     return;
   }
 
-  const { labels, base, low, high, minSeriesValue, currentBaseline, assetDetails } =
+  const { labels, base, low, high, currentBaseline, assetDetails } =
     buildForecastScenarios(null, { includeBreakdown: true });
 
   // The breakdown starts with one row per asset. Keep events, loans and cash
@@ -5331,29 +5353,6 @@ function updateWealthChart() {
     });
   }
 
-  // Anchor the y-axis to current total wealth for a stable baseline
-  const minStart = Math.min(currentBaseline, minSeriesValue, goalValue > 0 ? goalValue : Infinity);
-  let yOpts = {
-    suggestedMax: goalValue > 0 ? goalValue * 1.1 : undefined,
-    ticks: { callback: shortMoney, maxTicksLimit: 6 },
-  };
-
-  if (minStart > 0) {
-    const suggested = minStart * 0.9;
-    const magnitude = Math.pow(10, Math.floor(Math.log10(suggested)));
-    let unit = magnitude / 2;
-    if (unit < 1) unit = 1;
-    yOpts.min = Math.floor(suggested / unit) * unit;
-  } else if (minStart < 0) {
-    const abs = Math.abs(minStart);
-    const magnitude = Math.pow(10, Math.floor(Math.log10(abs)));
-    let unit = magnitude / 2;
-    if (unit < 1) unit = 1;
-    yOpts.min = -Math.ceil(abs / unit) * unit;
-  } else {
-    yOpts.beginAtZero = true;
-  }
-
   const config = {
     type: "line",
     data: { datasets },
@@ -5363,8 +5362,11 @@ function updateWealthChart() {
       layout: { padding: { top: 10, right: 8 } },
       scales: {
         x: { ...baseLineOpts.scales.x, min: +labels[0], max: +labels[end],
-          grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 0 } },
-        y: { ...baseLineOpts.scales.y, ...yOpts },
+          time: { ...baseLineOpts.scales.x.time, displayFormats: { month: "MMM yy", quarter: "MMM yy" } },
+          grid: { display: false }, ticks: { maxTicksLimit: 4, maxRotation: 0 } },
+        // Chart.js fits the visible series within the active time window,
+        // including falling balances and the goal when it is switched on.
+        y: { ticks: { callback: forecastTick, maxTicksLimit: 8 } },
       },
       plugins: {
         ...baseLineOpts.plugins,
@@ -5800,6 +5802,8 @@ function renderAssetBreakdownChart() {
       maintainAspectRatio: false,
       cutout: "80%",
       plugins: {
+        // A hidden legend must not push the ring below its centred text.
+        legendPad: false,
         htmlLegend: { containerID: "assetBreakdownLegend" },
         legend: { display: false },
         tooltip: { callbacks: { label: pieTooltip } },

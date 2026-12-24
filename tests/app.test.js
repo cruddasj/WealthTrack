@@ -903,6 +903,7 @@ describe('App Core Logic', () => {
       <div class="overflow-x-auto"><table id="assetTableHeader"><tbody id="assetTableBody"></tbody></table></div>
       <div id="fireResult"></div>
       <canvas id="wealthChart"></canvas>
+      <span id="forecastGoalLabel" hidden></span>
       <div id="wealthChartMessage"></div>
       <canvas id="assetBreakdownChart"></canvas>
       <div id="noAssetMessage"></div>
