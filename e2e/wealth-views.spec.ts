@@ -95,6 +95,12 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   const check = () => page.locator('#wealthChart').evaluate(canvas => {
     const chart = (window as any).Chart.getChart(canvas);
     const ctx = chart.ctx;
+    const gradient = ctx.createRadialGradient;
+    const halos: number[] = [];
+    ctx.createRadialGradient = function (...args: number[]) {
+      halos.push(args[5]);
+      return gradient.apply(this, args);
+    };
     const draw = ctx.fillText;
     const labels: string[] = [];
     let badgeY = Infinity;
@@ -106,13 +112,14 @@ test('mobile forecast fits the selected period and labels the goal line', async 
     try {
       chart.draw();
     } finally {
+      ctx.createRadialGradient = gradient;
       ctx.fillText = draw;
     }
     const tabs = document.querySelector('.forecast-ranges')!.getBoundingClientRect();
     const plot = canvas.getBoundingClientRect();
     const y = chart.scales.y;
     return {
-      min: y.min, max: y.max, gap: plot.top - tabs.bottom,
+      halos, min: y.min, max: y.max, gap: plot.top - tabs.bottom,
       offset: Math.abs(badgeY - y.getPixelForValue(1500000)),
       breakdownOnTop: labels.indexOf('£1.5m goal') >= 0 &&
         labels.indexOf('Forecast breakdown:') > labels.indexOf('£1.5m goal'),
@@ -120,6 +127,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   });
   await expect.poll(async () => (await check()).offset).toBeLessThan(1);
   const goal = await check();
+  await expect.poll(async () => (await check()).halos).toEqual([6.5, 8, 6.5]);
   expect(goal.min).toBeGreaterThanOrEqual(1300000);
   expect(goal.min).toBeLessThanOrEqual(1315000);
   expect(goal.gap).toBeGreaterThanOrEqual(24);
@@ -131,6 +139,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   await expect.poll(async () => (await check()).breakdownOnTop).toBe(true);
   await page.locator('.forecast-ranges').getByText('1Y').click();
   await expect.poll(async () => (await check()).max).toBeLessThan(goal.max);
+  expect((await check()).halos).toEqual([]);
   await expect.poll(async () => (await check()).offset).toBeLessThan(1);
   await page.click('#ForecastCard summary');
   await page.locator('#forecastExtras').getByText('Wealth Goal').click();
