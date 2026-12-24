@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.152 - 2026-12-24
 
 - Choose a 1, 3, 5 or 10 year forecast even when your goal has an earlier deadline. Select Goal to return to the original forecast.
 - Filter the change summary, asset chart and saved snapshots together by year. The chart now includes every snapshot in that year.
