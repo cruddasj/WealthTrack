@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.142",
+    "date": "2026-12-24",
     "changes": [
       "Keep forecast and snapshot charts at full size when returning to the app on mobile."
     ]
