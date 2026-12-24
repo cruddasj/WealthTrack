@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.153",
+    "date": "2026-12-24",
     "changes": [
       "Goal markers on the Future Wealth chart now have a soft white outline that fades into the background."
     ]
