@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.147 - 2026-12-24
 
 - See when each forecast first reaches your wealth goal and switch between time ranges.
 - Explore your portfolio by account size and choose an icon or let WealthTrack pick one from the name.
