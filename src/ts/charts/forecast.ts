@@ -68,12 +68,23 @@ const GoalMarkers = {
         ctx.setLineDash([]);
       }
       ctx.fillStyle = dataset.borderColor;
-      ctx.strokeStyle = "#101417";
-      ctx.lineWidth = 2;
+      const radius = i === 1 ? 6 : 4.5;
+      // Keep a fine white rim and fade it out over the next two CSS pixels.
+      const halo = ctx.createRadialGradient(
+        point.x, point.y, radius - 0.5, point.x, point.y, radius + 2,
+      );
+      halo.addColorStop(0, "rgba(255,255,255,0)");
+      halo.addColorStop(0.06, "rgba(255,255,255,0.72)");
+      halo.addColorStop(0.23, "rgba(255,255,255,0.65)");
+      halo.addColorStop(0.46, "rgba(255,255,255,0.28)");
+      halo.addColorStop(1, "rgba(255,255,255,0)");
       ctx.beginPath();
-      ctx.arc(point.x, point.y, i === 1 ? 6 : 4.5, 0, Math.PI * 2);
+      ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, radius + 2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     });
   },
