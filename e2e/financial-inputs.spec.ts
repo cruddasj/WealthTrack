@@ -67,6 +67,8 @@ test.describe('Financial Inputs', () => {
     await page.fill('#depositAmount', '25');
     await page.selectOption('#depositFrequency', 'monthly');
     await page.fill('#depositLimit', '12');
+    await expect(page.locator('#cashAtMaturity')).toBeChecked();
+    await page.uncheck('#cashAtMaturity');
     await page.click('button:has-text("Add Asset")');
 
     const tableBody = page.locator('#assetTableBody');
@@ -79,6 +81,7 @@ test.describe('Financial Inputs', () => {
     await page.fill('#editAssetName', 'Total Savings');
     await page.fill('#editAssetValue', '12000');
     await expect(page.locator('#editDepositLimit')).toHaveValue('12');
+    await expect(page.locator('#editCashAtMaturity')).not.toBeChecked();
     await page.fill('#editDepositLimit', '');
     await page.click('button:has-text("Save Changes")');
 

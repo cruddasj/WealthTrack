@@ -20,6 +20,27 @@ test.describe('Forecasts', () => {
     await page.waitForTimeout(500);
   });
 
+  test('forecast points list assets alphabetically with their own values', async ({ page }) => {
+    await page.locator('nav button', { hasText: 'Financial Inputs' }).click();
+    await expandCard(page, /^Assets$/);
+    await page.fill('#assetName', 'apple savings');
+    await page.fill('#assetValue', '2000');
+    await page.click('button:has-text("Add Asset")');
+    await page.locator('nav button', { hasText: 'Forecasts' }).click();
+    await expandCard(page, 'Future Wealth');
+
+    const breakdowns = await page.locator('#wealthChart').evaluate(canvas => {
+      const chart = (window as any).Chart.getChart(canvas);
+      return [0, 1, 2].map(datasetIndex => {
+        chart.tooltip.setActiveElements([{ datasetIndex, index: 0 }], { x: 0, y: 0 });
+        return chart.tooltip.footer.map((line: string) => line.trim()).filter(Boolean);
+      });
+    });
+    for (const lines of breakdowns) {
+      expect(lines).toEqual(['Forecast breakdown:', 'apple savings: £2,000.00', 'Test Asset: £10,000.00']);
+    }
+  });
+
   test('Scenario Modelling: Add, Edit, and Delete event', async ({ page }) => {
     await expandCard(page, 'Scenario Modelling');
 

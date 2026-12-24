@@ -290,7 +290,7 @@ test('legacy UTC midnight selections stay on the first of the local month', () =
 
 test('a zero opening balance does not exempt future rental profits from tax', () => {
   app.setAssets([{ ...holding, value: 0, taxTreatment: 'rental-profit', return: 10,
-    frequency: 'yearly', originalDeposit: 1000, depositLimit: 1 }]);
+    frequency: 'yearly', originalDeposit: 1000, depositLimit: 1, cashAtMaturity: false }]);
   expect(app.buildForecastScenarios(2).base[24]).toBeCloseTo(1080, 8);
 });
 
@@ -356,4 +356,53 @@ test('a December closing point is available on the last day and expires the next
   const snapshot = { date: new Date(jan), forecast: [{ date, value: 900 }] };
   expect(Forecast.snapshotAt(snapshot, new Date(2024, 11, 31))).toEqual({ date, value: 900 });
   expect(Forecast.snapshotAt(snapshot, new Date(2025, 0, 1))).toMatchObject({ expired: true, value: 900 });
+});
+
+test.each([['monthly', 12], ['quarterly', 4], ['yearly', 1]])(
+  '%s saver moves the final balance to cash once, including growth and the last payment',
+  (frequency, depositLimit) => {
+    app.setAssets([{ ...holding, lowGrowth: 0, highGrowth: 20, frequency, depositLimit, originalDeposit: 100 }]);
+    const forecast = app.buildForecastScenarios(2, { includeBreakdown: true });
+    const [saver, cash] = forecast.assetDetails;
+    expect(cash.isMaturedCash).toBe(true);
+    for (const [key, rate] of [['low', 0], ['base', 0.12], ['high', 0.20]]) {
+      const interest = (1 + rate) ** (1 / depositLimit) - 1;
+      const expected = 10000 * (1 + rate) + 100 * (rate ? rate / interest : depositLimit);
+      expect(cash[key][11]).toBe(0);
+      expect(saver[key][11]).toBeGreaterThan(0);
+      expect(saver[key][12]).toBe(0);
+      expect(cash[key][12]).toBeCloseTo(expected, 7);
+      expect(forecast[key][12]).toBeCloseTo(expected, 7);
+      expect(forecast[key][24]).toBeCloseTo(expected, 7);
+    }
+    const series = app.getSnapshotForecastSeries(forecast);
+    expect(series[12].growth).toBeGreaterThan(0);
+    expect(series[13].growth).toBe(0);
+  });
+
+test('already matured accounts retain their recorded balances as cash without replaying deposits', () => {
+  jest.setSystemTime(new Date(2025, 0, 15));
+  const saver = { ...holding, ...monthly, depositLimit: 12, originalDeposit: 100 };
+  app.setAssets([saver, { ...saver, dateAdded: jan + 1, value: 2000 }]);
+  const forecast = app.buildForecastScenarios(1, { includeBreakdown: true });
+  expect(forecast.assetDetails.filter(row => row.isMaturedCash)).toHaveLength(1);
+  expect(forecast.assetDetails.at(-1).base[0]).toBe(12000);
+  expect(forecast.base[12]).toBe(12000);
+});
+
+test('income funds the last deposit once and the resulting cash earns no further return', () => {
+  app.setAssets([{ ...holding, ...monthly, depositLimit: 1, originalDeposit: 100 }]);
+  app.setIncomes([{ ...monthly, amount: 200 }]);
+  const forecast = app.buildForecastScenarios(1);
+  const openingWithGrowth = 10000 * 1.12 ** (1 / 12);
+  expect(forecast.base[1]).toBeCloseTo(openingWithGrowth + 200, 7);
+  expect(forecast.base[12]).toBeCloseTo(openingWithGrowth + 2400, 7);
+});
+
+test('a year-end goal includes the closing payment in matured cash', () => {
+  app.setGoalTargetDate(new Date(2024, 11, 31).getTime());
+  app.setAssets([{ ...holding, frequency: 'yearly', originalDeposit: 100, depositLimit: 1 }]);
+  const forecast = app.buildForecastScenarios(null, { includeBreakdown: true });
+  expect(forecast.assetDetails.at(-1).isMaturedCash).toBe(true);
+  expect(forecast.assetDetails.at(-1).base.at(-1)).toBeCloseTo(11300, 7);
 });

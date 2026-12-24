@@ -35,13 +35,15 @@ const Forecast = (() => {
       : Math.max(balance * proportional, balance * (1 + growth) - charge);
   }
 
-  function projectAsset({ opening, annualReturn, fee, start, times, deposits, events }) {
+  function projectAsset({ opening, annualReturn, fee, start, times, deposits, events, cashFrom = Infinity }) {
     const applyGrowth = growthStep(annualReturn, fee);
     let balance = opening;
     let next = 0;
     return times.map((time, i) => {
       if (time < start) return 0;
-      if (i > 0 && times[i - 1] >= start) balance = applyGrowth(balance);
+      if (i > 0 && times[i - 1] >= start && i <= cashFrom) {
+        balance = applyGrowth(balance);
+      }
       balance += deposits[i];
       while (next < events.length && events[next].date <= time) {
         const event = events[next++];
