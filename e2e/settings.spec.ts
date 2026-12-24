@@ -91,6 +91,36 @@ test.describe('Settings & Data', () => {
     await expect(page.locator('#taxIncomeAllowance')).toHaveValue('500');
   });
 
+  test('font choices match Browser Explorer and persist independently of theme', async ({ page }) => {
+    await expandCard(page, 'Layout Settings');
+    const picker = page.getByLabel('Font', { exact: true });
+    const fonts = ['System', 'Roboto', 'Open Sans', 'Lato', 'DM Sans'];
+    await expect(picker.locator('option')).toHaveText(fonts);
+    await expect(picker).toHaveValue('Open Sans');
+    await page.setViewportSize({ width: 320, height: 720 });
+    for (const font of fonts) {
+      await picker.selectOption(font);
+      const family = await picker.evaluate(el => getComputedStyle(el).fontFamily);
+      expect(family.split(',')[0].replaceAll('"', '').replace(/ Variable$/, ''))
+        .toBe(font === 'System' ? 'system-ui' : font);
+      await expect(page.locator('body')).toHaveCSS('font-family', family);
+      expect(await page.evaluate(() => (window as any).Chart.defaults.font.family)).toBe(family);
+      if (font !== 'System') {
+        for (const weight of [400, 700]) {
+          expect(await page.evaluate(async ([weight, family]) =>
+            (await document.fonts.load(`${weight} 16px ${family}`, 'WealthTrack')).length,
+          [weight, family])).toBeGreaterThan(0);
+        }
+      }
+    }
+    await page.selectOption('#themeSelect', 'glass');
+    await page.reload();
+    await expect(picker).toHaveValue('DM Sans');
+    await page.evaluate(() => localStorage.setItem('wealthtrack:font', 'Unknown'));
+    await page.reload();
+    await expect(picker).toHaveValue('Open Sans');
+  });
+
   test('Layout Settings', async ({ page }) => {
     await expandCard(page, 'Layout Settings');
 

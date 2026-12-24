@@ -594,6 +594,15 @@ function setupProfilePickers() {
   resetProfilePicker("import");
 }
 
+// Restore the device preference before the first charts are created.
+const fontKey = storageKey("font");
+const fontSelect = $("fontSelect");
+if (fontSelect) {
+  fontSelect.value = getLocalStorageItem(fontKey) || "Open Sans";
+  if (!fontSelect.value) fontSelect.value = "Open Sans";
+  document.documentElement.dataset.font = fontSelect.value;
+}
+
 const sanitizeThemeChoice = (val) =>
   val === "inverted" || val === "glass" ? val : "default";
 
@@ -7418,7 +7427,23 @@ window.addEventListener("load", () => {
   });
   Chart.register(LegendPad);
   Chart.register(HtmlLegend);
-  Chart.defaults.font.family = "Inter";
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  if (fontSelect) {
+    on(fontSelect, "change", () => {
+      document.documentElement.dataset.font = fontSelect.value;
+      try {
+        localStorage.setItem(fontKey, fontSelect.value);
+      } catch (_) {}
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+      const refresh = () => {
+        sizeBrandLogo();
+        updateMobileHeaderOffset();
+        updateChartTheme();
+      };
+      if (document.fonts) document.fonts.ready.then(refresh);
+      else refresh();
+    });
+  }
   if ($("themeToggle")) $("themeToggle").checked = isDarkMode;
   if (typeof Chart !== "undefined")
     Chart.defaults.color = isDarkMode ? "#ffffff" : "#374151";
