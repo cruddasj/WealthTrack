@@ -5,6 +5,7 @@ All notable changes to WealthTrack will be documented in this file. This project
 ## [NEXT_VERSION] - [NEXT_DATE]
 
 - Keep the forecast goal label behind the account breakdown when you select a chart point.
+- Build the app from source before testing and publishing it, and document the steps for running it locally.
 
 ## 1.1.150 - 2026-12-24
 
