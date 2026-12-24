@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.157",
+    "date": "2026-12-24",
     "changes": [
       "Future Wealth markers now sit on the goal line at the first month each forecast reaches your target. Tap a marker to see the forecast balance and how far above the goal it is."
     ]
