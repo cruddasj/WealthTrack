@@ -133,7 +133,7 @@ test.describe('Forecasts', () => {
     if (isGoalCollapsed) {
        await goalCard.locator('h3').click({ force: true });
     }
-    await page.fill('#goalValue', '20000');
+    await page.fill('#goalValue', '12000');
     await page.fill('#goalYear', (new Date().getFullYear() + 10).toString());
     await page.click('#goalBtn');
     await page.locator('button[data-ok]').click(); // Dismiss goal alert
@@ -141,11 +141,16 @@ test.describe('Forecasts', () => {
     await page.locator('nav').locator('button', { hasText: 'Forecasts' }).click();
     await expandCard(page, 'Stress Testing (Monte Carlo Simulations)');
 
-    await page.fill('#stressRuns', '10');
+    await page.evaluate(() => { Math.random = () => 0.95; });
+    await page.fill('#stressRuns', '4');
+    await expect(page.locator('#stressRuns:invalid')).toHaveCount(1);
+    await page.fill('#stressRuns', '5');
     await page.click('button:has-text("Run Stress Test")');
 
     const result = page.locator('#stressTestResult');
-    await expect(result).toContainText('simulations reached the goal');
+    await expect(result).toContainText('of 5 simulations reached the goal');
+    await expect(result).toContainText('Suggested goal date:');
+    await expect(result).toContainText('Events from the suggested run');
     await expect(page.locator('#stressEventsCard')).toBeVisible();
   });
 

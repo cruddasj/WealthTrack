@@ -154,16 +154,19 @@ describe('Goal forecasting and stress helpers', () => {
 
     const stats = app.runStressTest(3, 'low', [now]);
 
-    expect(stats.sample).toBeTruthy();
+    expect(stats.runs).toBe(5);
+    expect(stats.successes).toBe(5);
     expect(stats.sample.events).toEqual([]);
     expect(stats.pct).toBe(100);
     expect(stats.baseline).not.toBeNull();
     expect(stats.earliest).not.toBeNull();
     expect(stats.latest).not.toBeNull();
 
+    app.setGoalValue(1e12);
     const empty = app.runStressTest(0, 'base', [now]);
     expect(empty.pct).toBe(0);
-    expect(empty.sample).toBeNull();
+    expect(empty.runs).toBe(5);
+    expect(empty.latest).toBeNull();
   });
 });
 

@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Stress tests now run at least five simulations and suggest the latest date your goal was reached."
+    ]
+  },
+  {
     "version": "1.1.154",
     "date": "2026-12-24",
     "changes": [

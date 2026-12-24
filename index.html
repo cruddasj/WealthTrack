@@ -243,7 +243,7 @@
                 <li>Set growth assumptions and optional date-based contributions to shape realistic projections.</li>
                 <li>Use Forecasts for future value projections, net cash flow visibility, and one-off event simulation.</li>
                 <li>Use Forecast Progress Check to compare today\'s outlook against prior snapshots.</li>
-                <li>Run stress tests from Portfolio Insights to see how random market events and inflation may impact long-term outcomes.</li>
+                <li>Run stress tests on the Forecasts page to see how market changes could affect your goal date.</li>
                 <li>Save snapshots and review your history on the Snapshots page.</li>
               </ul>
             </div>
@@ -253,8 +253,8 @@
               <ul class="list-disc pl-5 text-gray-700 dark:text-gray-300">
                 <li><b>Profiles</b>: manage and switch profiles from the <b>Settings & Data</b> page.</li>
                 <li><b>Financial Inputs</b>: capture income, liabilities, assets, and wealth goals.</li>
-                <li><b>Forecasts</b>: run projections, review net cash flow context, simulate one-off events, and compare against snapshots with Forecast Progress Check.</li>
-                <li><b>Portfolio Insights</b>: see allocation, passive income, stress testing, inflation impact, and goal progress context.</li>
+                <li><b>Forecasts</b>: run projections and stress tests, review net cash flow context, simulate one-off events, and compare against snapshots with Forecast Progress Check.</li>
+                <li><b>Portfolio Insights</b>: see allocation, passive income, inflation impact, and goal progress context.</li>
                 <li><b>Snapshots</b>: save your totals and review how your wealth has changed over time.</li>
                 <li><b>Calculators</b>: run one-off financial calculations.</li>
                 <li><b>Settings & Data</b>: update theme, manage profiles, show/hide guidance cards, view the changelog, and export/import your data (optional password protection).</li>
@@ -1119,8 +1119,9 @@
         <div id="StressTestCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Stress Testing (Monte Carlo Simulations)</h3>
           <p class="text-gray-700 dark:text-gray-300 text-sm">
-            Run Monte Carlo simulations with random market events (±15%) to see
-            how they affect your goal timeline. Dates summarise successful runs only.
+            We run at least five simulations with random market changes of up to 15% in either direction.
+            Each simulation records when you first reach your goal. We suggest the latest of those dates.
+            Runs that miss the goal count towards the success rate but have no date.
           </p>
           <form
             id="stressTestForm"
@@ -1133,7 +1134,7 @@
                 id="stressRuns"
                 class="input-field"
                 value="100"
-                min="1"
+                min="5"
                 max="1000"
                 />
             </div>
@@ -3266,7 +3267,7 @@
             bonuses, purchases, or unexpected losses (use negative amounts).
           </li>
           <li>
-            Run stress tests from the Portfolio Insights page to simulate
+            Run stress tests from the Forecasts page to simulate
             market volatility and see how it affects your goal timeline.
           </li>
         </ul>
@@ -3304,8 +3305,8 @@
         <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">Quick tour (30 seconds)</h3>
         <ul class="list-disc pl-5 space-y-2 text-gray-700 dark:text-gray-300 mb-4">
           <li><b>Financial Inputs</b>: add assets, set growth, and choose a target.</li>
-          <li><b>Forecasts</b>: project your wealth, add one-off events.</li>
-          <li><b>Portfolio Insights</b>: see allocation, passive income, and stress tests.</li>
+          <li><b>Forecasts</b>: project your wealth, add one-off events and run stress tests.</li>
+          <li><b>Portfolio Insights</b>: see allocation and passive income.</li>
           <li><b>Snapshots</b>: save totals to compare progress over time.</li>
           <li><b>Settings & Data</b>: profiles, theme, and export/import.</li>
         </ul>
