@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.148 - 2026-12-24
 
 - Centre the portfolio total inside the ring and add more space around the account list.
 - Label the goal line, separate the chart from the time controls and fit the forecast scale to the selected period.

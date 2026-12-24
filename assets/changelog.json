@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.148",
+    "date": "2026-12-24",
     "changes": [
       "Centre the portfolio total inside the ring and add more space around the account list.",
       "Label the goal line, separate the chart from the time controls and fit the forecast scale to the selected period."
