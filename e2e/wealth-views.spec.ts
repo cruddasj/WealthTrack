@@ -17,7 +17,7 @@ test('goal range, first crossing and reset use the forecast data', async ({ page
     const points = chart.data.datasets[1].data;
     const hit = points.find((p: any) => p.y >= 12000);
     return {
-      date: new Date(hit.x).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
+      date: hit ? new Date(hit.x).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : null,
       end: points.findIndex((p: any) => +p.x === chart.scales.x.max),
     };
   });
@@ -25,7 +25,7 @@ test('goal range, first crossing and reset use the forecast data', async ({ page
   expect(original.end).toBeGreaterThan(12);
   await expect(page.locator('#forecastOverview .wealth-headline')).toHaveText(original.date);
   await page.getByRole('button', { name: '1Y', exact: true }).click();
-  expect((await chartState()).end).toBe(12);
+  expect(await chartState()).toEqual({ end: 12, date: null });
   await page.click('#wealthChartReset');
   expect(await chartState()).toEqual(original);
 });
@@ -181,4 +181,62 @@ test('older snapshots contribute to change and the year control clears the text 
   await expect(page.locator('#changeTitle')).toHaveText('Asset change');
   await expect(page.locator('#changeTotal')).toHaveText('+£20.00');
   await expect(page.locator('#changeNote')).toContainText('debt balances');
+});
+
+test('short goal deadlines do not truncate fixed forecast ranges', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  await expandCard(page, /^Assets$/);
+  await page.fill('#assetName', 'Fund');
+  await page.fill('#assetValue', '10000');
+  await page.fill('#assetReturn', '5');
+  await page.click('button:has-text("Add Asset")');
+  await expandCard(page, /^Goal$/);
+  await page.fill('#goalValue', '20000');
+  await page.fill('#goalYear', String(new Date().getFullYear() + 1));
+  await page.click('#goalBtn');
+  await page.click('button[data-ok]');
+  await page.click('nav [data-target="forecasts"]');
+  await expandCard(page, 'Future Wealth');
+  const range = page.locator('.forecast-ranges');
+  const read = () => page.locator('#wealthChart').evaluate(canvas => {
+    const chart = (window as any).Chart.getChart(canvas);
+    const points = chart.data.datasets[1].data;
+    return { months: points.length - 1, end: chart.scales.x.max, last: +points.at(-1).x, value: points.at(-1).y };
+  });
+  const goal = await read();
+  expect(goal.months).toBeLessThan(36);
+  for (const years of [1, 3, 5, 10]) {
+    await range.getByText(years + 'Y', { exact: true }).click();
+    const data = await read();
+    expect(data.months).toBe(years * 12);
+    expect(data.end).toBe(data.last);
+    expect(data.value).toBeCloseTo(10000 * 1.05 ** years, 2);
+  }
+  await range.getByText('Goal', { exact: true }).click();
+  expect(await read()).toEqual(goal);
+});
+
+test('history shows every snapshot in the selected year, ordered by date', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    const snapshots = ['2027-01-01', '2026-12-23', '2026-04-18', '2025-12-01',
+      '2026-04-04', '2026-01-02', '2026-07-10', '2026-05-11'].map(date => ({
+      name: date, date: date + 'T12:00:00Z', value: 100, assets: [{ name: 'Cash', value: 100 }],
+    }));
+    localStorage.setItem('wealthtrack:snapshots', JSON.stringify(snapshots));
+  });
+  await page.goto('/');
+  await page.click('nav [data-target="snapshots"]');
+  await expandCard(page, 'Snapshot History');
+  const labels = () => page.locator('#snapshotChart').evaluate(canvas => (window as any).Chart.getChart(canvas).data.labels);
+  await page.selectOption('#changeYear', '2026');
+  expect(await labels()).toEqual(['02/01/2026', '04/04/2026', '18/04/2026', '11/05/2026', '10/07/2026', '23/12/2026']);
+  await page.click('#snapshotSeeMore');
+  await expect(page.locator('#snapshotUl li')).toHaveCount(6);
+  await expect(page.locator('#snapshotUl li').first()).toContainText('2026-12-23');
+  await page.selectOption('#changeYear', '2025');
+  expect(await labels()).toEqual(['01/12/2025']);
+  await expect(page.locator('#snapshotUl li')).toHaveCount(1);
+  await expect(page.locator('#snapshotSeeMore')).toBeHidden();
 });

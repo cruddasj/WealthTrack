@@ -1496,22 +1496,11 @@
       <div id="snapshots" class="content-section">
         <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6">
           Snapshots
-          <button type="button" id="newSnapshot" class="btn btn-green">+ Snapshot</button>
         </h2>
-        <div id="snapshotChanges" class="card" hidden>
-          <h3 class="text-xl font-semibold"><span id="changeTitle">Net worth change</span></h3>
-          <div class="change-heading">
-            <strong id="changeTotal"></strong>
-            <select id="changeYear" class="input-field" aria-label="Year for net worth change"></select>
-          </div>
-          <p id="changePeriod" class="text-sm"></p>
-          <div id="changeBars"></div>
-          <p id="changeNote" class="text-sm" aria-live="polite"></p>
-        </div>
         <div id="saveSnapshotCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Save Snapshot</h3>
           <p class="text-gray-700 dark:text-gray-300 text-sm mb-1">
-            History and Snapshot Comparison track assets. Forecast Progress Check compares net worth after debts.
+            Save today’s balances and forecast so you can check your progress later.
           </p>
           <p
             id="snapshotEmptyHint"
@@ -1540,6 +1529,34 @@
               Take Snapshot
             </button>
           </div>
+        </div>
+        <div id="snapshotHistoryCard" class="card">
+          <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Snapshot History</h3>
+          <div id="snapshotChanges" class="mb-6" hidden>
+            <h4 class="text-xl font-semibold"><span id="changeTitle">Net worth change</span></h4>
+            <div class="change-heading">
+              <strong id="changeTotal"></strong>
+              <select id="changeYear" class="input-field" aria-label="Year for net worth change"></select>
+            </div>
+            <p id="changePeriod" class="text-sm"></p>
+            <div id="changeBars"></div>
+            <p id="changeNote" class="text-sm" aria-live="polite"></p>
+          </div>
+          <h4 class="text-lg font-semibold">Assets by snapshot</h4>
+          <p class="text-sm mb-2">Each bar shows one saved snapshot before debts.</p>
+          <div class="chart-container">
+            <canvas id="snapshotChart"></canvas>
+            <div
+              id="noSnapshotMessage"
+              class="text-center text-gray-500 hidden"
+            >
+              <p>
+                No snapshots taken yet. Take a snapshot to track your wealth
+                over time.
+              </p>
+            </div>
+          </div>
+          <div id="snapshotHistoryLegend" class="chart-html-legend" aria-label="Snapshot history chart legend"></div>
           <div id="snapshotList" class="mt-4">
             <h4
               id="snapshotsHeader"
@@ -1558,22 +1575,6 @@
               See more
             </button>
           </div>
-        </div>
-        <div id="snapshotHistoryCard" class="card">
-          <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Snapshot History</h3>
-          <div class="chart-container">
-            <canvas id="snapshotChart"></canvas>
-            <div
-              id="noSnapshotMessage"
-              class="text-center text-gray-500 hidden"
-            >
-              <p>
-                No snapshots taken yet. Take a snapshot to track your wealth
-                over time.
-              </p>
-            </div>
-          </div>
-          <div id="snapshotHistoryLegend" class="chart-html-legend" aria-label="Snapshot history chart legend"></div>
         </div>
         <div id="snapshotComparisonCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">

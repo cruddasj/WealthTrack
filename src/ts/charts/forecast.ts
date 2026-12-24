@@ -79,7 +79,7 @@ const GoalMarkers = {
   },
 };
 
-function renderForecastControls(labels, hits, end, current) {
+function renderForecastControls(labels, hits, current, showRange: (years: number) => void) {
   const overview = $("forecastOverview");
   if (!overview) return;
   const target = goalValue > 0;
@@ -100,23 +100,17 @@ function renderForecastControls(labels, hits, end, current) {
     : `Current net worth<strong class="wealth-headline">${fmtCurrency(current)}</strong>`;
   const tabs = document.createElement("div");
   tabs.className = "forecast-ranges";
-  const select = (button, index) => {
-    for (const tab of tabs.children) tab.setAttribute("aria-pressed", String(tab === button));
-    const x = wealthChart.options.scales.x;
-    x.min = +labels[0];
-    x.max = +labels[index];
-    clearChartTooltip(wealthChart);
-    adaptChartToZoom(wealthChart);
-  };
-  const ranges: [string, number][] = [1, 3, 5, 10].filter(n => n * 12 < labels.length)
-    .map(n => [n + "Y", n * 12]);
-  ranges.push([target ? "Goal" : "All", end]);
-  for (const [title, index] of ranges) {
+  for (const years of [1, 3, 5, 10, 0]) {
     const tab = document.createElement("button");
     tab.type = "button";
-    tab.textContent = title;
-    tab.setAttribute("aria-pressed", String(title === ranges.at(-1)[0]));
-    tab.onclick = () => select(tab, index);
+    tab.textContent = years ? years + "Y" : "Goal";
+    if (!years && !target) tab.title = "Show the full forecast until a goal is set";
+    tab.setAttribute("aria-pressed", String(!years));
+    tab.onclick = () => {
+      for (const item of tabs.children) item.setAttribute("aria-pressed", String(item === tab));
+      clearChartTooltip(wealthChart);
+      showRange(years);
+    };
     tabs.append(tab);
   }
   overview.append(tabs);
@@ -161,9 +155,30 @@ function updateWealthChart() {
     return;
   }
 
-  const { labels, base, low, high, currentBaseline, assetDetails } =
-    buildForecastScenarios(null, { includeBreakdown: true });
+  const goal = buildForecastScenarios(null, { includeBreakdown: true });
+  const { labels, base, low, high, currentBaseline } = goal;
+  const { hits, end } = goalWindow([low, base, high]);
+  // Fixed ranges use whole months, independent of the goal's December
+  // closing point. Keep the original projection for goal-based insights.
+  const showRange = (years: number) => {
+    const data = years ? buildForecastScenarios(years, { includeBreakdown: true, chartOnly: true }) : goal;
+    const visibility = wealthChart.data.datasets.map((_, i) => wealthChart.isDatasetVisible(i));
+    drawForecast(data, years ? years * 12 : end);
+    visibility.forEach((visible, i) => wealthChart.setDatasetVisibility(i, visible));
+    wealthChart.update("none");
+  };
+  drawForecast(goal, end);
+  renderForecastControls(labels, hits, currentBaseline, showRange);
+  updateForecastRecommendationsCard(labels, low, base, high);
+  updateFuturePortfolioCard();
+  updateInflationImpactCard();
+  updateProgressCheckResult();
+  refreshFireProjection();
+  updateFireForecastCard();
+}
 
+function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: number) {
+  const { labels, base, low, high, currentBaseline, assetDetails } = data;
   // The breakdown starts with one row per asset. Keep events, loans and cash
   // at the end without changing the shared forecast data.
   const tooltipRows = assetDetails.slice(0, assets.length).sort((a, b) =>
@@ -171,7 +186,7 @@ function updateWealthChart() {
   ).concat(assetDetails.slice(assets.length));
 
   const series = [low, base, high];
-  const { hits, end } = goalWindow(series);
+  const { hits } = goalWindow(series);
   const datasets: ChartSeries[] = series.map((values, i) => ({
     label: ["Low Growth", "Expected Growth", "High Growth"][i],
     data: values.map((y, j) => ({ x: labels[j], y })),
@@ -292,30 +307,6 @@ function updateWealthChart() {
   adaptChartToZoom(wealthChart);
   updateChartTheme();
   attachMobileTooltipDismiss(wealthChart, $("wealthChart"));
-
-  renderForecastControls(labels, hits, end, currentBaseline);
-  updateForecastRecommendationsCard(labels, low, base, high);
-  updateFuturePortfolioCard();
-  updateInflationImpactCard();
-  updateProgressCheckResult();
-  refreshFireProjection();
-  updateFireForecastCard();
-}
-
-function getGoalHitsFromChart() {
-  if (!wealthChart || !goalValue) return null;
-  const ds = wealthChart.data?.datasets || [];
-  const getHit = (arr) => {
-    if (!arr) return null;
-    for (let i = 0; i < arr.length; i++)
-      if (reachesGoal(arr[i].y)) return arr[i].x;
-    return null;
-  };
-  return {
-    low: getHit(ds[0]?.data),
-    base: getHit(ds[1]?.data),
-    high: getHit(ds[2]?.data),
-  };
 }
 
 function updateForecastRecommendationsCard(
@@ -517,13 +508,13 @@ function updateInflationImpactCard() {
     goalValue > 0 && (assets.length > 0 || liabilities.length > 0);
   const rate =
     Math.max(0, parseFloat(rateInput?.value ?? inflationRate) || 0) / 100;
-  const hits = getGoalHitsFromChart();
-  const dates = wealthChart?.data?.datasets?.[0]?.data || [];
-  const yearsTo = (date) => {
-    if (!date) return null;
-    const month = dates.findIndex(point => Number(point.x) === Number(date));
-    return month < 0 ? null : month / 12;
-  };
+  const projection = lastForecastScenarios;
+  const hits = projection && goalValue > 0 ? {
+    low: projection.labels[projection.low.findIndex(reachesGoal)],
+    base: projection.labels[projection.base.findIndex(reachesGoal)],
+    high: projection.labels[projection.high.findIndex(reachesGoal)],
+  } : null;
+  const yearsTo = (date) => date ? projection.labels.indexOf(date) / 12 : null;
   const pv = (date) => {
     const years = yearsTo(date);
     if (years == null) return null;

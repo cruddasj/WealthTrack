@@ -92,7 +92,7 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
   return { totals, transfers, details };
 }
 
-function buildForecastScenarios(yearsOverride = null, opts: { passiveOnly?: boolean; includeBreakdown?: boolean } = {}) {
+function buildForecastScenarios(yearsOverride = null, opts: { passiveOnly?: boolean; includeBreakdown?: boolean; chartOnly?: boolean } = {}) {
   const { passiveOnly = false, includeBreakdown = false } = opts;
   const labels = yearsOverride > 0 ? getForecastLabels(yearsOverride) : getGoalLabels();
   const times = labels.map(Number);
@@ -162,7 +162,7 @@ function buildForecastScenarios(yearsOverride = null, opts: { passiveOnly?: bool
     currentBaseline: passiveOnly ? calculatePassiveWorth() : calculateNetWorth(),
   };
   if (includeBreakdown) scenarios.assetDetails = details;
-  if (!passiveOnly) lastForecastScenarios = scenarios;
+  if (!passiveOnly && !opts.chartOnly) lastForecastScenarios = scenarios;
   return scenarios;
 }
 

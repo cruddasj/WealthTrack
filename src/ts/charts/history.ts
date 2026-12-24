@@ -1,5 +1,6 @@
 function updateSnapshotChart() {
-  const has = snapshots.length > 0;
+  const snapshotHistory = selectedSnapshotHistory().map(row => row.record);
+  const has = snapshotHistory.length > 0;
   $("snapshotChart").hidden = !has;
   $("noSnapshotMessage").hidden = has;
   if (!has) {
@@ -10,9 +11,12 @@ function updateSnapshotChart() {
     return;
   }
 
-  const snapshotHistory = snapshots.slice(-SNAPSHOT_DISPLAY_LIMIT);
   const labels = snapshotHistory.map((s) => fmtDate(new Date(s.date)));
-  const summaries = snapshotHistory.map(s => summarizeSnapshotAssets(s.assets));
+  const summaries = snapshotHistory.map(s => {
+    const summary = summarizeSnapshotAssets(s.assets);
+    if (summary.entries.length || !Number.isFinite(s.value)) return summary;
+    return summarizeSnapshotAssets([{ name: "Total assets", value: s.value }]);
+  });
   const totals = new Map();
   for (const { entries } of summaries) {
     for (const { name, value } of entries) totals.set(name, (totals.get(name) || 0) + value);

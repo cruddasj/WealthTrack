@@ -887,7 +887,7 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
 #forecastOverview progress::-webkit-progress-bar { background: transparent; }
 #forecastOverview progress::-webkit-progress-value { background: #31d7a2; }
 #forecastOverview progress::-moz-progress-bar { background: #31d7a2; }
-.progress-caption, .view-tools, .net-total, .snapshot-row, .snapshot-tools, .change-heading, #snapshots > h2 {
+.progress-caption, .view-tools, .net-total, .snapshot-row, .snapshot-tools, .change-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -972,7 +972,6 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
 #assetBreakdownLegend strong { text-align: right; }
 #assetBreakdownLegend small { display: block; }
 .dark #assetBreakdownLegend :is(i,small) { color: var(--slice); }
-#newSnapshot { width: auto; font-size: .9rem; padding: .6rem .9rem; }
 .change-heading { margin-bottom: 1rem; gap: 1rem; }
 #changeYear { width: auto; font-size: .95rem; padding-inline: 1rem; }
 #changeNote:empty { display: none; }
