@@ -107,8 +107,10 @@ test('mobile forecast fits the selected period and labels the goal line', async 
     };
     const gradient = ctx.createRadialGradient;
     const halos: number[] = [];
+    const markerHeights: number[] = [];
     ctx.createRadialGradient = function (...args: number[]) {
       halos.push(args[5]);
+      markerHeights.push(args[1]);
       return gradient.apply(this, args);
     };
     const draw = ctx.fillText;
@@ -131,7 +133,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
     const y = chart.scales.y;
     return {
       fullLabel: labels.includes('£1.5m goal'),
-      guides, halos, min: y.min, max: y.max, gap: plot.top - tabs.bottom,
+      guides, halos, markerHeights, badgeY, min: y.min, max: y.max, gap: plot.top - tabs.bottom,
       offset: Math.abs(badgeY - y.getPixelForValue(1500000)),
       breakdownOnTop: labels.indexOf('£1.5m') >= 0 &&
         labels.indexOf('Forecast breakdown:') > labels.indexOf('£1.5m'),
@@ -144,6 +146,8 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   const goal = await check();
   expect(goal.fullLabel).toBe(false);
   await expect.poll(async () => (await check()).halos).toEqual([6.5, 8, 6.5]);
+  const drawn = await check();
+  expect(drawn.markerHeights).toEqual([drawn.badgeY, drawn.badgeY, drawn.badgeY]);
   const guides = async () => (await check()).guides;
   await expect.poll(guides).toEqual([0, 1, 2]);
   const low = page.getByRole('button', { name: /^Low growth/i });
@@ -272,4 +276,37 @@ test('history shows every snapshot in the selected year, ordered by date', async
   expect(await labels()).toEqual(['01/12/2025']);
   await expect(page.locator('#snapshotUl li')).toHaveCount(1);
   await expect(page.locator('#snapshotSeeMore')).toBeHidden();
+});
+
+test('a deposit jumping over the goal keeps its month and actual balance on marker tap', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('wealthtrack:goalValue', '10500');
+    localStorage.setItem('wealthtrack:assets', JSON.stringify([
+      { name: 'Saver', dateAdded: Date.now(), value: 10000, return: 0, lowGrowth: 0, highGrowth: 0,
+        frequency: 'monthly', originalDeposit: 1000 },
+    ]));
+  });
+  await page.goto('/');
+  await page.click('nav [data-target="forecasts"]');
+  await expandCard(page, 'Future Wealth');
+  const canvas = page.locator('#wealthChart');
+  const marker = await canvas.evaluate(el => {
+    const chart = (window as any).Chart.getChart(el);
+    chart.stop();
+    chart.update('none');
+    const expected = chart.data.datasets[1];
+    return { index: expected.goalIndex, x: chart.getDatasetMeta(1).data[1].x,
+      y: chart.scales.y.getPixelForValue(10500), balance: expected.data[1].y };
+  });
+  expect(marker.index).toBe(1);
+  expect(marker.balance).toBe(11000);
+  await canvas.click({ position: { x: marker.x, y: marker.y } });
+  const tooltip = () => canvas.evaluate(el => {
+    const tip = (window as any).Chart.getChart(el).tooltip;
+    return tip.body?.flatMap(row => [...row.lines, ...row.after]).join(' ');
+  });
+  await expect.poll(tooltip).toContain('Expected Growth: £11,000.00');
+  expect(await tooltip()).toContain('Wealth goal: £10,500.00');
+  expect(await tooltip()).toContain('Above goal: £500.00');
 });

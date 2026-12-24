@@ -17,10 +17,36 @@ function forecastTick(value) {
   return shortMoney(value);
 }
 
-// Draw at the first actual forecast point meeting the goal. A deposit can
-// take the balance above the line without ever equalling the target.
+// A deposit can jump past the target. Keep the first qualifying month's
+// x coordinate and use the goal height only for the marker, never the data.
+function forecastMarkers(chart) {
+  const target = visibleGoal(chart);
+  const goalY = target == null ? null : chart.scales.y.getPixelForValue(target);
+  const { left, right } = chart.chartArea;
+  return chart.data.datasets.slice(0, 3).flatMap((dataset, datasetIndex) => {
+    const index = dataset.goalIndex;
+    if (!(index >= 0) || !chart.isDatasetVisible(datasetIndex)) return [];
+    const element = chart.getDatasetMeta(datasetIndex).data[index];
+    if (!element || element.x < left || element.x > right) return [];
+    return [{ datasetIndex, index, element, x: element.x, y: goalY ?? element.y }];
+  });
+}
+
+function forecastInteraction(chart, event, options, finalPosition) {
+  const hits = forecastMarkers(chart)
+    .map(marker => ({ ...marker, distance: Math.hypot(marker.x - event.x, marker.y - event.y) }))
+    .filter(marker => marker.distance <= 10)
+    .sort((a, b) => a.distance - b.distance);
+  // If scenarios share a month, show each balance in the same tooltip.
+  if (hits.length) return hits.filter(marker => marker.index === hits[0].index);
+  return Chart.Interaction.modes.nearest(chart, event, options, finalPosition);
+}
+
 const GoalMarkers = {
   id: "goalMarkers",
+  beforeInit() {
+    Chart.Interaction.modes.forecastGoal = forecastInteraction;
+  },
   afterLayout(chart) {
     const label = $("forecastGoalLabel");
     const target = visibleGoal(chart);
@@ -53,11 +79,9 @@ const GoalMarkers = {
       ctx.fillText(text, 9, y);
       ctx.restore();
     }
-    chart.data.datasets.slice(0, 3).forEach((dataset, i) => {
-      const idx = dataset.goalIndex;
-      if (!(idx >= 0) || !chart.isDatasetVisible(i)) return;
-      const point = chart.getDatasetMeta(i).data[idx];
-      if (!point || point.x < area.left || point.x > area.right) return;
+    forecastMarkers(chart).forEach(point => {
+      const i = point.datasetIndex;
+      const dataset = chart.data.datasets[i];
       ctx.save();
       ctx.strokeStyle = dataset.borderColor;
       ctx.setLineDash([2, 4]);
@@ -242,6 +266,7 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
     plugins: [GoalMarkers],
     options: {
       ...baseLineOpts,
+      interaction: { mode: "forecastGoal", intersect: true },
       layout: { padding: { top: 10, right: 8 } },
       scales: {
         x: { ...baseLineOpts.scales.x, min: +labels[0], max: +labels[end],
@@ -284,7 +309,15 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
           titleFont: { size: 12 },
           callbacks: {
             label: (c) => `${c.dataset.label}: ${fmtCurrency(c.raw.y)}`,
+            afterLabel: (c) => {
+              if (c.dataIndex !== c.dataset.goalIndex) return "";
+              return [
+                `Wealth goal: ${fmtCurrency(goalValue)}`,
+                `Above goal: ${fmtCurrency(moneyDifference(c.raw.y, goalValue))}`,
+              ];
+            },
             footer: (items) => {
+              if (items.length > 1) return "";
               const [item] = items;
               const { dataIndex, dataset } = item;
               if (

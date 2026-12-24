@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Future Wealth markers now sit on the goal line at the first month each forecast reaches your target. Tap a marker to see the forecast balance and how far above the goal it is.
+
 ## 1.1.156 - 2026-12-24
 
 - On mobile, the Future Wealth chart shows just the amount on the goal marker to leave more room for the graph.
