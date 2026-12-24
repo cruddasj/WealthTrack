@@ -42,18 +42,22 @@ function forecastGoalDate(
 
 function runStressTest(iterations, scenario, assetIds) {
   const labels = getGoalLabels();
+  const runs = Number.isFinite(iterations) ? Math.max(5, Math.min(1000, Math.trunc(iterations))) : 100;
   const idSet = new Set(assetIds);
   const baseline = forecastGoalDate([], scenario, idSet).hitDate;
   const results = [];
   let sample = null;
-  for (let i = 0; i < iterations; i++) {
+  for (let i = 0; i < runs; i++) {
     const randomEvents = generateRandomEvents(labels, idSet);
     const { hitDate } = forecastGoalDate(randomEvents, scenario, idSet);
     results.push(hitDate);
-    if (!sample) sample = { events: randomEvents, hitDate };
+    // Keep the events from the latest successful run, even if later trials miss.
+    if (!sample || (hitDate && (!sample.hitDate || hitDate > sample.hitDate))) {
+      sample = { events: randomEvents, hitDate };
+    }
   }
   const reached = results.filter((d) => !!d).sort((a, b) => a - b);
-  const pct = results.length ? (reached.length / results.length) * 100 : 0;
+  const pct = (reached.length / runs) * 100;
   const middle = Math.floor(reached.length / 2);
   const median = reached.length % 2
     ? reached[middle]
@@ -61,6 +65,8 @@ function runStressTest(iterations, scenario, assetIds) {
       ? new Date((Number(reached[middle - 1]) + Number(reached[middle])) / 2)
       : null;
   return {
+    runs,
+    successes: reached.length,
     baseline,
     pct,
     earliest: reached[0] || null,

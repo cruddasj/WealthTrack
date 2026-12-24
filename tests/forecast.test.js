@@ -192,16 +192,33 @@ test('an even number of successful runs uses both central dates', () => {
   app.setGoalTargetDate(new Date(2024, 11, 31).getTime());
   app.setGoalValue(10450);
   app.setAssets([{ ...holding, ...monthly, return: 0, originalDeposit: 100 }]);
-  // First run has a positive February shock. Second run has no shock.
-  const random = jest.spyOn(Math, 'random')
-    .mockReturnValueOnce(0.1).mockReturnValueOnce(0)
-    .mockReturnValueOnce(0.5).mockReturnValueOnce(0)
-    .mockReturnValue(0.9);
-  const result = app.runStressTest(2, 'base', [jan]);
+  // Three positive February shocks followed by three runs without shocks.
+  const random = jest.spyOn(Math, 'random').mockReturnValue(0.9);
+  for (let i = 0; i < 3; i++) {
+    random.mockReturnValueOnce(0.1).mockReturnValueOnce(0)
+      .mockReturnValueOnce(0.5).mockReturnValueOnce(0);
+  }
+  const result = app.runStressTest(6, 'base', [jan]);
   random.mockRestore();
   expect(result.earliest).toEqual(new Date(2024, 1, 1));
   expect(result.latest).toEqual(new Date(2024, 5, 1));
+  expect(result.sample).toEqual({ hitDate: result.latest, events: [] });
   expect(Number(result.median)).toBe((Number(result.earliest) + Number(result.latest)) / 2);
+});
+
+test('misses count in the success rate without replacing the suggested run', () => {
+  app.setGoalTargetDate(new Date(2024, 11, 31).getTime());
+  app.setGoalValue(10450);
+  app.setAssets([{ ...holding, return: 0 }]);
+  const random = jest.spyOn(Math, 'random').mockReturnValue(0.9)
+    .mockReturnValueOnce(0.9)
+    .mockReturnValueOnce(0.1).mockReturnValueOnce(0)
+    .mockReturnValueOnce(0.5).mockReturnValueOnce(0);
+  const result = app.runStressTest(1, 'base', [jan]);
+  random.mockRestore();
+  expect(result).toMatchObject({ runs: 5, successes: 1, pct: 20, latest: new Date(2024, 1, 1) });
+  expect(result.sample.hitDate).toEqual(result.latest);
+  expect(result.sample.events).toHaveLength(1);
 });
 
 test('a February event keeps a 31 January investment on its original growth schedule', () => {

@@ -217,9 +217,7 @@ function handleFormSubmit(e) {
     case "stressTestForm": {
       const runsInput = document.getElementById("stressRuns") as HTMLInputElement;
       const scenarioSelect = document.getElementById("stressScenario") as HTMLSelectElement;
-      let runs = Number.parseInt(runsInput?.value ?? "", 10);
-      if (!Number.isFinite(runs) || runs <= 0) runs = 100;
-      if (runs > 1000) runs = 1000;
+      const runs = runsInput.valueAsNumber;
       const scenario = scenarioSelect?.value || "base";
       if (!canRunStressTest()) {
         updateEmptyStates();
@@ -238,41 +236,21 @@ function handleFormSubmit(e) {
         break;
       }
       const res = runStressTest(runs, scenario, selected);
-      const fmt = (d) => {
-        if (d)
-          return d.toLocaleString("default", {
-            month: "short",
-            year: "numeric",
-          });
-        const y = getGoalTargetYear();
-        return y ? `Not met by ${y}` : "Not met in 30 years";
-      };
-      const cls = (d) => (d ? "text-green-500" : "text-red-600");
-      const horizonText = (() => {
-        const y = getGoalTargetYear();
-        return y ? `by ${y}` : "within 30 years";
-      })();
-      let html = `<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="md:col-span-3 text-left text-sm text-gray-600 dark:text-gray-300">
-        <strong>${res.pct.toFixed(0)}% of simulations reached the goal ${horizonText}</strong>
-      </div>
-      <div class="p-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-center stat-box">
-        <h5 class="font-bold text-gray-900 dark:text-gray-100">Earliest</h5>
-        <p class="${cls(res.earliest)}">${fmt(res.earliest)}</p>
-      </div>
-      <div class="p-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-center stat-box">
-        <h5 class="font-bold text-gray-900 dark:text-gray-100">Median</h5>
-        <p class="${cls(res.median)}">${fmt(res.median)}</p>
-      </div>
-      <div class="p-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-center stat-box">
-        <h5 class="font-bold text-gray-900 dark:text-gray-100">Latest</h5>
-        <p class="${cls(res.latest)}">${fmt(res.latest)}</p>
-      </div>
-    </div>`;
+      runsInput.value = String(res.runs);
+      const fmt = (date: Date) => date.toLocaleString("default", { month: "short", year: "numeric" });
+      const year = getGoalTargetYear();
+      const horizon = year ? `by ${year}` : "within 30 years";
+      let html = `<p class="text-lg font-semibold text-gray-900 dark:text-gray-100">${res.latest
+        ? `Suggested goal date: ${fmt(res.latest)}`
+        : "No suggested date"}</p>
+        <p>${res.successes} of ${res.runs} simulations reached the goal ${horizon} (${Number(res.pct.toFixed(1))}%).</p>`;
+      if (res.latest) {
+        html += `<p class="mt-2 text-gray-600 dark:text-gray-300">Earliest: ${fmt(res.earliest)} · Median: ${fmt(res.median)}</p>`;
+      }
       stressSampleEvents = res.sample.events;
       stressSort = { key: "date", dir: "asc" };
       html += `<div id="stressEventsCard" class="card is-collapsible collapsed mt-4">
-      <h4 class="text-md font-medium text-gray-900 dark:text-gray-100">Sample events</h4>
+      <h4 class="text-md font-medium text-gray-900 dark:text-gray-100">${res.latest ? "Events from the suggested run" : "Sample events"}</h4>
       <div class="card-body">
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left">

@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Stress tests now run at least five simulations and suggest the latest date your goal was reached.
+
 ## 1.1.154 - 2026-12-24
 
 - Dotted lines now show when low and high growth reach your wealth goal, alongside the expected date.
