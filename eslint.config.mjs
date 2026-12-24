@@ -3,7 +3,7 @@ import * as yamlParser from "yaml-eslint-parser";
 
 export default [
     {
-        ignores: ["coverage/**"],
+        ignores: ["coverage/**", "dist/**"],
     },
     {
         files: ["**/*.js"],

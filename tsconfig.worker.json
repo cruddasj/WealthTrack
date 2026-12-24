@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "types": [],
+    "strict": true,
+    "noEmit": false,
+    "outDir": "dist/worker",
+    "rootDir": "src/worker"
+  },
+  "include": ["src/worker/service-worker.ts"]
+}

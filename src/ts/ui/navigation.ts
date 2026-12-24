@@ -1,0 +1,350 @@
+function navigateTo(viewId, options: { expandCards?: boolean } = {}) {
+  const { expandCards = false } = options;
+  if (
+    viewId === "forecasts" &&
+    assets.length === 0 &&
+    liabilities.length === 0
+  ) {
+    showAlert(
+      "Add at least one asset or liability to unlock Forecasts. Set a wealth goal to enable goal-specific insights.",
+    );
+    viewId = "data-entry";
+  }
+  if (viewId === "portfolio-analysis" && assets.length === 0) {
+    showAlert("Add at least one asset to view Portfolio Insights.");
+    viewId = "data-entry";
+  }
+  if (
+    viewId === "snapshots" &&
+    !(assets.length || liabilities.length || snapshots.length)
+  ) {
+    showAlert("Add some financial data before using Snapshots.");
+    viewId = "data-entry";
+  }
+  document
+    .querySelectorAll("nav button")
+    .forEach((b) => b.classList.remove("active-nav-button"));
+  const navButton = document.querySelector(
+    `nav button[data-target="${viewId}"]`,
+  );
+  if (navButton) navButton.classList.add("active-nav-button");
+  document
+    .querySelectorAll(".content-section")
+    .forEach((s) => s.classList.remove("active"));
+  const section = $(viewId);
+  if (!section) return;
+  section.classList.add("active");
+  try {
+    localStorage.setItem(LS.view, viewId);
+  } catch (_) {}
+  if (expandCards) {
+    expandSectionCards(section);
+  }
+  if (viewId === "portfolio-analysis") {
+    renderAssetBreakdownChart();
+  }
+  if (viewId === "snapshots") {
+    updateSnapshotChart();
+  }
+
+  // One-off onboarding when arriving to Financial Inputs after "Start Now"
+  if (viewId === "data-entry") {
+    try {
+      const pending = localStorage.getItem(LS.onboardPending) === "1";
+      const seen = localStorage.getItem(LS.onboardSeen) === "1";
+      const firstTimeHidden = isFirstTimeContentHidden();
+      // Show onboarding if user explicitly asked (pending) OR hasn't seen it before
+      if (!firstTimeHidden && (pending || !seen)) {
+        const tpl = document.importNode($("tpl-onboard-data").content, true);
+        openModalNode(tpl);
+        localStorage.setItem(LS.onboardPending, "0");
+        localStorage.setItem(LS.onboardSeen, "1");
+      } else {
+        if (pending) localStorage.setItem(LS.onboardPending, "0");
+        if (!seen) localStorage.setItem(LS.onboardSeen, "1");
+      }
+    } catch (_) {}
+    // Keep empty states fresh when navigating back to Financial Inputs
+    updateEmptyStates();
+  } else if (viewId === "forecasts") {
+    updateEmptyStates();
+    // A chart created while this section was hidden can still have a zero-sized canvas.
+    if (wealthChart?.width === 0) wealthChart.resize();
+    try {
+      const seen = localStorage.getItem(LS.forecastTip) === "1";
+      if (!seen && !isFirstTimeContentHidden()) {
+        const tpl = document.importNode(
+          $("tpl-onboard-forecast").content,
+          true,
+        );
+        openModalNode(tpl);
+        localStorage.setItem(LS.forecastTip, "1");
+      } else if (!seen) {
+        localStorage.setItem(LS.forecastTip, "1");
+      }
+    } catch (_) {}
+  }
+
+  // Hide Start Now on welcome if user already has assets
+  if (viewId === "welcome") {
+    const hasAssets = assets && assets.length > 0;
+    const btn = $("startNowBtn");
+    if (btn) btn.classList.toggle("hidden", !!hasAssets);
+  }
+
+  if (viewId === "settings") {
+    const sel = document.getElementById("themeSelect") as HTMLSelectElement;
+    if (sel) sel.value = currentThemeChoice;
+  }
+
+  // Ensure Inflation Impact card only shows on Portfolio Insights
+  const inflCard = $("inflationImpactCard");
+  if (inflCard)
+    inflCard.style.display = viewId === "portfolio-analysis" ? "" : "none";
+}
+
+// Collapse/expand cards by clicking their headers
+function setupCardCollapsing() {
+  const sanitize = (s) =>
+    (s || "")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "");
+  document
+    .querySelectorAll<CollapsibleCard>(
+      "#data-entry .card, #forecasts .card, #portfolio-analysis .card, #snapshots .card, #calculators .card, #settings .card",
+    )
+    .forEach((card, idx) => {
+      card.classList.add("is-collapsible");
+      const header = card.querySelector<HTMLElement>("h3, h4");
+      if (!header) return;
+      if (card.dataset.collapseInit === "1") return;
+      card.dataset.collapseInit = "1";
+
+      // Wrap body content to enable height animation
+      let body: CardBody = card.querySelector<CardBody>(".card-body");
+      if (!body) {
+        body = document.createElement("div");
+        body.className = "card-body";
+        const frag = document.createDocumentFragment();
+        let node = header.nextSibling;
+        while (node) {
+          const next = node.nextSibling;
+          frag.appendChild(node);
+          node = next;
+        }
+        body.appendChild(frag);
+        card.appendChild(body);
+      }
+
+      // Ensure a stable id to persist collapse state
+      const title = header.textContent || `card-${idx + 1}`;
+      const baseId = card.id ? `id:${card.id}` : `title:${sanitize(title)}`;
+      const key = storageKey(`cardCollapsed:${baseId}`);
+      card.dataset.collapseKey = key;
+
+      // Inject chevron if not present
+      if (!header.querySelector(".chev")) {
+        const chev = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "svg",
+        );
+        chev.setAttribute("viewBox", "0 0 24 24");
+        chev.setAttribute("width", "20");
+        chev.setAttribute("height", "20");
+        chev.classList.add("chev");
+        const path = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "path",
+        );
+        path.setAttribute("d", "M8 10l4 4 4-4");
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "currentColor");
+        path.setAttribute("stroke-width", "2");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        chev.appendChild(path);
+        header.appendChild(chev);
+      }
+
+      header.setAttribute("role", "button");
+      header.setAttribute("tabindex", "0");
+
+      const setInitialState = () => {
+        let storedState = null;
+        try {
+          storedState = localStorage.getItem(key);
+        } catch (_) {}
+        const hasStoredPreference = storedState === "0" || storedState === "1";
+        const collapsed = hasStoredPreference
+          ? storedState === "1"
+          : COLLAPSE_CARDS_BY_DEFAULT;
+        header.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        body.setAttribute("aria-hidden", collapsed ? "true" : "false");
+        if (collapsed) {
+          card.classList.add("collapsed");
+          body.style.height = "0px";
+          body.style.opacity = "0";
+          body.style.display = "none";
+        } else {
+          card.classList.remove("collapsed");
+          body.style.display = "block";
+          body.style.height = "auto";
+          body.style.opacity = "1";
+        }
+      };
+      setInitialState();
+
+      const expand = () => {
+        if (body._wtCollapseListener) {
+          body.removeEventListener("transitionend", body._wtCollapseListener);
+          body._wtCollapseListener = null;
+        }
+        if (body._wtCollapseTimer) {
+          clearTimeout(body._wtCollapseTimer);
+          body._wtCollapseTimer = null;
+        }
+        card.classList.remove("collapsed");
+        body.style.display = "block";
+        body.setAttribute("aria-hidden", "false");
+        // measure target height
+        body.style.height = "auto";
+        const target = body.scrollHeight;
+        body.style.height = "0px";
+        body.style.opacity = "0";
+        // reflow
+        void body.offsetHeight;
+        body.style.height = `${target}px`;
+        body.style.opacity = "1";
+        const onEnd = (e) => {
+          if (e.propertyName === "height") {
+            body.style.height = "auto";
+            body.removeEventListener("transitionend", onEnd);
+          }
+        };
+        body.addEventListener("transitionend", onEnd);
+      };
+      const collapse = () => {
+        if (body._wtCollapseListener) {
+          body.removeEventListener("transitionend", body._wtCollapseListener);
+          body._wtCollapseListener = null;
+        }
+        if (body._wtCollapseTimer) {
+          clearTimeout(body._wtCollapseTimer);
+          body._wtCollapseTimer = null;
+        }
+        body.style.display = "block";
+        if (
+          getComputedStyle(body).height === "auto" ||
+          body.style.height === "" ||
+          body.style.height === "auto"
+        ) {
+          body.style.height = `${body.scrollHeight}px`;
+          void body.offsetHeight;
+        }
+        body.style.height = "0px";
+        body.style.opacity = "0";
+        body.setAttribute("aria-hidden", "true");
+        const finish = (e) => {
+          if (e.propertyName === "height") {
+            body.style.display = "none";
+            body.removeEventListener("transitionend", finish);
+            body._wtCollapseListener = null;
+            if (body._wtCollapseTimer) {
+              clearTimeout(body._wtCollapseTimer);
+              body._wtCollapseTimer = null;
+            }
+          }
+        };
+        body._wtCollapseListener = finish;
+        body.addEventListener("transitionend", finish);
+        body._wtCollapseTimer = setTimeout(() => {
+          body.style.display = "none";
+          if (body._wtCollapseListener) {
+            body.removeEventListener("transitionend", body._wtCollapseListener);
+            body._wtCollapseListener = null;
+          }
+          body._wtCollapseTimer = null;
+        }, 350);
+        card.classList.add("collapsed");
+      };
+      const toggle = () => {
+        const nowCollapsed = !card.classList.contains("collapsed");
+        if (nowCollapsed) {
+          collapse();
+          localStorage.setItem(key, "1");
+          header.setAttribute("aria-expanded", "false");
+        } else {
+          expand();
+          localStorage.setItem(key, "0");
+          header.setAttribute("aria-expanded", "true");
+        }
+      };
+
+      card._wtExpandWithoutPersist = () => {
+        if (!card.classList.contains("collapsed")) return;
+        expand();
+        header.setAttribute("aria-expanded", "true");
+      };
+
+      header.addEventListener("click", toggle);
+      header.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggle();
+        }
+      });
+    });
+}
+
+function expandSectionCards(section) {
+  if (!section) return;
+  section.querySelectorAll(".card.is-collapsible").forEach((card) => {
+    if (!card.classList.contains("collapsed")) return;
+    const key = card.dataset.collapseKey;
+    let hasStoredPreference = false;
+    if (key) {
+      try {
+        const stored = localStorage.getItem(key);
+        hasStoredPreference = stored === "0" || stored === "1";
+      } catch (_) {}
+    }
+    if (hasStoredPreference) return;
+    if (typeof card._wtExpandWithoutPersist === "function") {
+      card._wtExpandWithoutPersist();
+      return;
+    }
+    const header = card.querySelector("h3, h4");
+    if (header) {
+      header.dispatchEvent(new Event("click", { bubbles: true }));
+    }
+  });
+}
+
+// Resize sidebar brand logo to match title width (desktop)
+function sizeBrandLogo() {
+  const logo = $("brandLogo");
+  const title = $("brandTitle");
+  if (!logo || !title) return;
+  try {
+    const rect = title.getBoundingClientRect();
+    const measuredWidth = rect && Number.isFinite(rect.width) ? rect.width : 0;
+    const w =
+      measuredWidth ||
+      title.offsetWidth ||
+      title.scrollWidth ||
+      logo.offsetWidth ||
+      0;
+    logo.style.height = "auto";
+    if (w > 0) {
+      logo.style.width = w + "px";
+    } else {
+      logo.style.removeProperty("width");
+    }
+    logo.style.marginBottom = "4px";
+  } catch (_) {}
+}
+
+let controllerAppVersionCache = null;
+let controllerAppVersionRequest = null;

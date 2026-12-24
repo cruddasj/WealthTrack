@@ -11,7 +11,11 @@
     "lint:md": "markdownlint-cli2",
     "build:css": "tailwindcss -i ./src/styles.css -o ./assets/styles.css --minify",
     "watch:css": "tailwindcss -i ./src/styles.css -o ./assets/styles.css --watch",
-    "build:icons": "node ./scripts/generate-icons.mjs"
+    "build:icons": "node ./scripts/generate-icons.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit false --rootDir src/ts --outDir dist/ts && tsc -p tsconfig.core.json && tsc -p tsconfig.worker.json",
+    "build:js": "npm run typecheck && node scripts/build-js.mjs",
+    "build": "npm run build:js && npm run build:css",
+    "pretest": "npm run typecheck && node scripts/build-js.mjs --check"
   },
   "repository": {
     "type": "git",
@@ -36,6 +40,7 @@
     "markdownlint-cli2": "^0.25.0",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
     "yaml-eslint-parser": "^2.1.0"
   },
   "engines": {
