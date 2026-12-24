@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Keep forecast and snapshot charts at full size when returning to the app on mobile.
+
 ## 1.1.141 - 2026-12-22
 
 - Make publishing updates more reliable and prevent retries from creating extra versions.
