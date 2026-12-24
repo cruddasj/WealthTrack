@@ -135,3 +135,29 @@ test('a falling forecast stays in view without a goal', async ({ page }) => {
   expect(bounds.low).toBeLessThan(10000);
   expect(bounds.min).toBeLessThanOrEqual(bounds.low);
 });
+
+test('older snapshots contribute to change and the year control clears the text on mobile', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('wealthtrack:snapshots', JSON.stringify([
+      { name: 'Assets', date: '2024-02-10', value: 100, assets: [] },
+      { name: 'Assets later', date: '2024-03-10', value: 120, assets: [] },
+      { name: 'Legacy', date: '2025-12-15', value: 150, assets: [],
+        forecast: [{ date: '2025-12-01', value: 95 }, { date: '2026-01-01', value: 200 }] },
+      { name: 'Current', date: '2026-01-15', value: 180, netWorth: 100, assets: [] },
+    ]));
+  });
+  await page.goto('/');
+  await page.click('nav [data-target="snapshots"]');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(page.locator('#changeTotal')).toHaveText('+£5.00');
+  await expect(page.locator('#changePeriod')).toContainText('Dec 2025');
+  await expect(page.locator('#snapshotUl li').first()).toContainText('+£5.00');
+  const gap = await page.locator('#changeYear').evaluate(select =>
+    document.querySelector('#changePeriod')!.getBoundingClientRect().top - select.getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(16);
+  await page.selectOption('#changeYear', '2024');
+  await expect(page.locator('#changeTitle')).toHaveText('Asset change');
+  await expect(page.locator('#changeTotal')).toHaveText('+£20.00');
+  await expect(page.locator('#changeNote')).toContainText('debt balances');
+});

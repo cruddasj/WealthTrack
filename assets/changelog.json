@@ -1,5 +1,13 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Include older snapshots in yearly changes using their saved opening balances. Show asset changes separately when debt history is unavailable.",
+      "Compare snapshots taken within one month and add space below the year selector."
+    ]
+  },
+  {
     "version": "1.1.148",
     "date": "2026-12-24",
     "changes": [
