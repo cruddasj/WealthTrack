@@ -17,17 +17,15 @@ WealthTrack is a personal wealth projection and planning tool built as a single-
 
 ## Getting Started
 
-Serve the repository with any static HTTP server. All logic is client-side, so no backend is required. Using `file://` will prevent the service worker from registering, so prefer a local HTTP server.
+From the repository root, use Node.js 26 and npm 11 or newer. Install dependencies and build the app before starting a local HTTP server. The example uses Python 3.
 
 ```bash
-# Example: using a simple Python web server
+npm ci
+npm run build
 python -m http.server 8080
-
-# or Node's serve (if installed):
-npx serve -l 8080
 ```
 
-Then visit `http://localhost:8080` in your browser.
+Open <http://localhost:8080>. Opening `index.html` directly prevents service worker registration. After editing source files, run `npm run build` again in a second terminal and refresh the browser.
 
 ## Development Tooling Requirements
 
@@ -42,7 +40,7 @@ To keep local development and CI behaviour consistent, use the same major toolin
 Install dependencies before running lint, tests, or CSS builds:
 
 ```bash
-npm install
+npm ci
 ```
 
 ## Progressive Web App
@@ -57,17 +55,17 @@ To install the app, open it in a supporting browser (Chrome, Edge, or mobile equ
 
 ## Development Notes
 
-- Styles are built with Tailwind CSS (CLI, v4). The source stylesheet is `src/styles.css` and the compiled output is `assets/styles.css`, which is checked into the repo so GitHub Pages can deploy without a build step.
+- Styles are built with Tailwind CSS (CLI, v4). The source stylesheet is `src/styles.css` and the compiled output is `assets/styles.css`, which the build generates locally and on GitHub Actions.
 - Chart.js powers the data visualisations; Hammer.js and the Chart.js Zoom plugin enable gesture controls.
 - All application state is stored in `localStorage`. Clearing the browser storage resets the app to defaults.
 
 ### Where to make changes
 
-Edit the TypeScript files in `src/ts` and `src/worker`. Run `npm run build` after changes and commit the generated files in `src/js`, `service-worker.js` and `assets/styles.css`. A fresh checkout remains directly servable.
+Edit TypeScript in `src/ts` and `src/worker`. Use `npm run build:js` for TypeScript-only changes or `npm run build` for the full site. Git ignores the generated files in `src/js/`, `service-worker.js` and `assets/styles.css`. Commit the sources and lockfile changes only.
 
 The browser uses three classic scripts in the existing load order. The compiler writes intermediate files to `dist/`. The build joins the application files in the order listed in `scripts/app-order.json` because they share browser state and some initialise immediately. Add new application files there once. The build rejects missing or duplicate entries.
 
-Run `npm run typecheck` to check all sources. Forecast calculations, shared utilities and the service worker have strict checks. The UI still allows implicit types for dynamic DOM and library callbacks. `npm test` checks that the compiled outputs are current before running Jest against the same files that ship to browsers.
+Run `npm run typecheck` to check all sources. Forecast calculations, shared utilities and the service worker have strict checks. The UI still allows implicit types for dynamic DOM and library callbacks. `npm test` and `npm run test:e2e` rebuild the site automatically. Run `npm run build` first if invoking Jest or Playwright directly.
 
 | File | Responsibility |
 | --- | --- |
@@ -111,7 +109,7 @@ Reference figures come from HMRC's [2025/26](https://www.gov.uk/guidance/rates-a
 
 - The Settings page shows the current app version so users can reference it when sharing feedback.
 - To avoid merge conflicts when multiple pull requests are open, version numbers and dates in `CHANGELOG.md` and `assets/changelog.json` should be represented with `[NEXT_VERSION]` and `[NEXT_DATE]` placeholders in PRs.
-- The Pages deployment workflow (`.github/workflows/static.yml`) runs on pushes to `main`. It automatically computes the next version, replaces placeholders in changelogs, updates `assets/version.json` and `service-worker.js`, commits these back to the main branch, and creates the corresponding release tag. It also prunes older releases to keep only the five most recent.
+- The Pages deployment workflow (`.github/workflows/static.yml`) runs on pushes to `main`. It automatically computes the next version, replaces placeholders in changelogs, updates the version metadata and creates the corresponding release tag. It then builds the icons, compiles the app and runs Jest before uploading the site. The worker gets its version from `assets/version.json` during compilation. It also prunes older releases to keep only the five most recent.
 - The service worker cache is stamped with the release version so clients automatically pick up the newest assets without needing to clear site data.
 
 ### Testing
@@ -153,7 +151,7 @@ Prerequisite: Node.js 24.15+ (24 LTS) or 26+, with npm 11+.
 Install dependencies (first time only):
 
 ```bash
-npm install
+npm ci
 ```
 
 Build once:

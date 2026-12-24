@@ -94,13 +94,28 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   await expect(badge).toHaveText('£1.5m goal');
   const check = () => page.locator('#wealthChart').evaluate(canvas => {
     const chart = (window as any).Chart.getChart(canvas);
-    const label = document.querySelector('#forecastGoalLabel')!.getBoundingClientRect();
+    const ctx = chart.ctx;
+    const draw = ctx.fillText;
+    const labels: string[] = [];
+    let badgeY = Infinity;
+    ctx.fillText = function (text: string, x: number, y: number) {
+      labels.push(text.trim());
+      if (text === '£1.5m goal') badgeY = y;
+      return draw.call(this, text, x, y);
+    };
+    try {
+      chart.draw();
+    } finally {
+      ctx.fillText = draw;
+    }
     const tabs = document.querySelector('.forecast-ranges')!.getBoundingClientRect();
     const plot = canvas.getBoundingClientRect();
     const y = chart.scales.y;
     return {
       min: y.min, max: y.max, gap: plot.top - tabs.bottom,
-      offset: Math.abs(label.top + label.height / 2 - plot.top - y.getPixelForValue(1500000)),
+      offset: Math.abs(badgeY - y.getPixelForValue(1500000)),
+      breakdownOnTop: labels.indexOf('£1.5m goal') >= 0 &&
+        labels.indexOf('Forecast breakdown:') > labels.indexOf('£1.5m goal'),
     };
   });
   await expect.poll(async () => (await check()).offset).toBeLessThan(1);
@@ -108,6 +123,12 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   expect(goal.min).toBeGreaterThanOrEqual(1300000);
   expect(goal.min).toBeLessThanOrEqual(1315000);
   expect(goal.gap).toBeGreaterThanOrEqual(24);
+  await page.locator('#wealthChart').evaluate(canvas => {
+    const chart = (window as any).Chart.getChart(canvas);
+    chart.tooltip.setActiveElements([{ datasetIndex: 1, index: 5 }], { x: 0, y: 0 });
+    chart.update('none');
+  });
+  await expect.poll(async () => (await check()).breakdownOnTop).toBe(true);
   await page.locator('.forecast-ranges').getByText('1Y').click();
   await expect.poll(async () => (await check()).max).toBeLessThan(goal.max);
   await expect.poll(async () => (await check()).offset).toBeLessThan(1);

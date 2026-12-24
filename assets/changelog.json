@@ -1,5 +1,13 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Keep the forecast goal label behind the account breakdown when you select a chart point.",
+      "Build the app from source before testing and publishing it, and document the steps for running it locally."
+    ]
+  },
+  {
     "version": "1.1.150",
     "date": "2026-12-24",
     "changes": [

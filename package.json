@@ -15,7 +15,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit false --rootDir src/ts --outDir dist/ts && tsc -p tsconfig.core.json && tsc -p tsconfig.worker.json",
     "build:js": "npm run typecheck && node scripts/build-js.mjs",
     "build": "npm run build:js && npm run build:css",
-    "pretest": "npm run typecheck && node scripts/build-js.mjs --check"
+    "prelint:js": "npm run build:js",
+    "pretest": "npm run build",
+    "pretest:e2e": "npm run build"
   },
   "repository": {
     "type": "git",

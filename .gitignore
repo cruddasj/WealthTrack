@@ -29,8 +29,11 @@ temp/
 # Temporary file created during CSS extraction; not used.
 src_extracted_tailwind.css
 
-# Keep built CSS committed for GitHub Pages deployment
-# DO NOT ignore: assets/styles.css
+# Created by npm run build
+/src/js/
+/service-worker.js
+/assets/styles.css
+/_site/
 
 # Playwright
 /test-results/

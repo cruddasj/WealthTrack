@@ -73,10 +73,6 @@ jobs:
             jq ".version = \"$NEXT_VERSION\"" assets/version.json > tmp.json && mv tmp.json assets/version.json
           fi
 
-          if [ -f "service-worker.js" ]; then
-            sed -i "s/const APP_VERSION = .*/const APP_VERSION = \"$NEXT_VERSION\";/" service-worker.js
-          fi
-
           if [ -f "package.json" ]; then
             jq ".version = \"$NEXT_VERSION\"" package.json > tmp_pkg.json && mv tmp_pkg.json package.json
           fi
@@ -85,7 +81,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add CHANGELOG.md assets/changelog.json assets/version.json service-worker.js package.json
+          git add CHANGELOG.md assets/changelog.json assets/version.json package.json
           if git diff --cached --quiet; then
             echo "No version changes detected."
             echo "commitish=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -166,15 +162,16 @@ jobs:
         run: npm ci
       - name: Build icons
         run: npm run build:icons
-      - name: Build CSS
-        run: npm run build:css
+      - name: Build and test the site
+        run: npm test -- --runInBand
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Stage site
         id: stage
         run: |
-          mkdir _site
-          cp -R index.html assets src manifest.webmanifest service-worker.js _site/
+          mkdir -p _site/src/js
+          cp -R index.html assets manifest.webmanifest service-worker.js _site/
+          cp src/js/{utilities,forecast,app}.js _site/src/js/
           echo "name=github-pages-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Upload artifact
         id: upload

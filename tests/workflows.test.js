@@ -76,3 +76,15 @@ test('deployment waits for the exact upload and refuses stale builds', () => {
   expect(run(script, { ARTIFACT_ID: '42', BUILD_SHA: 'old' }).status).toBe(1);
   expect(run(script, { ARTIFACT_ID: '43', BUILD_SHA: 'tip' }).status).toBe(1);
 });
+
+test('Pages builds before testing and stages only the browser scripts', () => {
+  const scripts = require('../package.json').scripts;
+  expect(scripts.pretest).toBe('npm run build');
+  expect(scripts['pretest:e2e']).toBe('npm run build');
+  const testStep = build.steps.findIndex(step => step.run?.startsWith('npm test'));
+  const stage = build.steps.findIndex(step => step.id === 'stage');
+  expect(testStep).toBeGreaterThan(build.steps.findIndex(step => step.run === 'npm ci'));
+  expect(stage).toBeGreaterThan(testStep);
+  expect(build.steps[stage].run).toContain('src/js/{utilities,forecast,app}.js');
+  expect(build.steps.find(step => step.id === 'commit_version').run).not.toContain('service-worker.js');
+});
