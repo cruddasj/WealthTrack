@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.164",
+    "date": "2026-12-26",
     "changes": [
       "Backups now include your font and work with empty profiles. Restoring a profile keeps its passive income selection and scenario settings."
     ]
