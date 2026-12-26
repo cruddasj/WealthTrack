@@ -130,15 +130,15 @@ test.describe('Financial Inputs', () => {
     // Edit Liability
     await page.click('[data-action="edit-liability"]');
     await expect(page.locator('#editLiabilityIcon :checked')).toHaveValue('Loan');
-    await page.locator('#editLiabilityIcon label').filter({ hasText: 'Car finance' }).click();
-    await page.fill('#editLiabilityName', 'New Car Loan');
+    await page.locator('#editLiabilityIcon label').filter({ hasText: 'Mortgage' }).click();
+    await page.fill('#editLiabilityName', 'Home Mortgage');
     await page.fill('#editLiabilityValue', '7000');
     await page.click('button:has-text("Save Changes")');
 
-    await expect(tableBody).toContainText('New Car Loan');
+    await expect(tableBody).toContainText('Home Mortgage');
     await expect(tableBody).toContainText('£7,000.00');
     await page.reload();
-    await expect(tableBody.locator('.fa-car')).toHaveCount(1);
+    await expect(tableBody.locator('.fa-house')).toHaveCount(1);
   });
 
   test('Set Goal', async ({ page }) => {

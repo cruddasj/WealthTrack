@@ -75,9 +75,11 @@ test('multiple captures in one month show the change between captures', () => {
 });
 
 test.each([
-  ['asset', 'Car', 'Vehicle'],
+  ['asset', 'Car', 'Bank'],
+  ['asset', 'Business', 'Bank'],
+  ['income', 'Sales', 'Other'],
   ['expense', 'Car', 'Transport'],
-  ['liability', 'Car', 'Car finance'],
+  ['liability', 'Car', 'Loan'],
   ['expense', 'Car insurance', 'Insurance'],
   ['asset', 'Emergency fund', 'Savings'],
   ['asset', 'Global index fund', 'Investing'],
