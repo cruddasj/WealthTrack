@@ -17,8 +17,14 @@ function forecastTick(value) {
   return shortMoney(value);
 }
 
+let sheetPoint: { datasetIndex: number; index: number } | null = null;
+
 const GoalMarkers = {
   id: "goalMarkers",
+  beforeTooltipDraw(_chart, { tooltip }) {
+    // Keep ordinary desktop tooltips and mobile goal/baseline labels.
+    if (window.innerWidth < 768 && tooltip.dataPoints?.[0]?.datasetIndex < 3) return false;
+  },
   afterLayout(chart) {
     const label = $("forecastGoalLabel");
     const target = visibleGoal(chart);
@@ -66,6 +72,27 @@ const GoalMarkers = {
       ctx.stroke();
       ctx.restore();
     });
+    // Touch browsers clear hover on release. Keep only the tapped point lit
+    // until the sheet closes, without adding persistent goal markers.
+    if (sheetPoint && $("forecastSheet")?.open) {
+      const { datasetIndex, index } = sheetPoint;
+      const point = chart.getDatasetMeta(datasetIndex).data[index];
+      if (!point) return;
+      ctx.save();
+      ctx.fillStyle = chart.data.datasets[datasetIndex].borderColor;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, 10, 0, 2 * Math.PI);
+      ctx.globalAlpha = 0.25;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, 5, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
   },
 };
 
@@ -167,6 +194,66 @@ function updateWealthChart() {
   updateFireForecastCard();
 }
 
+function setupForecastSheet() {
+  const sheet = $("forecastSheet");
+  const handle = $("sheetHandle");
+  let startY = 0;
+  on(handle, "touchstart", e => { startY = e.touches[0].clientY; });
+  on(handle, "touchend", e => {
+    if (e.changedTouches[0].clientY - startY > 48) sheet.close();
+  });
+  on($("closeSheet"), "click", () => sheet.close());
+  on(sheet, "click", e => {
+    if (e.clientY < sheet.getBoundingClientRect().top) sheet.close();
+  });
+  on(sheet, "close", () => {
+    sheetPoint = null;
+    wealthChart?.setActiveElements([]);
+    if (wealthChart) clearChartTooltip(wealthChart);
+  });
+  on(window, "resize", () => {
+    if (sheet.open && window.innerWidth >= 768) sheet.close();
+  });
+}
+
+function showForecastSheet(chart, hit, rows) {
+  const { index, datasetIndex } = hit;
+  const dataset = chart.data.datasets[datasetIndex];
+  const point = dataset.data[index];
+  const key = ["low", "base", "high"][datasetIndex];
+  $("sheetDate").textContent = new Date(point.x).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  $("sheetScenario").textContent = dataset.label;
+  $("sheetScenario").style.setProperty("--scenario", dataset.borderColor);
+  $("sheetTotal").textContent = fmtCurrency(point.y);
+  $("sheetGoal").textContent = dataset.goalIndex === index
+    ? `Goal ${fmtCurrency(goalValue)} · Above goal ${fmtCurrency(moneyDifference(point.y, goalValue))}` : "";
+  const list = $("sheetRows");
+  list.replaceChildren();
+  for (const row of rows) {
+    if (row.isMaturedCash && !row[key][index]) continue;
+    const line = document.createElement("div");
+    line.className = "sheet-row";
+    const name = document.createElement("span");
+    name.textContent = row.name;
+    const value = document.createElement("strong");
+    value.textContent = index >= (row.cashFrom ?? Infinity) ? "Moved to cash" : fmtCurrency(row[key][index]);
+    line.append(name, value);
+    list.append(line);
+  }
+  const sheet = $("forecastSheet");
+  sheet.showModal();
+  list.scrollTop = 0;
+  sheetPoint = { datasetIndex, index };
+  chart.draw();
+  // Keep the selection above the sheet, even when the chart is low on screen.
+  const y = chart.canvas.getBoundingClientRect().top + chart.getDatasetMeta(datasetIndex).data[index].y;
+  // The animated dialog starts below the viewport. Measure its final height.
+  const bottom = window.innerHeight - sheet.offsetHeight;
+  const top = Math.max(0, $("mobileHeader").getBoundingClientRect().bottom);
+  const centre = (top + bottom) / 2;
+  window.scrollBy(0, y - centre);
+}
+
 function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: number) {
   const { labels, base, low, high, currentBaseline, assetDetails } = data;
   // The breakdown starts with one row per asset. Keep events, loans and cash
@@ -222,6 +309,12 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
     plugins: [GoalMarkers],
     options: {
       ...baseLineOpts,
+      onClick(event, _active, chart) {
+        if (window.innerWidth >= 768 || $("forecastSheet").open) return;
+        const hits = chart.getElementsAtEventForMode(event, "nearest", { intersect: true }, true);
+        const hit = hits.find(item => item.datasetIndex === 1) || hits.find(item => item.datasetIndex < 3);
+        if (hit) showForecastSheet(chart, hit, tooltipRows);
+      },
       layout: { padding: { top: 10, right: 8 } },
       scales: {
         x: { ...baseLineOpts.scales.x, min: +labels[0], max: +labels[end],

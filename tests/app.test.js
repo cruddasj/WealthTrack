@@ -893,7 +893,8 @@ describe('App Core Logic', () => {
 
     expect(legend).not.toBeNull();
     expect(chartContainer).not.toBeNull();
-    expect(legend.parentElement).toBe(document.getElementById('snapshotHistoryCard'));
+    expect(legend.parentElement).toBe(document.getElementById('historyPanel'));
+    expect(legend.closest('.card')).toBe(document.getElementById('snapshotHistoryCard'));
     expect(chartContainer.contains(legend)).toBe(false);
   });
 

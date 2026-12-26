@@ -101,21 +101,6 @@
       id="mobileHeader"
       class="md:hidden flex items-center justify-start gap-4 p-4 bg-white dark:bg-gray-800 shadow-sm border-b border-gray-100 dark:border-gray-800"
     >
-      <button id="menu-toggle" aria-label="Main menu" aria-controls="sidebar" aria-expanded="false" class="text-gray-900 dark:text-gray-100">
-        <svg
-          class="w-6 h-6"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M4 6h16M4 12h16m-7 6h7"
-          />
-        </svg>
-      </button>
       <div class="flex items-center">
         <svg
           class="h-10 w-10 mr-2 text-gray-800 dark:text-white -mt-2"
@@ -128,6 +113,26 @@
         </h1>
       </div>
     </div>
+
+    <div id="mobileDock" role="navigation" aria-label="Quick navigation" class="md:hidden">
+      <button data-view="data-entry"><i class="fa-solid fa-sliders" aria-hidden="true"></i>Inputs</button>
+      <button data-view="forecasts"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Forecasts</button>
+      <button data-view="portfolio-analysis"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i>Insights</button>
+      <button data-view="snapshots"><i class="fa-solid fa-camera" aria-hidden="true"></i>Snapshots</button>
+      <button id="menu-toggle" aria-label="Main menu" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i>More</button>
+    </div>
+
+    <dialog id="forecastSheet" aria-labelledby="sheetDate">
+      <div id="sheetHandle">
+        <div class="sheet-row">
+          <h3 id="sheetDate" class="text-lg font-bold"></h3>
+          <button type="button" aria-label="Close forecast details" id="closeSheet">×</button>
+        </div>
+        <div class="sheet-row"><span id="sheetScenario"></span><strong id="sheetTotal"></strong></div>
+        <p id="sheetGoal" class="text-sm"></p>
+      </div>
+      <div id="sheetRows" tabindex="0" aria-label="Forecast breakdown"></div>
+    </dialog>
 
     <!-- Sidebar -->
     <div
@@ -1533,6 +1538,17 @@
         </div>
         <div id="snapshotHistoryCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Snapshot History</h3>
+          <div class="md:hidden" id="historyTabs" role="group" aria-label="Snapshot view">
+            <button aria-pressed="true" aria-controls="historyPanel">History</button>
+            <button aria-pressed="false" aria-controls="comparePanel">Compare</button>
+          </div>
+          <div id="comparePanel" hidden>
+            <div class="sheet-row"><b>Select two balances</b><button id="clearPair" class="gain">Clear</button></div>
+            <div id="snapshotChoices"></div>
+            <div id="pairSummary" aria-live="polite"></div>
+            <details id="pairDetails" hidden><summary>Allocation and goal details</summary></details>
+          </div>
+          <div id="historyPanel">
           <div id="snapshotChanges" class="mb-6" hidden>
             <h4 class="text-xl font-semibold"><span id="changeTitle">Net worth change</span></h4>
             <div class="change-heading">
@@ -1578,6 +1594,7 @@
               See more
             </button>
           </div>
+        </div>
         </div>
         <div id="snapshotComparisonCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
@@ -2546,12 +2563,11 @@
             </div>
             <div>
               <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
-                Decide whether the navigation menu stays fixed at the top while
-                scrolling on mobile devices.
+                Keep the WealthTrack header visible while scrolling. The bottom navigation bar stays available either way.
               </p>
               <label class="dark-mode-toggle">
                 <span class="mr-3 font-semibold text-gray-500 dark:text-gray-400"
-                  >Keep navigation menu fixed on mobile</span
+                  >Keep header fixed on mobile</span
                 >
                 <input
                   type="checkbox"

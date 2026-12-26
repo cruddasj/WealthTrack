@@ -290,6 +290,15 @@ window.addEventListener("load", () => {
     setMenuState(isHidden);
   };
   on($("menu-toggle"), "click", toggleMenu);
+  on($("mobileDock"), "click", event => {
+    const button = event.target.closest("[data-view]");
+    if (!button) return;
+    navigateTo(button.dataset.view);
+    document.querySelector("main").scrollTop = 0;
+    window.scrollTo(0, 0);
+  });
+  setupMobileComparison();
+  setupForecastSheet();
   on(overlay, "click", () => setMenuState(false));
 
   on(window, "resize", () => {
