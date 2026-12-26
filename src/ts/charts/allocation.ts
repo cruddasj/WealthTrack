@@ -1,3 +1,8 @@
+function portfolioColour(index: number) {
+  const palette = ["#31d5a2", "#719fff", "#62cedf", "#f2ba6f", "#fa889c", "#99c879"];
+  return palette[index] || `hsl(${index * 137.5 % 360} 65% 65%)`;
+}
+
 function renderAssetBreakdownChart() {
   const has = assets.length > 0;
   $("assetBreakdownChart").hidden = !has;
@@ -13,14 +18,13 @@ function renderAssetBreakdownChart() {
     legend?.replaceChildren();
     return;
   }
-  const palette = ["#31d5a2", "#719fff", "#62cedf", "#f2ba6f", "#fa889c", "#99c879"];
   const rows = assets.map(asset => ({
     name: asset.name,
     icon: resolvePortfolioIcon(asset.name, asset.portfolioIcon)[1],
     value: calculateCurrentValue(asset),
   })).sort((a, b) => b.value - a.value);
   const total = rows.reduce((sum, row) => sum + row.value, 0);
-  const colours = rows.map((_, i) => palette[i] || `hsl(${i * 137.5 % 360} 65% 65%)`);
+  const colours = rows.map((_, i) => portfolioColour(i));
   if (centre) {
     centre.innerHTML = `Total<strong>${fmtCurrency(total)}</strong>${rows.length} ${rows.length === 1 ? "asset" : "assets"}`;
   }
@@ -175,7 +179,6 @@ function updateFuturePortfolioCard() {
   const total = scenarios[scenarioKey][index];
   const chartRows = sortedRows.filter((row) => row.value > 0);
   const positiveTotal = chartRows.reduce((sum, row) => sum + row.value, 0);
-  const palette = (i) => `hsl(${(i * 57) % 360},70%,60%)`;
 
   if (tableBody) {
     tableBody.innerHTML = sortedRows
@@ -209,7 +212,7 @@ function updateFuturePortfolioCard() {
       datasets: [
         {
           data: chartRows.map((row) => row.value),
-          backgroundColor: chartRows.map((_, i) => palette(i)),
+          backgroundColor: chartRows.map((_, i) => portfolioColour(i)),
         },
       ],
     };

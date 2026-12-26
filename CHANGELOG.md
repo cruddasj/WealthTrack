@@ -4,7 +4,7 @@ All notable changes to WealthTrack will be documented in this file. This project
 
 ## [NEXT_VERSION] - [NEXT_DATE]
 
-- The Portfolio Allocation chart now shows Total above the balance and the number of assets below it.
+- The Portfolio Allocation chart now shows Total above the balance and the number of assets below it. Future Portfolio now uses the same colours as Portfolio Allocation.
 
 ## 1.1.160 - 2026-12-26
 
