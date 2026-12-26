@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.2.6 - 2026-12-26
 
 - Filtered allocation charts show selected and total assets. Hidden legend items are dimmed, cards have stronger shadows and snapshot actions align with their titles.
 
