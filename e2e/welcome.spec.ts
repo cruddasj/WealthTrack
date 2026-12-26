@@ -13,7 +13,7 @@ test.describe('Welcome and first-time guidance', () => {
   }) => {
     await expect(page.locator('#welcome')).toHaveClass(/active/);
     await expect(page.locator('#welcome h2')).toContainText('Welcome to WealthTrack');
-    await expect(page.locator('#welcome .guidance-card')).toHaveCount(4);
+    await expect(page.locator('#startNowBtn')).toBeInViewport();
 
     await page.locator('nav button[data-target="data-entry"]').click();
     await expect(page.locator('#data-entry')).toHaveClass(/active/);
@@ -58,4 +58,72 @@ test.describe('Welcome and first-time guidance', () => {
     await guidanceToggle.click();
     await expect(page.locator('nav button[data-target="welcome"]')).not.toHaveClass(/hidden/);
   });
+});
+
+test('mobile first balance opens directly and unlocks a forecast without a goal', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await expect(page.locator('#welcome button').last()).toBeInViewport();
+  await page.click('#startNowBtn');
+  await expect(page.locator('#assetName')).toBeFocused();
+  await expect(page.locator('#setupSteps')).toContainText('0/3');
+  await page.fill('#assetName', 'Savings');
+  await page.fill('#assetValue', '8000');
+  await expect(page.locator('#assetReturn')).toBeHidden();
+  await expect(page.locator('#returns summary')).toContainText('No growth assumed');
+  await page.click('#returns summary');
+  await page.fill('#assetReturn', '4');
+  await expect(page.locator('#returns summary')).toContainText('4% / 4% / 4%');
+  const form = await page.locator('#assetForm').boundingBox();
+  const goal = await page.locator('#data-entry .card').last().boundingBox();
+  expect(form!.y + form!.height).toBeLessThan(goal!.y);
+  await page.click('#assetForm button[type=submit]');
+  await expect(page.locator('#setupSteps')).toContainText('1/3');
+  await page.click('#setupSteps [data-action="setup-forecast"]');
+  await expect(page.locator('#ForecastCard')).not.toHaveClass(/collapsed/);
+  await expect(page.locator('#forecasts')).toBeVisible();
+  await page.locator('#modal button[data-action="close-modal"]').last().click();
+  await page.click('[data-view="data-entry"]');
+  await page.locator('#setupSteps').getByText('Dismiss').click();
+  await page.reload();
+  await expect(page.locator('#setupSteps')).toBeHidden();
+  await page.goto('/');
+  await expect(page.locator('#overviewCards')).toContainText('£8,000.00');
+  await page.locator('#overviewCards').getByText('Set a goal').click();
+  await expect(page.locator('#goalValue')).toBeVisible();
+});
+
+test('welcome opens the existing import controls', async ({ page }) => {
+  await page.goto('/');
+  await page.click('[data-action="open-import"]');
+  await expect(page.locator('label[for="importFile"]').first()).toBeInViewport();
+});
+
+test('overview distinguishes net worth changes from saved forecast comparisons', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('wealthtrack:welcomeSeen', '1');
+    localStorage.setItem('wealthtrack:assets', JSON.stringify([
+      { name: 'Saver', value: 10000, dateAdded: Date.now(), return: 5, frequency: 'monthly', originalDeposit: 100 },
+    ]));
+    localStorage.setItem('wealthtrack:liabilities', JSON.stringify([{ name: 'Debt', value: 1000, dateAdded: Date.now() }]));
+    localStorage.setItem('wealthtrack:goalValue', '12000');
+    localStorage.setItem('wealthtrack:snapshots', JSON.stringify([
+      { name: 'Opening', date: '2020-01-01', netWorth: 8500, assets: [], forecast: [
+        { date: '2020-01-01', value: 8500 }, { date: '2099-01-01', value: 8500, growth: 0 },
+      ] },
+      { name: 'Historic', date: '2021-01-01', netWorth: 8900, assets: [] },
+    ]));
+  });
+  await page.goto('/');
+  const cards = page.locator('#overviewCards button');
+  await expect(cards).toHaveCount(5);
+  await expect(cards.nth(0)).toContainText('£9,000.00');
+  await expect(cards.nth(0)).toContainText('+£100.00');
+  await expect(cards.nth(1)).toContainText('75% · Expected');
+  await expect(cards.nth(2)).toContainText('£100.00 out');
+  await expect(cards.nth(3)).toContainText('+£500.00 ahead');
+  await expect(cards.nth(4)).toContainText('Historic');
+  await cards.nth(3).click();
+  await expect(page.locator('#progressCheckSelect')).toHaveValue('2020-01-01');
+  await expect(page.locator('#progressCheckResult')).toContainText('+£500.00');
 });

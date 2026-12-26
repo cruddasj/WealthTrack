@@ -30,6 +30,7 @@ function applyFirstTimeContentHidden(hidden, { persistProfile = true } = {}) {
     if (persistProfile) persist();
   }
   updateFirstTimeContentVisibility(normalized);
+  renderSetupSteps();
   return normalized;
 }
 

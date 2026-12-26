@@ -3,12 +3,13 @@ function canRunStressTest() {
 }
 
 function updateEmptyStates() {
+  renderSetupSteps();
   const hasAssets = assets.length > 0;
   const hasIncome = incomes.length > 0;
   const hasExpenses = expenses.length > 0;
   const hasLiabs = liabilities.length > 0;
   const hasGoal = goalValue > 0 && goalTargetDate;
-  const canForecast = hasAssets || hasLiabs || hasIncome || hasExpenses;
+  const canForecast = hasAssets || hasLiabs || hasIncome;
   const goalInsightsAvailable = canForecast && hasGoal;
   const canStressTest = canRunStressTest();
   const hasPortfolioInsights =
@@ -17,8 +18,8 @@ function updateEmptyStates() {
   // Save Snapshot gating
   const snapBtn = $("snapshotBtn");
   const snapHint = $("snapshotEmptyHint");
-  if (snapBtn) snapBtn.disabled = !(hasAssets || hasLiabs);
-  if (snapHint) snapHint.classList.toggle("hidden", hasAssets || hasLiabs);
+  if (snapBtn) snapBtn.disabled = !hasAssets;
+  if (snapHint) snapHint.classList.toggle("hidden", hasAssets);
 
   // Events hint
   const evHint = $("eventsHint");
@@ -95,8 +96,6 @@ function updateNetCashFlowCard() {
   const incomeTotalEl = $("netCashFlowIncomeTotal");
   const expenseTotalEl = $("netCashFlowExpenseTotal");
   const netTotalEl = $("netCashFlowNetTotal");
-  const today = Date.now();
-  const isActive = (item) => getStartDate(item) <= today;
   const applyNetCashFlowColor = (value) => {
     if (!valueEl) return;
     valueEl.classList.remove(
@@ -116,6 +115,42 @@ function updateNetCashFlowCard() {
     }
   };
 
+  const { rows, incomeTotal, expenseTotal, net } = monthlyCashFlow();
+  const setText = (el, value) => {
+    if (el) el.textContent = fmtCurrency(value);
+  };
+  setText(valueEl, net);
+  applyNetCashFlowColor(net);
+  setText(incomeTotalEl, incomeTotal);
+  setText(expenseTotalEl, -expenseTotal);
+  setText(netTotalEl, net);
+
+  if (!tableContainer || !tableBody || !emptyEl) return;
+  const hasRows = rows.length > 0;
+  emptyEl.classList.toggle("hidden", hasRows);
+  tableContainer.classList.toggle("hidden", !hasRows);
+  if (!hasRows) {
+    tableBody.innerHTML = "";
+    return;
+  }
+  tableBody.innerHTML = rows
+    .map((row) => {
+      const amountClass = row.isOutflow
+        ? "text-red-600 dark:text-red-400"
+        : "text-green-600 dark:text-green-400";
+      const amountLabel = fmtCurrency(row.isOutflow ? -row.amount : row.amount);
+      return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+  <td class="px-6 py-3 whitespace-nowrap">${row.name}</td>
+  <td class="px-6 py-3 whitespace-nowrap">${row.type}</td>
+  <td class="px-6 py-3 whitespace-nowrap text-right font-semibold ${amountClass}">${amountLabel}</td>
+</tr>`;
+    })
+    .join("");
+}
+
+function monthlyCashFlow() {
+  const today = Date.now();
+  const isActive = (item) => getStartDate(item) <= today;
   const incomeRows = incomes
     .filter(isActive)
     .map((inc) => ({
@@ -172,35 +207,5 @@ function updateNetCashFlowCard() {
     0,
   );
   const net = incomeTotal - expenseTotal;
-
-  const setText = (el, value) => {
-    if (el) el.textContent = fmtCurrency(value);
-  };
-  setText(valueEl, net);
-  applyNetCashFlowColor(net);
-  setText(incomeTotalEl, incomeTotal);
-  setText(expenseTotalEl, -expenseTotal);
-  setText(netTotalEl, net);
-
-  if (!tableContainer || !tableBody || !emptyEl) return;
-  const hasRows = rows.length > 0;
-  emptyEl.classList.toggle("hidden", hasRows);
-  tableContainer.classList.toggle("hidden", !hasRows);
-  if (!hasRows) {
-    tableBody.innerHTML = "";
-    return;
-  }
-  tableBody.innerHTML = rows
-    .map((row) => {
-      const amountClass = row.isOutflow
-        ? "text-red-600 dark:text-red-400"
-        : "text-green-600 dark:text-green-400";
-      const amountLabel = fmtCurrency(row.isOutflow ? -row.amount : row.amount);
-      return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
-  <td class="px-6 py-3 whitespace-nowrap">${row.name}</td>
-  <td class="px-6 py-3 whitespace-nowrap">${row.type}</td>
-  <td class="px-6 py-3 whitespace-nowrap text-right font-semibold ${amountClass}">${amountLabel}</td>
-</tr>`;
-    })
-    .join("");
+  return { rows, incomeTotal, expenseTotal, net };
 }

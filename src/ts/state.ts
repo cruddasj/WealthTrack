@@ -69,8 +69,6 @@ const LEGACY_LS_KEYS = {
   goalDate: "goalDate",
   welcome: "welcomeSeen",
   welcomeDisabled: "welcomeDisabled",
-  onboardPending: "onboardDataPending",
-  onboardSeen: "onboardDataSeen",
   theme: "themeDark",
   themeChoice: "themeChoice",
   mobileNavSticky: "mobileNavSticky",

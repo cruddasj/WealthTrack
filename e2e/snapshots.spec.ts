@@ -126,11 +126,13 @@ test('snapshots and future net worth account for debt and small losses', async (
   await expandCard(page, /^Assets$/);
   await page.fill('#assetName', 'Cash');
   await page.fill('#assetValue', '10000');
+  await page.click('#returns summary');
   await page.fill('#assetReturn', '0');
   await page.click('button:has-text("Add Asset")');
   await expandCard(page, 'Liabilities');
   await page.fill('#liabilityName', 'Loan');
   await page.fill('#liabilityValue', '4000');
+  await page.click('#liabilitySchedule summary');
   await page.fill('#liabilityInterest', '0');
   await page.click('button:has-text("Add Liability")');
   const navigate = async (name: string) => {
@@ -175,7 +177,9 @@ test('reloading a saved forecast respects payment dates, month rollover and expi
   await expandCard(page, /^Assets$/);
   await page.fill('#assetName', 'Savings');
   await page.fill('#assetValue', '10000');
+  await page.click('#returns summary');
   await page.fill('#assetReturn', '0');
+  await page.click('#contributions summary');
   await page.selectOption('#depositFrequency', 'monthly');
   await page.fill('#depositAmount', '1600');
   await page.fill('#depositLimit', '1');

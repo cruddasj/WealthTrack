@@ -251,6 +251,7 @@ test('short goal deadlines do not truncate fixed forecast ranges', async ({ page
   await expandCard(page, /^Assets$/);
   await page.fill('#assetName', 'Fund');
   await page.fill('#assetValue', '10000');
+  await page.click('#returns summary');
   await page.fill('#assetReturn', '5');
   await page.click('button:has-text("Add Asset")');
   await expandCard(page, /^Goal$/);
@@ -389,6 +390,7 @@ test('a legacy Shopping asset uses the same automatic icon in edit, table and al
     ]));
   });
   await page.goto('/');
+  await page.click('nav [data-target="data-entry"]');
   await expandCard(page, /^Assets$/);
   await expect(page.locator('#assetTableBody .fa-umbrella')).toBeVisible();
   await page.click('[data-action="edit-asset"]');

@@ -18,6 +18,7 @@ test.describe('Financial Inputs', () => {
     await page.locator('#incomeIcon label').filter({ hasText: 'Bonus' }).click();
     await page.fill('#incomeName', 'Salary');
     await page.fill('#incomeAmount', '5000');
+    await page.click('#incomeSchedule summary');
     await page.selectOption('#incomeFrequency', 'monthly');
     await page.click('button:has-text("Add Income")');
 
@@ -49,6 +50,7 @@ test.describe('Financial Inputs', () => {
     await page.locator('#expenseIcon label').filter({ hasText: 'Rent' }).click();
     await page.fill('#expenseName', 'Rent');
     await page.fill('#expenseAmount', '1500');
+    await page.click('#expenseSchedule summary');
     await page.selectOption('#expenseFrequency', 'monthly');
     await page.click('button:has-text("Add Expense")');
 
@@ -81,7 +83,9 @@ test.describe('Financial Inputs', () => {
     await page.click('#inputAdd');
     await page.fill('#assetName', 'Savings');
     await page.fill('#assetValue', '10000');
+    await page.click('#returns summary');
     await page.fill('#assetReturn', '5');
+    await page.click('#contributions summary');
     await page.fill('#depositAmount', '25');
     await page.selectOption('#depositFrequency', 'monthly');
     await page.fill('#depositLimit', '12');

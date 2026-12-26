@@ -24,6 +24,7 @@
   "charts/allocation",
   "charts/history",
   "calculations/stress",
+  "ui/overview",
   "ui/navigation",
   "services/updates",
   "ui/header",

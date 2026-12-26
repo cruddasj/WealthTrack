@@ -334,7 +334,7 @@ window.addEventListener("load", () => {
           localStorage.setItem(LS.welcome, "1");
         } catch (_) {}
       } else {
-        navigateTo("data-entry");
+        navigateTo(homeView());
       }
       if (window.innerWidth < 768) toggleMenu();
       else window.scrollTo(0, 0);
@@ -854,7 +854,7 @@ window.addEventListener("load", () => {
 
   // Enable collapsible cards
   setupCardCollapsing();
-  setupInputTools();
+  const openFirstAsset = setupInputTools();
   setupDesktopNavigation();
   setupHistoricSnapshots();
 
@@ -918,10 +918,10 @@ window.addEventListener("load", () => {
   if (!seen && !isFirstTimeContentHidden()) {
     navigateTo("welcome");
     localStorage.setItem(LS.welcome, "1");
-  } else if (hasStoredSection) {
+  } else if (hasStoredSection && (performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming)?.type === "reload") {
     navigateTo(storedViewId);
   } else {
-    navigateTo("data-entry");
+    navigateTo(homeView());
   }
 
   updateFuturePortfolioCard();
@@ -1335,38 +1335,21 @@ window.addEventListener("load", () => {
     if (!btn) return;
     switch (btn.dataset.action) {
       case "start-now":
-        localStorage.setItem(LS.onboardPending, "1");
-        navigateTo("data-entry", { expandCards: true });
+        navigateTo("data-entry");
+        openFirstAsset();
         break;
-      case "focus-asset-form":
-        {
-          closeModal();
-          navigateTo("data-entry", { expandCards: true });
-          const el = $("assetName");
-          if (el) {
-            try {
-              el.scrollIntoView({ behavior: "smooth", block: "center" });
-              el.focus({ preventScroll: true });
-            } catch (_) {
-              el.focus();
-            }
-          }
-        }
+      case "setup-forecast":
+        openSectionCard("forecasts", "ForecastCard");
+        break;
+      case "setup-snapshot":
+        openSectionCard("snapshots", "saveSnapshotCard");
+        break;
+      case "open-import":
+        openSectionCard("settings", "importFile");
         break;
       case "focus-goal":
-        {
-          closeModal();
-          navigateTo("data-entry", { expandCards: true });
-          const el = $("goalValue");
-          if (el) {
-            try {
-              el.scrollIntoView({ behavior: "smooth", block: "center" });
-              el.focus({ preventScroll: true });
-            } catch (_) {
-              el.focus();
-            }
-          }
-        }
+        openSectionCard("data-entry", "goalValue");
+        $("goalValue").focus({ preventScroll: true });
         break;
       case "go-assets":
         closeModal();
