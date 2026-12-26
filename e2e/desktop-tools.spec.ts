@@ -48,11 +48,14 @@ test('browse a forecast by keyboard or point and dismiss it', async ({ page }) =
     return y >= 0 && y <= window.innerHeight;
   })).toBe(true);
   const date = page.locator('#sheetDate');
+  const chartTop = (await chart.boundingBox())!.y;
   const start = await date.innerText();
   await page.keyboard.press('ArrowRight');
   await expect(date).not.toHaveText(start);
+  expect((await chart.boundingBox())!.y).toBe(chartTop);
   await page.keyboard.press('ArrowLeft');
   await expect(date).toHaveText(start);
+  expect((await chart.boundingBox())!.y).toBe(chartTop);
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(explore).toBeFocused();

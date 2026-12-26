@@ -315,7 +315,8 @@ function showForecastSheet(chart, hit, rows, currentBaseline: number) {
   }
   const sheet = $("forecastSheet");
   const desktop = window.innerWidth >= 768;
-  if (!sheet.open) {
+  const opening = !sheet.open;
+  if (opening) {
     if (desktop) chart.canvas.scrollIntoView({ block: "center" });
     chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
     sheet.showModal();
@@ -334,10 +335,11 @@ function showForecastSheet(chart, hit, rows, currentBaseline: number) {
     // Leave the point visible, including on short laptop screens.
     const x = bounds.left + marker.x;
     sheet.classList.toggle("align-left", x > window.innerWidth / 2);
-    if (y < 20 || y > window.innerHeight - 20) window.scrollBy(0, y - window.innerHeight / 2);
+    if (opening && (y < 20 || y > window.innerHeight - 20)) window.scrollBy(0, y - window.innerHeight / 2);
     return;
   }
-  // Keep the selection above the sheet, even when the chart is low on screen.
+  // Centre the first selection once. Stepping through months must not pan the page.
+  if (!opening) return;
   // The animated dialog starts below the viewport. Measure its final height.
   const bottom = window.innerHeight - sheet.offsetHeight;
   const top = Math.max(0, $("mobileHeader").getBoundingClientRect().bottom);
