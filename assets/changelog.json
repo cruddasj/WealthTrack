@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.3",
+    "date": "2026-12-26",
     "changes": [
       "Chart legends now use matching pastel colours and icons. Snapshot and future portfolio legends also show balances and percentage shares."
     ]
