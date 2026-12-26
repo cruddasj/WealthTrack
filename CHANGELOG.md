@@ -4,6 +4,7 @@ All notable changes to WealthTrack will be documented in this file. This project
 
 ## [NEXT_VERSION] - [NEXT_DATE]
 
+- Future Wealth guides now connect to the first monthly point that meets or exceeds your goal, without extra markers.
 - See more and Show less in Snapshot History now appear in white in dark mode.
 
 ## 1.1.158 - 2026-12-26

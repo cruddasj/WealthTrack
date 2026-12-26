@@ -289,7 +289,9 @@ function adaptChartToZoom(chart) {
     range <= twoYears ? "month" : range <= fiveYears ? "quarter" : "year";
   // Leave the paths clean when zoomed out, but keep every point tappable.
   chart.data.datasets.slice(0, 3).forEach(dataset => {
-    dataset.pointRadius = range <= twoYears ? 2 : 0;
+    // Keep the guide endpoint visible at the normal monthly dot size.
+    dataset.pointRadius = range <= twoYears ? 2 :
+      ({ dataIndex }) => dataIndex === dataset.goalIndex ? 2 : 0;
   });
   // Schedule a microtask update so we run outside the current plugin tick
   // and ensure the new point sizes render immediately without animation.

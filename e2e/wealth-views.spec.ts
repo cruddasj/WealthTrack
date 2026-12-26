@@ -95,22 +95,28 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   const check = () => page.locator('#wealthChart').evaluate(canvas => {
     const chart = (window as any).Chart.getChart(canvas);
     const ctx = chart.ctx;
+    const moveTo = ctx.moveTo;
+    let startY: number;
+    ctx.moveTo = function (x: number, y: number) {
+      startY = y;
+      return moveTo.call(this, x, y);
+    };
     const lineTo = ctx.lineTo;
     const guides: number[] = [];
     ctx.lineTo = function (x: number, y: number) {
       if (y === chart.chartArea.bottom && ctx.getLineDash().join() === '2,4') {
         guides.push(chart.data.datasets.findIndex((dataset: any, i: number) =>
           dataset.borderColor === ctx.strokeStyle &&
-          chart.getDatasetMeta(i).data[dataset.goalIndex]?.x === x));
+          chart.getDatasetMeta(i).data[dataset.goalIndex]?.x === x &&
+          chart.getDatasetMeta(i).data[dataset.goalIndex].y === startY));
       }
       return lineTo.call(this, x, y);
     };
     const gradient = ctx.createRadialGradient;
     const halos: number[] = [];
-    const markerHeights: number[] = [];
+
     ctx.createRadialGradient = function (...args: number[]) {
       halos.push(args[5]);
-      markerHeights.push(args[1]);
       return gradient.apply(this, args);
     };
     const draw = ctx.fillText;
@@ -124,6 +130,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
     try {
       chart.draw();
     } finally {
+      ctx.moveTo = moveTo;
       ctx.lineTo = lineTo;
       ctx.createRadialGradient = gradient;
       ctx.fillText = draw;
@@ -133,7 +140,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
     const y = chart.scales.y;
     return {
       fullLabel: labels.includes('£1.5m goal'),
-      guides, halos, markerHeights, badgeY, min: y.min, max: y.max, gap: plot.top - tabs.bottom,
+      guides, halos, min: y.min, max: y.max, gap: plot.top - tabs.bottom,
       offset: Math.abs(badgeY - y.getPixelForValue(1500000)),
       breakdownOnTop: labels.indexOf('£1.5m') >= 0 &&
         labels.indexOf('Forecast breakdown:') > labels.indexOf('£1.5m'),
@@ -145,9 +152,7 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   await expect.poll(async () => (await check()).offset).toBeLessThan(1);
   const goal = await check();
   expect(goal.fullLabel).toBe(false);
-  await expect.poll(async () => (await check()).halos).toEqual([6.5, 8, 6.5]);
-  const drawn = await check();
-  expect(drawn.markerHeights).toEqual([drawn.badgeY, drawn.badgeY, drawn.badgeY]);
+  expect(goal.halos).toEqual([]);
   const guides = async () => (await check()).guides;
   await expect.poll(guides).toEqual([0, 1, 2]);
   const low = page.getByRole('button', { name: /^Low growth/i });
@@ -164,6 +169,13 @@ test('mobile forecast fits the selected period and labels the goal line', async 
     chart.update('none');
   });
   await expect.poll(async () => (await check()).breakdownOnTop).toBe(true);
+  await page.locator('.forecast-ranges').getByText('3Y').click();
+  await expect.poll(guides).toEqual([0, 1, 2]);
+  expect(await page.locator('#wealthChart').evaluate(canvas => {
+    const chart = (window as any).Chart.getChart(canvas);
+    return chart.data.datasets.slice(0, 3).map((ds, i) =>
+      chart.getDatasetMeta(i).data[ds.goalIndex].options.radius);
+  })).toEqual([2, 2, 2]);
   await page.locator('.forecast-ranges').getByText('1Y').click();
   await expect.poll(async () => (await check()).max).toBeLessThan(goal.max);
   expect((await check()).halos).toEqual([]);
@@ -280,7 +292,7 @@ test('history shows every snapshot in the selected year, ordered by date', async
   await expect(page.locator('#snapshotSeeMore')).toHaveText('See more');
 });
 
-test('a deposit jumping over the goal keeps its month and actual balance on marker tap', async ({ page }) => {
+test('a deposit jumping over the goal keeps its month and actual balance on point tap', async ({ page }) => {
   await setupE2ETest(page);
   await page.addInitScript(() => {
     localStorage.setItem('wealthtrack:goalValue', '10500');
@@ -299,7 +311,7 @@ test('a deposit jumping over the goal keeps its month and actual balance on mark
     chart.update('none');
     const expected = chart.data.datasets[1];
     return { index: expected.goalIndex, x: chart.getDatasetMeta(1).data[1].x,
-      y: chart.scales.y.getPixelForValue(10500), balance: expected.data[1].y };
+      y: chart.getDatasetMeta(1).data[1].y, balance: expected.data[1].y };
   });
   expect(marker.index).toBe(1);
   expect(marker.balance).toBe(11000);
