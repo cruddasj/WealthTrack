@@ -38,7 +38,11 @@ test('asset rows expand, sort and return to desktop columns', async ({ page }) =
   await checkWidth(body);
   await row.locator('.row-toggle').tap();
   await expect(edit).toBeHidden();
-  await page.locator('.row-sort:visible select').selectOption('value');
+  const sort = page.locator('.row-sort:visible select');
+  await sort.focus();
+  expect(await sort.evaluate(el => el.getBoundingClientRect().top -
+    el.closest('table')!.parentElement!.getBoundingClientRect().top)).toBeGreaterThanOrEqual(4);
+  await sort.selectOption('value');
   await expect(row).toContainText('Pension');
   await page.locator('.row-sort:visible button').tap();
   await expect(row).toContainText('AnUnusually');

@@ -126,7 +126,11 @@
       <div id="sheetHandle">
         <div class="sheet-row">
           <h3 id="sheetDate" class="text-lg font-bold"></h3>
-          <button type="button" aria-label="Close forecast details" id="closeSheet">×</button>
+          <button type="button" aria-label="Close forecast details" id="closeSheet">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M4 4L14 14M14 4L4 14" stroke="currentColor" stroke-width="2" />
+            </svg>
+          </button>
         </div>
         <div class="sheet-row"><span id="sheetScenario"></span><strong id="sheetTotal"></strong></div>
         <p id="sheetGoal" class="text-sm"></p>
@@ -309,7 +313,7 @@
             Track recurring net income (e.g. salary, rental profit) that boosts your cash flow. Use this for monthly take-home pay; keep investments and growth assumptions in Assets.
           </p>
 
-          <form id="incomeForm" class="grid grid-cols-1 md:gap-4 gap-2">
+          <form id="incomeForm" class="grid grid-cols-1 gap-4">
             <div class="md:col-span-full">
               <label for="incomeName" class="form-label required-label">Income Name</label>
               <input
@@ -320,6 +324,11 @@
                 required
               />
             </div>
+            <fieldset class="min-w-0 col-span-full" id="incomeIcon">
+              <legend class="form-label">Income icon</legend>
+              <div class="icon-choices"></div>
+              <p class="icon-preview text-sm mt-2" aria-live="polite"></p>
+            </fieldset>
             <div class="md:col-span-full">
               <label for="incomeAmount" class="form-label required-label">Net Amount (<span data-currency-symbol>£</span>)</label>
               <input
@@ -375,7 +384,7 @@
           <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
             Track recurring costs such as rent, bills, and subscriptions so forecasts can reflect cash leaving your budget.
           </p>
-          <form id="expenseForm" class="grid grid-cols-1 md:gap-4 gap-2">
+          <form id="expenseForm" class="grid grid-cols-1 gap-4">
             <div class="md:col-span-full">
               <label for="expenseName" class="form-label required-label"
                 >Expense Name</label
@@ -387,6 +396,11 @@
                 required
               />
             </div>
+            <fieldset class="min-w-0 col-span-full" id="expenseIcon">
+              <legend class="form-label">Expense icon</legend>
+              <div class="icon-choices"></div>
+              <p class="icon-preview text-sm mt-2" aria-live="polite"></p>
+            </fieldset>
             <div class="md:col-span-full">
               <label for="expenseAmount" class="form-label required-label"
                 >Amount (<span data-currency-symbol>£</span>)</label
@@ -452,7 +466,7 @@
             Add investment balances and recurring deposits, then enter effective annual returns. For example, 5% means £1,000 grows to £1,050 in a year before fees, tax and deposits. Use Income for net pay; use this card for savings and investments.
           </p>
 
-          <form id="assetForm" class="grid grid-cols-1 md:gap-4 gap-2">
+          <form id="assetForm" class="grid grid-cols-1 gap-4">
             <div class="md:col-span-full">
               <label for="assetName" class="form-label required-label"
                 >Asset Name</label
@@ -586,7 +600,7 @@
             </div>
 
             <div
-              class="grid grid-cols-1 md:grid-cols-5 gap-2 md:gap-4 md:col-span-full"
+              class="grid grid-cols-1 md:grid-cols-5 gap-4 md:col-span-full"
             >
               <div>
                 <label for="lowGrowth" class="form-label">
@@ -725,7 +739,7 @@
           <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
             Track debts and repayments to see how balances and scheduled payments affect your wealth.
           </p>
-          <form id="liabilityForm" class="grid grid-cols-1 md:gap-4 gap-2">
+          <form id="liabilityForm" class="grid grid-cols-1 gap-4">
             <div class="md:col-span-full">
               <label for="liabilityName" class="form-label required-label"
                 >Liability Name</label
@@ -737,6 +751,11 @@
                 required
               />
             </div>
+            <fieldset class="min-w-0 col-span-full" id="liabilityIcon">
+              <legend class="form-label">Liability icon</legend>
+              <div class="icon-choices"></div>
+              <p class="icon-preview text-sm mt-2" aria-live="polite"></p>
+            </fieldset>
             <div class="md:col-span-full">
               <label for="liabilityValue" class="form-label required-label"
                 >Amount Owed (<span data-currency-symbol>£</span>)</label
@@ -1794,9 +1813,11 @@
                   />
                   <select
                     id="take-home-sacrifice-type"
+                    aria-label="Pension contribution unit"
                     class="input-field sm:w-48"
                   >
                     <option value="amount" selected>Per year</option>
+                    <option value="monthly">Per month</option>
                     <option value="percent">Percentage of income</option>
                   </select>
                 </div>
@@ -3038,6 +3059,11 @@
             <label for="editIncomeName" class="form-label required-label">Income Name</label>
             <input type="text" id="editIncomeName" class="input-field" required />
           </div>
+          <fieldset class="min-w-0 col-span-full" id="editIncomeIcon">
+            <legend class="form-label">Income icon</legend>
+            <div class="icon-choices"></div>
+            <p class="icon-preview text-sm mt-2" aria-live="polite"></p>
+          </fieldset>
           <div>
             <label for="editIncomeAmount" class="form-label required-label">Net Amount (<span data-currency-symbol>£</span>)</label>
             <input type="number" step="any" id="editIncomeAmount" class="input-field" required />
@@ -3072,6 +3098,11 @@
             <label for="editExpenseName" class="form-label required-label">Expense Name</label>
             <input type="text" id="editExpenseName" class="input-field" required />
           </div>
+          <fieldset class="min-w-0 col-span-full" id="editExpenseIcon">
+            <legend class="form-label">Expense icon</legend>
+            <div class="icon-choices"></div>
+            <p class="icon-preview text-sm mt-2" aria-live="polite"></p>
+          </fieldset>
           <div>
             <label for="editExpenseAmount" class="form-label required-label">Amount (<span data-currency-symbol>£</span>)</label>
             <input type="number" step="any" id="editExpenseAmount" class="input-field" required />
@@ -3102,7 +3133,7 @@
         <h4 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">Edit Liability</h4>
         <form
           id="editLiabilityFormModal"
-          class="grid grid-cols-1 md:gap-4 gap-2"
+          class="grid grid-cols-1 gap-4"
         >
           <input type="hidden" id="editLiabilityIndex" />
           <div class="md:col-span-full">
@@ -3116,6 +3147,11 @@
               required
             />
           </div>
+          <fieldset class="min-w-0 col-span-full" id="editLiabilityIcon">
+            <legend class="form-label">Liability icon</legend>
+            <div class="icon-choices"></div>
+            <p class="icon-preview text-sm mt-2" aria-live="polite"></p>
+          </fieldset>
           <div class="md:col-span-full">
             <label for="editLiabilityValue" class="form-label required-label"
               >Amount Owed (<span data-currency-symbol>£</span>)</label

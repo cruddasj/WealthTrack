@@ -82,6 +82,9 @@ window.addEventListener("load", () => {
     : "";
   updateGoalButton();
 
+  setupIconPicker($("incomeIcon"), $("incomeName"));
+  setupIconPicker($("expenseIcon"), $("expenseName"));
+  setupIconPicker($("liabilityIcon"), $("liabilityName"));
   setupIconPicker($("assetIcon"), $("assetName"));
   Chart.register(ChartZoom);
   Chart.register(ChartPixelScale);

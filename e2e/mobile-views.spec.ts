@@ -38,11 +38,16 @@ test('dock and scrollable forecast breakdown on touch screens', async ({ page })
   await expect(page.locator('#forecastSheet')).toBeVisible();
   await expect(page.locator('#sheetScenario')).toHaveText('Expected Growth');
   const list = page.locator('#sheetRows');
+  await page.locator('#forecastSheet').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+  const close = (await page.locator('#closeSheet svg').boundingBox())!;
+  const heading = (await page.locator('#sheetDate').boundingBox())!;
+  expect(Math.abs(close.y + close.height / 2 - heading.y - heading.height / 2)).toBeLessThan(1);
+  expect(await list.evaluate(el => el.getBoundingClientRect().right -
+    el.firstElementChild!.getBoundingClientRect().right)).toBeGreaterThanOrEqual(8);
   await expect(list).toContainText('Fund 01');
   await expect(list).toContainText('Fund 22');
   expect(await list.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
   expect((await page.locator('#forecastSheet').boundingBox())!.height).toBeLessThan(400);
-  await page.locator('#forecastSheet').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
   const selectedY = (await chart.boundingBox())!.y + point.y;
   expect(selectedY).toBeLessThan((await page.locator('#forecastSheet').boundingBox())!.y);
   expect(selectedY).toBeGreaterThan((await page.locator('#mobileHeader').boundingBox())!.height);

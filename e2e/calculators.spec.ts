@@ -29,6 +29,30 @@ test.describe('Calculators', () => {
     await expect(result).toContainText('Unsupported tax code');
   });
 
+  test('monthly and yearly gross pension contributions give the same payslip', async ({ page }) => {
+    await expandCard(page, 'UK Take Home Pay');
+    await page.fill('#take-home-bonus', '1000');
+    const result = page.locator('#takeHomeResult');
+    const calculate = async (unit: string, amount: string) => {
+      await page.selectOption('#take-home-sacrifice-type', unit);
+      await page.fill('#take-home-sacrifice', amount);
+      await page.click('#takeHomePayForm button[type="submit"]');
+      return result.textContent();
+    };
+    for (const method of ['sacrifice', 'relief']) {
+      await page.selectOption('#take-home-pension-method', method);
+      await page.selectOption('#take-home-frequency', 'annual');
+      await page.fill('#take-home-income', '48000');
+      const annual = await calculate('amount', '2400');
+      expect(annual).toContain('£2,400.00');
+      expect(await calculate('monthly', '200')).toEqual(annual);
+      await page.selectOption('#take-home-frequency', 'monthly');
+      await page.fill('#take-home-income', '4000');
+      expect(await calculate('monthly', '200')).toEqual(annual);
+      expect(await calculate('monthly', '4001')).toContain('cannot exceed regular gross pay');
+    }
+  });
+
   test('UK Tax Impact Estimator', async ({ page }) => {
     await expandCard(page, 'UK Tax Impact Estimator');
     await page.fill('#taxAssetValue', '10000');

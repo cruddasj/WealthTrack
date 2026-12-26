@@ -60,6 +60,7 @@ function handleFormSubmit(e) {
     case "incomeForm": {
       const newIncome: CashFlow = {
         name: form.incomeName.value,
+        portfolioIcon: form.querySelector("[name=portfolioIcon]:checked")?.value || "Auto",
         amount: parseFloat(form.incomeAmount.value) || 0,
         frequency: form.incomeFrequency.value,
         dateAdded: Date.now(),
@@ -82,6 +83,7 @@ function handleFormSubmit(e) {
     case "expenseForm": {
       const newExpense: CashFlow = {
         name: form.expenseName.value,
+        portfolioIcon: form.querySelector("[name=portfolioIcon]:checked")?.value || "Auto",
         amount: parseFloat(form.expenseAmount.value) || 0,
         frequency: form.expenseFrequency.value,
         dateAdded: Date.now(),
@@ -104,6 +106,7 @@ function handleFormSubmit(e) {
     case "liabilityForm": {
       const newLiab: Liability = {
         name: form.liabilityName.value,
+        portfolioIcon: form.querySelector("[name=portfolioIcon]:checked")?.value || "Auto",
         value: parseFloat(form.liabilityValue.value) || 0,
         interest: parseFloat(form.liabilityInterest.value) || 0,
         originalPayment: parseFloat(form.liabilityPaymentAmount.value) || 0,
@@ -434,9 +437,10 @@ function handleFormSubmit(e) {
       const bonusValue = Number.parseFloat(bonusInput?.value);
       const bonus =
         Number.isFinite(bonusValue) && bonusValue > 0 ? bonusValue : 0;
-      const sacrificeRaw = Number.parseFloat(sacrificeInput?.value);
-      const sacrificeType =
-        sacrificeTypeInput?.value === "percent" ? "percent" : "amount";
+      const sacrificeType = sacrificeTypeInput?.value;
+      const contribution = Number.parseFloat(sacrificeInput?.value);
+      // Fixed amounts use the pension frequency independently of the salary input.
+      const sacrificeRaw = sacrificeType === "monthly" ? contribution * 12 : contribution;
       const contributionMethod =
         pensionMethodInput?.value === "relief" ? "relief" : "sacrifice";
       if (sacrificeRaw > (sacrificeType === "percent" ? 100 : annualIncome)) {
