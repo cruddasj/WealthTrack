@@ -22,7 +22,7 @@ function renderAssetBreakdownChart() {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   const colours = rows.map((_, i) => palette[i] || `hsl(${i * 137.5 % 360} 65% 65%)`);
   if (centre) {
-    centre.innerHTML = `Total assets<strong>${fmtCurrency(total)}</strong>${rows.length} ${rows.length === 1 ? "account" : "accounts"}`;
+    centre.innerHTML = `Total<strong>${fmtCurrency(total)}</strong>${rows.length} ${rows.length === 1 ? "asset" : "assets"}`;
   }
 
   if (legend) {

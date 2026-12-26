@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "The Portfolio Allocation chart now shows Total above the balance and the number of assets below it."
+    ]
+  },
+  {
     "version": "1.1.160",
     "date": "2026-12-26",
     "changes": [

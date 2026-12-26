@@ -73,4 +73,5 @@ test('compare snapshots in either order and return to history', async ({ page })
   await expect(page.locator('#snapshotUl')).toBeVisible();
   await page.locator('[data-view="portfolio-analysis"]').tap();
   await expect(page.locator('#portfolio-analysis')).toHaveClass(/active/);
+  await expect(page.locator('#allocationCentre')).toHaveText(/^Total£.*22 assets$/);
 });
