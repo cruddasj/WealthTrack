@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Filtered allocation charts show selected and total assets. Hidden legend items are dimmed, cards have stronger shadows and snapshot actions align with their titles."
+    ]
+  },
+  {
     "version": "1.2.5",
     "date": "2026-12-26",
     "changes": [

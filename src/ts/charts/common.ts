@@ -154,7 +154,8 @@ const HtmlLegend = {
     const total = visibleValues.reduce((sum, value) => sum + value, 0);
     if (allocation && $("allocationCentre")) {
       const count = visibleValues.length;
-      $("allocationCentre").innerHTML = `Total<strong>${fmtCurrency(total)}</strong>${count} ${count === 1 ? "asset" : "assets"}`;
+      const selected = count === values.length ? count : `${count}/${values.length}`;
+      $("allocationCentre").innerHTML = `Total<strong>${fmtCurrency(total)}</strong>${selected} ${values.length === 1 ? "asset" : "assets"}`;
     }
     $(options.containerID)?.querySelectorAll("button").forEach((button, i) => {
       if (allocation) button.querySelector("small").textContent = !chart.getDataVisibility(i)

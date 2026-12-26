@@ -121,13 +121,13 @@ function renderSnapshots() {
       title.textContent = s.name;
       return `
   <li class="snapshot-row">
-      <div class="min-w-0 wrap-anywhere">
-        <strong>${title.innerHTML}</strong>
+      <strong class="wrap-anywhere">${title.innerHTML}</strong>
+      <div class="snapshot-balances wrap-anywhere">
         <small>${fmtDate(date)} · ${hasNet ? "Net worth" : "Assets"}</small>
         <span>${fmtCurrency(hasNet ? netWorth : s.value)}</span>
+        ${delta == null ? "" : `<span class="snapshot-delta ${delta < 0 ? "loss" : delta > 0 ? "gain" : ""}" title="Since previous snapshot">${signedMoney(delta)}</span>`}
       </div>
       <div class="snapshot-tools">
-        ${delta == null ? "" : `<span class="snapshot-delta ${delta < 0 ? "loss" : delta > 0 ? "gain" : ""}" title="Since previous snapshot">${signedMoney(delta)}</span>`}
         <button data-action="view-snapshot" data-index="${i}" class="hidden text-blue-500 hover:text-blue-700 sm:inline-block">View Details</button>
         <button data-action="rename-snapshot" data-index="${i}" class="hidden sm:inline-flex btn-icon text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" title="Rename Snapshot">
           <svg class="h-5 w-5" fill="currentColor"><use href="#i-edit"/></svg>

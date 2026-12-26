@@ -108,9 +108,20 @@ test('compare snapshots in either order and return to history', async ({ page })
   await expect(summary).toContainText('+£2,100.00');
   await page.locator('#historyTabs').getByText('History').tap();
   await expect(page.locator('#snapshotUl')).toBeVisible();
+  const saved = page.locator('#snapshotUl li').first();
+  const title = (await saved.locator('strong').boundingBox())!;
+  const actions = (await saved.locator('[data-snapshot-toggle]').boundingBox())!;
+  expect(Math.abs(title.y + title.height / 2 - actions.y - actions.height / 2)).toBeLessThan(1);
   await page.locator('[data-view="portfolio-analysis"]').tap();
   await expect(page.locator('#portfolio-analysis')).toHaveClass(/active/);
   await expect(page.locator('#allocationCentre')).toHaveText(/^Total£.*22 assets$/);
+  const holding = page.locator('#assetBreakdownLegend button').first();
+  await holding.tap();
+  await expect(page.locator('#allocationCentre')).toHaveText('Total£2,100.0021/22 assets');
+  await expect(holding).toHaveCSS('text-decoration-line', 'none');
+  await expect(holding).toHaveCSS('opacity', '0.55');
+  await holding.tap();
+  await expect(page.locator('#allocationCentre')).toHaveText('Total£2,200.0022 assets');
 });
 
 test('future and current portfolios share the full doughnut palette', async ({ page }) => {

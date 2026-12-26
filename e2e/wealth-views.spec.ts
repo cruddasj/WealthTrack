@@ -59,7 +59,7 @@ test('automatic icon responds to the name and an edit persists after reload', as
   })).toBe(true);
   await row.click();
   await expect(row).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#allocationCentre')).toHaveText('Total£0.000 assets');
+  await expect(page.locator('#allocationCentre')).toHaveText('Total£0.000/1 asset');
 });
 
 test('snapshot list and annual chart use the correct comparisons', async ({ page }) => {
