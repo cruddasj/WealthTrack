@@ -41,6 +41,7 @@ test('browse a forecast by keyboard or point and dismiss it', async ({ page }) =
   const sheet = page.locator('#forecastSheet');
   await expect(sheet).toBeVisible();
   await expect(page.locator('#prevMonth')).toBeDisabled();
+  await expect(page.locator('#sheetDelta')).toHaveText('£0.00 vs today');
   const chart = page.locator('#wealthChart');
   await expect.poll(() => chart.evaluate(el => {
     const y = el.getBoundingClientRect().top + (window as any).Chart.getChart(el).getDatasetMeta(1).data[0].y;
@@ -88,4 +89,54 @@ test('allocation rows sit beside the chart and highlight the matching segment', 
   await expect.poll(active).toEqual([1]);
   await page.keyboard.press('Enter');
   await expect(rows.last()).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('each growth scenario compares a full year with today, even after stepping back', async ({ page }) => {
+  await page.click('nav [data-target="forecasts"]');
+  await expandCard(page, 'Future Wealth');
+  await page.locator('.forecast-ranges').getByText('1Y').click();
+  for (const [scenario, total, pension, savings] of [
+    ['Expected', '150', '50', '100'],
+    ['Low growth', '30', '10', '20'],
+    ['High growth', '270', '90', '180'],
+  ]) {
+    await page.locator('#forecastBrowse button').click();
+    for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#nextMonth')).toBeDisabled();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#sheetDelta')).toHaveText(`+£${total}.00 vs today`);
+    await expect(page.locator('#sheetRows small')).toHaveText([`+£${pension}.00`, `+£${savings}.00`]);
+    await page.keyboard.press('Escape');
+    await page.locator('#forecastGoalsDates').getByText(scenario).click();
+  }
+  await expect(page.locator('#forecastBrowse button')).toBeDisabled();
+});
+
+test('today excludes simulated shocks and transferring a saver to cash is not a gain', async ({ page }) => {
+  await page.evaluate(() => {
+    const profiles = JSON.parse(localStorage.getItem('wealthtrack:profiles')!);
+    const past = new Date(2020, 0, 1).getTime();
+    profiles[0].assets = [{
+      name: 'Saver', dateAdded: past, startDate: past, value: 1000, return: 0,
+      frequency: 'monthly', originalDeposit: 100, depositLimit: 12, cashAtMaturity: true,
+    }];
+    profiles[0].simEvents = [{ name: 'Shock', amount: -50, date: past }];
+    profiles[0].liabilities = [{
+      name: 'Loan', dateAdded: Date.now(), value: 500, interest: 0, frequency: 'monthly', originalPayment: 20,
+    }];
+    localStorage.setItem('wealthtrack:profiles', JSON.stringify(profiles));
+  });
+  await page.reload();
+  await page.click('nav [data-target="forecasts"]');
+  await expandCard(page, 'Future Wealth');
+  await page.locator('#forecastBrowse button').click();
+  await expect(page.locator('#sheetDelta')).toHaveText('-£50.00 vs today');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  const row = (name: string) => page.locator('#sheetRows .sheet-row').filter({ hasText: name }).locator('small');
+  await expect(row('Cash from matured accounts')).toHaveText('£0.00');
+  await expect(row('One-off events')).toHaveText('-£50.00');
+  await expect(row('Loan')).toHaveText('+£40.00');
+  await expect(page.locator('#sheetDelta')).toHaveText('-£10.00 vs today');
 });

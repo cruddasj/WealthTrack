@@ -4,7 +4,7 @@ All notable changes to WealthTrack will be documented in this file. This project
 
 ## [NEXT_VERSION] - [NEXT_DATE]
 
-- On desktop, jump to searchable financial entries, browse forecasts with the arrow keys and highlight holdings beside the allocation chart.
+- On desktop, jump to searchable financial entries, browse forecasts with the arrow keys and highlight holdings beside the allocation chart. Forecast changes on all screens now compare each month with today’s balances.
 
 ## 1.2.0 - 2026-12-26
 

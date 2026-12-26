@@ -268,7 +268,7 @@ function setupForecastSheet() {
   });
 }
 
-function showForecastSheet(chart, hit, rows) {
+function showForecastSheet(chart, hit, rows, currentBaseline: number) {
   const { index, datasetIndex } = hit;
   const dataset = chart.data.datasets[datasetIndex];
   const point = dataset.data[index];
@@ -279,15 +279,14 @@ function showForecastSheet(chart, hit, rows) {
   $("sheetTotal").textContent = fmtCurrency(point.y);
   $("sheetGoal").textContent = dataset.goalIndex === index
     ? `Goal ${fmtCurrency(goalValue)} · Above goal ${fmtCurrency(moneyDifference(point.y, goalValue))}` : "";
-  const previous = dataset.data[index - 1];
   const delta = $("sheetDelta");
-  delta.textContent = "";
-  if (previous) {
-    const change = moneyDifference(point.y, previous.y);
-    delta.className = change > 0 ? "gain" : change < 0 ? "loss" : "";
-    delta.textContent = signedMoney(change) + " vs " +
-      new Date(previous.x).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
-  }
+  const change = moneyDifference(point.y, currentBaseline);
+  delta.className = change > 0 ? "gain" : change < 0 ? "loss" : "";
+  delta.textContent = signedMoney(change) + " vs today";
+  // Compare the transferred cash with the same accounts held today. Moving
+  // their principal into cash is not itself a gain.
+  const movedToday = rows.reduce((sum, row) =>
+    index >= (row.cashFrom ?? Infinity) ? sum + row.today : sum, 0);
   const available = (i: number) => {
     const date = dataset.data[i]?.x;
     return date != null && +date >= chart.scales.x.min && +date <= chart.scales.x.max;
@@ -297,15 +296,15 @@ function showForecastSheet(chart, hit, rows) {
   const list = $("sheetRows");
   list.replaceChildren();
   for (const row of rows) {
-    if (row.isMaturedCash && !row[key][index]) continue;
+    if (row.isMaturedCash && !row[key][index] && !movedToday) continue;
     const line = document.createElement("div");
     line.className = "sheet-row";
     const name = document.createElement("span");
     name.textContent = row.name;
     const value = document.createElement("strong");
     value.textContent = index >= (row.cashFrom ?? Infinity) ? "Moved to cash" : fmtCurrency(row[key][index]);
-    if (previous && index < (row.cashFrom ?? Infinity)) {
-      const diff = moneyDifference(row[key][index], row[key][index - 1]);
+    if (index < (row.cashFrom ?? Infinity)) {
+      const diff = moneyDifference(row[key][index], row.isMaturedCash ? movedToday : row.today);
       const change = document.createElement("small");
       change.className = diff > 0 ? "gain" : diff < 0 ? "loss" : "";
       change.textContent = signedMoney(diff);
@@ -324,7 +323,7 @@ function showForecastSheet(chart, hit, rows) {
   list.scrollTop = 0;
   sheetPoint = { datasetIndex, index, step(offset) {
     const next = index + offset;
-    if (sheet.open && available(next)) showForecastSheet(chart, { datasetIndex, index: next }, rows);
+    if (sheet.open && available(next)) showForecastSheet(chart, { datasetIndex, index: next }, rows, currentBaseline);
   } };
   chart.setActiveElements([]);
   chart.draw();
@@ -350,9 +349,14 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
   const { labels, base, low, high, currentBaseline, assetDetails } = data;
   // The breakdown starts with one row per asset. Keep events, loans and cash
   // at the end without changing the shared forecast data.
-  const tooltipRows = assetDetails.slice(0, assets.length).sort((a, b) =>
+  // The first projected point can already include hypothetical events.
+  // Use actual balances for assets, signed opening debts and zero for future flows.
+  const balances = assetDetails.map((row, i) => ({
+    ...row, today: i < assets.length ? calculateCurrentValue(assets[i]) : row.isLiability ? row.base[0] : 0,
+  }));
+  const tooltipRows = balances.slice(0, assets.length).sort((a, b) =>
     (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }),
-  ).concat(assetDetails.slice(assets.length));
+  ).concat(balances.slice(assets.length));
 
   const series = [low, base, high];
   const { hits } = goalWindow(series);
@@ -405,7 +409,7 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
         if ($("forecastSheet").open) return;
         const hits = chart.getElementsAtEventForMode(event, "nearest", { intersect: true }, true);
         const hit = hits.find(item => item.datasetIndex === 1) || hits.find(item => item.datasetIndex < 3);
-        if (hit) showForecastSheet(chart, hit, tooltipRows);
+        if (hit) showForecastSheet(chart, hit, tooltipRows, currentBaseline);
       },
       layout: { padding: { top: 10, right: 8 } },
       scales: {
@@ -495,7 +499,7 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
     if (datasetIndex == null) return;
     const { min, max } = chart.scales.x;
     const index = chart.data.datasets[datasetIndex].data.findIndex(p => +p.x >= min && +p.x <= max);
-    if (index >= 0) showForecastSheet(chart, { datasetIndex, index }, tooltipRows);
+    if (index >= 0) showForecastSheet(chart, { datasetIndex, index }, tooltipRows, currentBaseline);
   };
   adaptChartToZoom(wealthChart);
   updateChartTheme();

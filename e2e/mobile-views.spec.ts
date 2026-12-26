@@ -56,7 +56,9 @@ test('dock and scrollable forecast breakdown on touch screens', async ({ page })
   await page.locator('#nextMonth').tap();
   await expect(page.locator('#sheetDate')).not.toHaveText(month!);
   await expect(page.locator('#sheetTotal')).not.toHaveText(total!);
-  await expect(page.locator('#sheetDelta')).toContainText('vs');
+  const gain = (1.05 ** (8 / 12) - 1);
+  await expect(page.locator('#sheetDelta')).toHaveText(`+£${(2200 * gain).toFixed(2)} vs today`);
+  await expect(list.locator('small').first()).toHaveText(`+£${(100 * gain).toFixed(2)}`);
   await expect(list.locator('small')).toHaveCount(22);
   await list.evaluate(el => {
     const finger = (clientX: number) => new Touch({ identifier: 1, target: el, clientX, clientY: 50 });
