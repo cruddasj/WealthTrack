@@ -510,9 +510,6 @@ window.addEventListener("load", () => {
           closeSnapshotActionMenus();
           showConfirm("Are you sure you want to delete this snapshot?", () => {
             snapshots.splice(+index, 1);
-            if (snapshots.length <= SNAPSHOT_DISPLAY_LIMIT) {
-              showAllSnapshots = false;
-            }
             persist();
             renderSnapshots();
             updateEmptyStates();

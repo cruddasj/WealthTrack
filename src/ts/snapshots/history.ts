@@ -30,29 +30,21 @@ function snapshotYear(timeline: ReturnType<typeof snapshotTimeline>, year: numbe
   };
   const assetsOnly = !comparable(row => Number.isFinite(row.netWorth)) &&
     comparable(row => Number.isFinite(row.record.value));
-  const latest = new Map();
-  let firstCapture;
-  for (const row of rows) {
-    // Never subtract an asset total from a debt-adjusted balance.
-    const value = assetsOnly ? row.record.value : row.netWorth;
-    if (!Number.isFinite(value)) continue;
-    const month = row.date.getFullYear() === year ? row.date.getMonth() : -1;
-    const reading = { value, date: row.date };
-    if (month >= 0) firstCapture ??= reading;
-    latest.set(month, reading);
-  }
-  const months = Array.from({ length: 12 }, (_, i) =>
-    latest.has(i) && latest.has(i - 1) ? moneyDifference(latest.get(i).value, latest.get(i - 1).value) : null);
-  const indices = [...latest.keys()];
-  const first = indices[0];
-  const last = indices.at(-1);
-  // A single month can still have several captures. Show their actual
-  // dates for the total, without inventing a previous month's bar.
-  const start = first === last ? firstCapture : latest.get(first);
-  const end = latest.get(last);
-  const opening = start?.value;
-  const change = start && start !== end ? moneyDifference(end.value, opening) : null;
-  return { months, first, last, opening, change, assetsOnly, start, end };
+  // Keep every comparable capture, including multiple saves in one month.
+  // The final December balance can open the year but is never a bar itself.
+  const readings = rows.map(row => ({
+    date: row.date, value: assetsOnly ? row.record.value : row.netWorth,
+  })).filter(row => Number.isFinite(row.value));
+  const first = readings.findIndex(row => row.date.getFullYear() === year);
+  const series = first < 0 ? [] : readings.slice(Math.max(0, first - 1));
+  const start = series[0];
+  const end = series.at(-1);
+  const changes = series.slice(1).map((reading, i) => ({
+    from: series[i].date, to: reading.date,
+    delta: moneyDifference(reading.value, series[i].value),
+  }));
+  const change = changes.length ? moneyDifference(end.value, start.value) : null;
+  return { changes, opening: start?.value, change, assetsOnly, start, end };
 }
 
 function renderSnapshotChanges(timeline: ReturnType<typeof snapshotTimeline>) {
@@ -71,32 +63,30 @@ function renderSnapshotChanges(timeline: ReturnType<typeof snapshotTimeline>) {
     renderSnapshots();
   };
   const year = Number(selector.value);
-  const { months, first, last, opening, change, assetsOnly, start, end } = snapshotYear(timeline, year);
+  const { changes, opening, change, assetsOnly, start, end } = snapshotYear(timeline, year);
   const metric = assetsOnly ? "Asset change" : "Net worth change";
   $("changeTitle").textContent = metric;
   selector.setAttribute("aria-label", "Snapshot history year");
-  const period = i => new Date(year, i, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
   const total = $("changeTotal");
   total.textContent = change == null ? "—" : signedMoney(change);
   const percent = change != null && opening > 0
     ? ` · ${(change / opening).toLocaleString("en-GB", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" })}` : "";
-  const dates = change == null ? "" : first === last
-    ? `${fmtDate(start.date)} – ${fmtDate(end.date)}`
-    : `${period(first)} – ${period(last)}`;
   $("changePeriod").textContent = change == null ? "Save another snapshot to compare balances."
-    : dates + percent;
+    : `${fmtDate(start.date)} – ${fmtDate(end.date)}${percent}`;
   const bars = $("changeBars");
-  bars.hidden = !months.some(v => v != null);
-  const max = Math.max(0.01, ...months.map(Math.abs));
+  bars.hidden = !changes.length;
+  const max = changes.reduce((peak, item) => Math.max(peak, Math.abs(item.delta)), 0.01);
   const note = $("changeNote");
   const explanation = assetsOnly ? "Comparing assets because earlier debt balances are unavailable. " : "";
-  note.textContent = explanation + (bars.hidden ? "" : "Changes compare the latest snapshots in consecutive months. Select a bar for details.");
-  bars.innerHTML = months.map((v, i) => {
-    const label = period(i) + (v == null ? " · No comparison" : " · " + signedMoney(v));
-    const state = v == null ? "missing" : v < 0 ? "loss" : v > 0 ? "gain" : "flat";
+  note.textContent = explanation + (bars.hidden ? "" : "Each bar shows the change since the previous comparable snapshot. Select a bar for details.");
+  bars.innerHTML = changes.map(({ from, to, delta }) => {
+    const label = `${fmtDate(from)} – ${fmtDate(to)} · ${signedMoney(delta)}`;
+    const state = delta < 0 ? "loss" : delta > 0 ? "gain" : "flat";
+    const date = to.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
     return `<button type="button" class="${state}" aria-label="${label}" title="${label}"
-      style="--bar:${Math.abs(v) / max * 44}%"><span>${period(i)[0]}</span></button>`;
+      style="--bar:${Math.abs(delta) / max * 44}%"><span>${date}</span></button>`;
   }).join("");
+  bars.scrollLeft = 0;
   bars.onclick = event => {
     const button = event.target.closest("button");
     if (button) note.textContent = explanation + button.title;
@@ -113,8 +103,14 @@ function renderSnapshots() {
   const timeline = snapshotTimeline(snapshots);
   renderSnapshotChanges(timeline);
   const history = selectedSnapshotHistory(timeline);
-  const lastIndex = timeline.indexOf(history.at(-1));
-  const visibleSnapshots = showAllSnapshots ? history : history.slice(-SNAPSHOT_DISPLAY_LIMIT);
+  const preview = history.slice(-SNAPSHOT_DISPLAY_LIMIT);
+  const hasMore = timeline.length > preview.length;
+  if (!hasMore) showAllSnapshots = false;
+  const visibleSnapshots = showAllSnapshots ? timeline : preview;
+  const lastIndex = timeline.indexOf(visibleSnapshots.at(-1));
+  $("snapshotsHeader").textContent = showAllSnapshots
+    ? "All saved snapshots · Latest first"
+    : "Saved Snapshots · Latest first";
 
   $("snapshotUl").innerHTML = visibleSnapshots.slice().reverse()
     .map(({record: s, index: i, date, netWorth}, position) => {
@@ -167,11 +163,9 @@ function renderSnapshots() {
 
   const snapshotSeeMore = $("snapshotSeeMore");
   if (snapshotSeeMore) {
-    const hasMoreThanLimit = history.length > SNAPSHOT_DISPLAY_LIMIT;
-    snapshotSeeMore.classList.toggle("hidden", !hasMoreThanLimit);
-    if (hasMoreThanLimit) {
-      snapshotSeeMore.textContent = showAllSnapshots ? "Show less" : "See more";
-    }
+    snapshotSeeMore.classList.toggle("hidden", !hasMore);
+    snapshotSeeMore.setAttribute("aria-expanded", String(showAllSnapshots));
+    snapshotSeeMore.textContent = showAllSnapshots ? "Show less" : "See more";
   }
 
   closeSnapshotActionMenus();

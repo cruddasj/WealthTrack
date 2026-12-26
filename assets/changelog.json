@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Snapshot History now shows changes between saved balances even when you skip months or save several snapshots in one month. Select See more to view saved snapshots from every year."
+    ]
+  },
+  {
     "version": "1.1.157",
     "date": "2026-12-24",
     "changes": [

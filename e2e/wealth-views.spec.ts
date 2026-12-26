@@ -73,7 +73,7 @@ test('snapshot list and annual chart use the correct comparisons', async ({ page
   await expect(page.locator('#snapshotUl li').first()).toContainText('Latest');
   await expect(page.locator('#changeTotal')).toHaveText('+£10.00');
   await page.locator('#changeBars button').first().click();
-  await expect(page.locator('#changeNote')).toContainText('Jan 2026');
+  await expect(page.locator('#changeNote')).toContainText('15/01/2026');
   await page.selectOption('#changeYear', '2025');
   await expect(page.locator('#changeBars')).toBeHidden();
 });
@@ -209,7 +209,7 @@ test('older snapshots contribute to change and the year control clears the text 
   await page.click('nav [data-target="snapshots"]');
   await page.setViewportSize({ width: 360, height: 800 });
   await expect(page.locator('#changeTotal')).toHaveText('+£5.00');
-  await expect(page.locator('#changePeriod')).toContainText('Dec 2025');
+  await expect(page.locator('#changePeriod')).toContainText('15/12/2025');
   await expect(page.locator('#snapshotUl li').first()).toContainText('+£5.00');
   const gap = await page.locator('#changeYear').evaluate(select =>
     document.querySelector('#changePeriod')!.getBoundingClientRect().top - select.getBoundingClientRect().bottom);
@@ -269,13 +269,15 @@ test('history shows every snapshot in the selected year, ordered by date', async
   const labels = () => page.locator('#snapshotChart').evaluate(canvas => (window as any).Chart.getChart(canvas).data.labels);
   await page.selectOption('#changeYear', '2026');
   expect(await labels()).toEqual(['02/01/2026', '04/04/2026', '18/04/2026', '11/05/2026', '10/07/2026', '23/12/2026']);
+  await expect(page.locator('#snapshotUl li')).toHaveCount(5);
   await page.click('#snapshotSeeMore');
-  await expect(page.locator('#snapshotUl li')).toHaveCount(6);
-  await expect(page.locator('#snapshotUl li').first()).toContainText('2026-12-23');
+  await expect(page.locator('#snapshotUl li')).toHaveCount(8);
+  await expect(page.locator('#snapshotUl li').first()).toContainText('2027-01-01');
+  expect(await labels()).toHaveLength(6);
   await page.selectOption('#changeYear', '2025');
   expect(await labels()).toEqual(['01/12/2025']);
   await expect(page.locator('#snapshotUl li')).toHaveCount(1);
-  await expect(page.locator('#snapshotSeeMore')).toBeHidden();
+  await expect(page.locator('#snapshotSeeMore')).toHaveText('See more');
 });
 
 test('a deposit jumping over the goal keeps its month and actual balance on marker tap', async ({ page }) => {
@@ -309,4 +311,44 @@ test('a deposit jumping over the goal keeps its month and actual balance on mark
   await expect.poll(tooltip).toContain('Expected Growth: £11,000.00');
   expect(await tooltip()).toContain('Wealth goal: £10,500.00');
   expect(await tooltip()).toContain('Above goal: £500.00');
+});
+
+test('net worth bars include sparse snapshots and every April capture on mobile', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    const records = [
+      ['2026-12-24', 170], ['2026-04-10', 140], ['2025-12-02', 50], ['2026-01-01', 110],
+      ['2026-04-08', 150], ['2026-04-17', 140], ['2025-12-24', 100], ['2027-01-01', 190],
+    ].map(([date, netWorth]) => ({ date, name: date, netWorth, value: 200, assets: [] }));
+    localStorage.setItem('wealthtrack:snapshots', JSON.stringify(records));
+  });
+  await page.goto('/');
+  await page.click('nav [data-target="snapshots"]');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.selectOption('#changeYear', '2026');
+  const bars = page.locator('#changeBars button');
+  await expect(bars).toHaveText(['1 Jan', '8 Apr', '10 Apr', '17 Apr', '24 Dec']);
+  await expect(page.locator('#changeTotal')).toHaveText('+£70.00');
+  const more = page.locator('#snapshotSeeMore');
+  await expect(page.locator('#snapshotUl li')).toHaveCount(5);
+  await more.click();
+  await expect(more).toHaveText('Show less');
+  await expect(page.locator('#snapshotUl li')).toHaveCount(8);
+  const oldest = page.locator('#snapshotUl li').last();
+  await expect(oldest).toContainText('2025-12-02');
+  await oldest.getByRole('button', { name: 'Actions' }).click();
+  await expect(oldest.getByRole('button', { name: 'Delete' })).toHaveAttribute('data-index', '2');
+  await oldest.getByRole('button', { name: 'Actions' }).click();
+  await more.click();
+  await expect(page.locator('#snapshotUl li')).toHaveCount(5);
+  await expect(page.locator('#changeYear')).toHaveValue('2026');
+  await bars.nth(1).click();
+  await expect(page.locator('#changeNote')).toHaveText('01/01/2026 – 08/04/2026 · +£40.00');
+  await expect(bars.nth(2)).toHaveClass('loss');
+  await expect(bars.nth(3)).toHaveClass('flat');
+  await bars.last().click();
+  await expect(page.locator('#changeNote')).toHaveText('17/04/2026 – 24/12/2026 · +£30.00');
+  await page.selectOption('#changeYear', '2027');
+  await expect(bars).toHaveCount(1);
+  await expect(page.locator('#changeTotal')).toHaveText('+£20.00');
 });

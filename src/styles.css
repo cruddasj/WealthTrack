@@ -976,18 +976,22 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
 #changeYear { width: auto; font-size: .95rem; padding-inline: 1rem; }
 #changeNote:empty { display: none; }
 #changeBars:not([hidden]) {
-  height: 164px;
-  margin: .6rem 0 1.7rem;
+  height: 192px;
+  margin: .6rem 0;
+  overflow-x: auto;
+  grid-template-rows: 164px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(3.25rem, 1fr);
   display: grid;
-  grid-template-columns: repeat(12,1fr);
-  background: linear-gradient(transparent calc(50% - 1px),var(--view-edge) 50%,transparent calc(50% + 1px));
+  background: linear-gradient(transparent 81px,var(--view-edge) 82px,transparent 83px);
 }
 #changeBars button { position: relative; cursor: pointer; }
-#changeBars button:not(.missing)::before {
+#changeBars button::before {
   position: absolute;
   content: "";
-  width: 64%;
-  left: 18%;
+  width: min(64%, 2.25rem);
+  left: 50%;
+  transform: translateX(-50%);
   height: max(2px,var(--bar));
   bottom: 50%;
   background: currentColor;
