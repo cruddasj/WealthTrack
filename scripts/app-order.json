@@ -16,6 +16,7 @@
   "services/profiles",
   "ui/visibility",
   "ui/tables",
+  "ui/mobile-tables",
   "snapshots/history",
   "snapshots/comparison",
   "charts/forecast",

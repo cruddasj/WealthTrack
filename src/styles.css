@@ -1076,3 +1076,134 @@ html:has(#forecastSheet[open]) { overflow: hidden; }
 #pairSummary .sheet-row { margin-top: .6rem; }
 #pairSummary .change-track { margin-top: .3rem; border-radius: 4px; background: var(--view-tint); }
 .change-track div { background: currentColor; height: 5px; border-radius: inherit; }
+
+/* Retain the same table cells when switching between phone and desktop. */
+table :is(.row-toggle, .row-sort, .row-icon, .row-action-label) {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  table {
+    width: 100%;
+    table-layout: fixed;
+  }
+  table :is(th, td) {
+    padding: .625rem .25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: .875rem;
+  }
+  .row-table, .row-table :is(thead, tbody, tfoot) {
+    display: block;
+  }
+  .row-table .row-sort {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .875rem;
+    padding-bottom: .5rem;
+  }
+  .row-sort select, .row-sort button {
+    min-width: 0;
+    min-height: 44px;
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    border-radius: .75rem;
+    padding: .5rem;
+  }
+  .row-sort select { flex: 1; }
+  .row-sort button { width: 44px; font-size: 1.25rem; }
+  .row-table :is(thead, tfoot) tr, .fold-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(54%);
+    align-items: center;
+  }
+  .row-table thead th:not(:first-child, .summary-heading),
+  .row-table .row-sort + thead,
+  .fold-row:not(.row-open) :is([data-field], .row-actions),
+  .fold-row:not(.row-open) .row-name span[title] {
+    display: none;
+  }
+  .row-table .summary-heading { text-align: right; padding-right: 1.75rem; }
+  .fold-row { cursor: pointer; }
+  .fold-row :is(.row-name, .row-amount) {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 4rem;
+    font-weight: 600;
+    grid-row: 1;
+  }
+  .fold-row .row-name { grid-column: 1; text-align: left; }
+  .fold-row .row-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: .65rem;
+    color: var(--slice);
+    background: color-mix(in srgb, var(--slice) 15%, transparent);
+  }
+  .fold-row .row-amount {
+    grid-column: 2;
+    position: relative;
+    padding-right: 1.75rem;
+    justify-content: flex-end;
+    text-align: right;
+  }
+  .fold-row .row-toggle {
+    display: block;
+    position: absolute;
+    right: 0;
+    width: 2.75rem;
+    height: 100%;
+    text-align: right;
+    font-size: .75rem;
+  }
+  .row-open .row-toggle i { transform: rotate(180deg); }
+  .row-open :is([data-field], .row-actions) {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    text-align: right;
+    gap: .5rem;
+    padding-block: .375rem;
+  }
+  .fold-row .whitespace-nowrap { white-space: normal; min-width: 0; }
+  .row-open [data-field]::before {
+    content: attr(data-field);
+    text-align: left;
+    flex: 0 0 38%;
+    opacity: .8;
+  }
+  #assetTableBody .row-open td:nth-child(5)::before { display: none; }
+  #assetTableBody .row-open td:nth-child(5) > span {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: .25rem;
+    white-space: normal;
+    text-align: center;
+  }
+  #assetTableBody .row-open td:nth-child(5) > span > span {
+    padding: .5rem .125rem;
+    border-radius: .625rem;
+    background: color-mix(in srgb, currentColor 6%, transparent);
+  }
+  #assetTableBody .row-open td:nth-child(5) > span > span:nth-child(2) {
+    background: rgb(16 185 129 / 15%);
+  }
+  #assetTableBody .row-open td:nth-child(5) .text-xs { display: block; }
+  .row-actions .btn-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    flex: 1;
+    min-height: 44px;
+    border-radius: .75rem;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    margin-bottom: .5rem;
+  }
+  .row-actions .row-action-label { display: inline; }
+}

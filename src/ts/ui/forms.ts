@@ -253,7 +253,7 @@ function handleFormSubmit(e) {
       <h4 class="text-md font-medium text-gray-900 dark:text-gray-100">${res.latest ? "Events from the suggested run" : "Sample events"}</h4>
       <div class="card-body">
         <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left">
+          <table data-summary-column="2" class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left">
             <thead id="stressEventsTableHeader" class="bg-gray-200 dark:bg-gray-700"></thead>
             <tbody id="stressEventsTableBody" class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700"></tbody>
           </table>
@@ -488,7 +488,7 @@ function handleFormSubmit(e) {
           <h4 class="text-lg font-semibold">Estimated take home: ${fmtCurrency(yearly.net)} per year</h4>
           <p class="text-sm">Tax code ${taxCode}, ${taxYearCfg.label} thresholds.</p>
           <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm text-left">
+            <table data-summary-column="1" class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm text-left">
               <thead class="bg-gray-200 dark:bg-gray-700">
                 <tr>
                   <th class="px-4 py-2">Line item</th>

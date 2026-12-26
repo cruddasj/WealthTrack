@@ -79,6 +79,7 @@ test.describe('Financial Inputs', () => {
     await expect(tableBody).toContainText('12 of 12 left');
 
     // Edit Asset
+    await tableBody.locator('.row-toggle').click();
     await page.click('[data-action="edit-asset"]');
     await page.fill('#editAssetName', 'Total Savings');
     await page.fill('#editAssetValue', '12000');

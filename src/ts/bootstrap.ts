@@ -298,6 +298,7 @@ window.addEventListener("load", () => {
     window.scrollTo(0, 0);
   });
   setupMobileComparison();
+  setupMobileTables();
   setupForecastSheet();
   on(overlay, "click", () => setMenuState(false));
 
