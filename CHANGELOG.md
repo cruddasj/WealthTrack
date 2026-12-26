@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- On desktop, the sidebar stays visible and highlights the current page. Jump straight to a card or search calculators by name.
+
 ## 1.2.3 - 2026-12-26
 
 - Chart legends now use matching pastel colours and icons. Snapshot and future portfolio legends also show balances and percentage shares.
