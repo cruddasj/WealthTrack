@@ -1295,7 +1295,14 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   .balance-legend button { padding: .8rem .5rem; }
 }
 
-#cardJump, #calculatorTools { display: none; }
+#cardJump { display: none; }
+#overviewProfile { display: flex; align-items: center; gap: .55rem; max-width: 100%; min-height: 44px; text-align: left; }
+#overviewProfile span { overflow-wrap: anywhere; }
+#overviewProfile i { color: var(--view-gain); }
+#nameByDate { min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
+#calculatorTools { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+#calculatorSearch { max-width: 24rem; }
+#calculators .calculator-filtered { display: none; }
 @media (min-width: 768px) {
   #sidebar {
     position: sticky;
@@ -1317,9 +1324,6 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   #cardJump button { display: block; text-align: left; width: 100%; padding: .6rem .75rem; border-radius: .6rem; font-size: .9rem; }
   #cardJump button:is(:hover,:focus-visible) { background: var(--view-tint); }
   .content-section .card { scroll-margin-top: 1.5rem; }
-  #calculatorTools { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
-  #calculatorSearch { max-width: 24rem; }
-  #calculators .calculator-filtered { display: none; }
 }
 
 .card { box-shadow: 0 6px 16px #0f172a1f, 0 2px 5px #0f172a12; }

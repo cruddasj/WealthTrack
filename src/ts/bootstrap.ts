@@ -599,6 +599,7 @@ window.addEventListener("load", () => {
             renderSnapshots();
             updateEmptyStates();
             input.value = "";
+            dateButton.hidden = false;
             showAlert("Snapshot taken successfully");
           }
           break;
@@ -828,6 +829,16 @@ window.addEventListener("load", () => {
   const openFirstAsset = setupInputTools();
   setupDesktopNavigation();
   setupHistoricSnapshots();
+  const snapshotName = $("snapshotName");
+  const dateButton = $("nameByDate");
+  dateButton.onclick = () => {
+    if (!snapshotName.value.trim()) snapshotName.value = fmtDate(new Date());
+    dateButton.hidden = true;
+    snapshotName.focus();
+  };
+  on(snapshotName, "input", () => {
+    dateButton.hidden = !!snapshotName.value.trim();
+  });
 
   // Remove stray leading whitespace from card headings for consistent layout
   normalizeCardHeadings();
