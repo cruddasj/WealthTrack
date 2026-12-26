@@ -86,7 +86,7 @@ function showEditAsset(index) {
   const tpl = document.importNode($("tpl-edit-asset").content, true);
   tpl.querySelector("#editAssetIndex").value = index;
   tpl.querySelector("#editAssetName").value = asset.name;
-  setupIconPicker(tpl.querySelector("#editAssetIcon"), tpl.querySelector("#editAssetName"), asset.portfolioIcon);
+  setupIconPicker("asset", tpl.querySelector("#editAssetIcon"), tpl.querySelector("#editAssetName"), asset.portfolioIcon);
   tpl.querySelector("#editAssetValue").value = asset.value;
   tpl.querySelector("#editDepositAmount").value = asset.originalDeposit;
   tpl.querySelector("#editDepositFrequency").value = asset.frequency;
@@ -162,7 +162,7 @@ function showEditIncome(index) {
   const tpl = document.importNode($("tpl-edit-income").content, true);
   tpl.querySelector("#editIncomeIndex").value = index;
   tpl.querySelector("#editIncomeName").value = income.name;
-  setupIconPicker(tpl.querySelector("#editIncomeIcon"), tpl.querySelector("#editIncomeName"), income.portfolioIcon);
+  setupIconPicker("income", tpl.querySelector("#editIncomeIcon"), tpl.querySelector("#editIncomeName"), income.portfolioIcon);
   tpl.querySelector("#editIncomeAmount").value = income.amount;
   const freqSel = tpl.querySelector("#editIncomeFrequency");
   if (freqSel) freqSel.value = income.frequency || "monthly";
@@ -198,7 +198,7 @@ function showEditExpense(index) {
   const tpl = document.importNode($("tpl-edit-expense").content, true);
   tpl.querySelector("#editExpenseIndex").value = index;
   tpl.querySelector("#editExpenseName").value = expense.name;
-  setupIconPicker(tpl.querySelector("#editExpenseIcon"), tpl.querySelector("#editExpenseName"), expense.portfolioIcon);
+  setupIconPicker("expense", tpl.querySelector("#editExpenseIcon"), tpl.querySelector("#editExpenseName"), expense.portfolioIcon);
   tpl.querySelector("#editExpenseAmount").value = expense.amount;
   const freqSel = tpl.querySelector("#editExpenseFrequency");
   if (freqSel) freqSel.value = expense.frequency || "monthly";
@@ -234,7 +234,7 @@ function showEditLiability(index) {
   const tpl = document.importNode($("tpl-edit-liability").content, true);
   tpl.querySelector("#editLiabilityIndex").value = index;
   tpl.querySelector("#editLiabilityName").value = liab.name;
-  setupIconPicker(tpl.querySelector("#editLiabilityIcon"), tpl.querySelector("#editLiabilityName"), liab.portfolioIcon);
+  setupIconPicker("liability", tpl.querySelector("#editLiabilityIcon"), tpl.querySelector("#editLiabilityName"), liab.portfolioIcon);
   tpl.querySelector("#editLiabilityValue").value = liab.value;
   tpl.querySelector("#editLiabilityInterest").value = liab.interest || 0;
   tpl.querySelector("#editLiabilityPaymentAmount").value = liab.originalPayment;

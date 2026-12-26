@@ -5,38 +5,88 @@ const compactPounds = new Intl.NumberFormat("en-GB", {
 });
 const shortMoney = value => compactPounds.format(value).toLowerCase();
 
-const portfolioIcons: [string, string, RegExp?][] = [
-  ["Auto", "wand-magic-sparkles"],
-  ["Pension", "umbrella", /pension|sipp|retirement/i],
-  ["Investing", "chart-line", /stock|share|invest|\betf\b|fund/i],
-  ["Bonds", "ticket", /bond|ns&i/i],
-  ["Property", "house", /property|house|flat|home/i],
-  ["Savings", "piggy-bank", /saving|saver|isa\b|deposit/i],
-  ["Cash", "wallet", /cash|current account/i],
-  ["Salary", "briefcase", /salary|wages|payroll/i],
-  ["Bills", "receipt", /rent|utilities|electricity|bills|insurance/i],
-  ["Shopping", "cart-shopping", /groceries|shopping|food/i],
-  ["Debt", "credit-card", /loan|mortgage|credit card/i],
-  ["Bank", "building-columns"],
-];
+type IconCategory = "asset" | "income" | "expense" | "liability";
+type EntryIcon = [label: string, icon: string, match?: RegExp];
+const autoIcon: EntryIcon = ["Auto", "wand-magic-sparkles"];
+const pensionIcon: EntryIcon = ["Pension", "umbrella", /\b(pension|sipp|retirement|annuity)\b/i];
+const rentIcon: EntryIcon = ["Rent", "key", /\b(rent|rental|lodger)\b/i];
+const mortgageIcon: EntryIcon = ["Mortgage", "house", /\bmortgage\b/i];
 
-function resolvePortfolioIcon(name: string, choice?: string) {
-  // Only use classes from our own list, including for imported profiles.
-  const manual = portfolioIcons.find(([label]) => choice === label && label !== "Auto");
-  return manual || portfolioIcons.find(([, , match]) => match?.test(name)) || portfolioIcons.at(-1);
+// First matching rule wins. The last choice is the category's fallback.
+const entryIcons: Record<IconCategory, EntryIcon[]> = {
+  asset: [
+    autoIcon,
+    pensionIcon,
+    ["Investing", "chart-line", /\b(stocks?|shares?|invest(?:ing|ments?)?|etfs?|(?<!emergency )funds?)\b/i],
+    ["Bonds", "ticket", /\b(bonds?|gilts?|ns&i)\b/i],
+    ["Property", "house", /\b(property|house|flat|home|apartment|land)\b/i],
+    ["Savings", "piggy-bank", /\b(savings?|saver|isa|lisa|deposit|emergency fund)\b/i],
+    ["Cash", "wallet", /\b(cash|current account|wallet)\b/i],
+    ["Vehicle", "car", /\b(car|vehicle|van|motorbike)\b/i],
+    ["Business", "store", /\b(business|company)\b/i],
+    ["Valuables", "gem", /\b(gold|silver|jewellery|art|collectibles?)\b/i],
+    ["Crypto", "bitcoin-sign", /\b(crypto|bitcoin|btc|ethereum|eth)\b/i],
+    ["Bank", "building-columns"],
+  ],
+  income: [
+    autoIcon,
+    ["Bonus", "trophy", /\b(bonus|commission|overtime)\b/i],
+    ["Salary", "briefcase", /\b(salary|wages?|payroll|paycheque|pay)\b/i],
+    ["Freelance", "laptop-file", /\b(freelance|contracting|consulting|side hustle|self[ -]employed)\b/i],
+    pensionIcon,
+    rentIcon,
+    ["Interest", "percent", /\binterest\b/i],
+    ["Dividends", "coins", /\bdividends?\b/i],
+    ["Benefits", "hand-holding-heart", /\b(benefits?|universal credit|allowance)\b/i],
+    ["Gifts", "gift", /\b(gifts?|inheritance)\b/i],
+    ["Sales", "tags", /\bsales?\b/i],
+    ["Other", "money-bill-wave"],
+  ],
+  expense: [
+    autoIcon,
+    rentIcon,
+    mortgageIcon,
+    ["Insurance", "shield-heart", /\binsurance\b/i],
+    ["Debt", "credit-card", /\b(loans?|debt|credit card|repayment)\b/i],
+    ["Food", "basket-shopping", /\b(food|groceries|grocery|supermarket|dining|restaurants?|takeaway)\b/i],
+    ["Shopping", "cart-shopping", /\b(shopping|clothes|clothing)\b/i],
+    ["Transport", "bus", /\b(transport|car|fuel|petrol|diesel|train|bus|commute|parking)\b/i],
+    ["Health", "heart-pulse", /\b(health|medical|dentist|prescriptions?|pharmacy)\b/i],
+    ["Childcare", "baby", /\b(childcare|nursery|childminder)\b/i],
+    ["Leisure", "film", /\b(leisure|entertainment|cinema|holiday|gym|streaming)\b/i],
+    ["Bills", "receipt"],
+  ],
+  liability: [
+    autoIcon,
+    mortgageIcon,
+    ["Credit card", "credit-card", /\b(credit card|amex|visa|mastercard)\b/i],
+    ["Student loan", "graduation-cap", /\b(student|tuition|postgraduate)\b/i],
+    ["Car finance", "car", /\b(car|vehicle|van|pcp|hire purchase)\b/i],
+    ["Overdraft", "circle-minus", /\boverdraft\b/i],
+    ["Tax", "file-invoice", /\b(tax|hmrc|vat)\b/i],
+    ["Loan", "handshake"],
+  ],
+};
+
+function resolvePortfolioIcon(name: string, choice?: string, category: IconCategory = "asset") {
+  const icons = entryIcons[category];
+  // Imported or older choices outside this category behave like Auto.
+  const manual = choice !== "Auto" && icons.find(([label]) => choice === label);
+  return manual || icons.find(([, , match]) => match?.test(name)) || icons.at(-1);
 }
 
-function setupIconPicker(field, input, selected = "Auto") {
+function setupIconPicker(category: IconCategory, field, input, selected = "Auto") {
   if (!field || !input) return;
-  const choice = portfolioIcons.some(([label]) => label === selected) ? selected : "Auto";
+  const icons = entryIcons[category];
+  const choice = icons.some(([label]) => label === selected) ? selected : "Auto";
   const group = field.querySelector(".icon-choices");
-  group.innerHTML = portfolioIcons.map(([label, icon]) => `
+  group.innerHTML = icons.map(([label, icon]) => `
     <label><input type="radio" class="sr-only" name="portfolioIcon" value="${label}" ${label === choice ? "checked" : ""}>
       <span><i class="fa-solid fa-${icon}" aria-hidden="true"></i>${label}</span>
     </label>`).join("");
   const preview = () => {
     const pick = group.querySelector(":checked").value;
-    const [label, icon] = resolvePortfolioIcon(input.value, pick);
+    const [label, icon] = resolvePortfolioIcon(input.value, pick, category);
     field.querySelector(".icon-preview").innerHTML = `<i class="fa-solid fa-${icon}" aria-hidden="true"></i>
       ${pick === "Auto" ? "Automatic icon" : "Selected icon"} · ${label}`;
   };

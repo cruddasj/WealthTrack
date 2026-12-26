@@ -932,6 +932,10 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
 .icon-choices { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .4rem; }
 .icon-choices span {
   display: grid;
+  height: 100%;
+  align-content: start;
+  text-align: center;
+  overflow-wrap: anywhere;
   place-items: center;
   gap: .4rem;
   background: var(--view-tint);

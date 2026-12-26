@@ -374,3 +374,22 @@ test('net worth bars include sparse snapshots and every April capture on mobile'
   await expect(bars).toHaveCount(1);
   await expect(page.locator('#changeTotal')).toHaveText('+£20.00');
 });
+
+test('a legacy Shopping asset uses the same automatic icon in edit, table and allocation', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('wealthtrack:assets', JSON.stringify([
+      { name: 'SIPP', dateAdded: 1700000000000, value: 100, portfolioIcon: 'Shopping' },
+    ]));
+  });
+  await page.goto('/');
+  await expandCard(page, /^Assets$/);
+  await expect(page.locator('#assetTableBody .fa-umbrella')).toBeVisible();
+  await page.click('[data-action="edit-asset"]');
+  await expect(page.locator('#editAssetIcon :checked')).toHaveValue('Auto');
+  await expect(page.locator('#editAssetIcon .icon-preview')).toContainText('Pension');
+  await expect(page.locator('#editAssetIcon')).not.toContainText('Shopping');
+  await page.click('#modal [data-close]');
+  await page.click('nav [data-target="portfolio-analysis"]');
+  await expect(page.locator('#assetBreakdownLegend .fa-umbrella')).toHaveCount(1);
+});

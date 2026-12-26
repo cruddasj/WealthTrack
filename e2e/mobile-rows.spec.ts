@@ -121,3 +121,22 @@ test('expanded asset badge starts below the name and growth figures have space',
   }
   await checkWidth(page.locator('#assetTableBody'));
 });
+
+test('mobile icon choices are specific to the entry and fit the picker', async ({ page }) => {
+  await page.locator('[data-view="data-entry"]').tap();
+  for (const [card, id, included, excluded] of [
+    ['Income', 'income', ['Salary', 'Dividends', 'Pension'], ['Bills', 'Loan']],
+    ['Expenses', 'expense', ['Food', 'Shopping', 'Bills'], ['Salary', 'Bonds']],
+    ['Assets', 'asset', ['Savings', 'Property', 'Pension'], ['Shopping', 'Bills', 'Debt']],
+    ['Liabilities', 'liability', ['Mortgage', 'Credit card', 'Student loan'], ['Salary', 'Savings']],
+  ] as const) {
+    await expandCard(page, new RegExp('^' + card + '$'));
+    const picker = page.locator('#' + id + 'Icon .icon-choices');
+    await expect(picker).toBeVisible();
+    const labels = await picker.locator('label').allTextContents();
+    const choices = labels.map(label => label.trim());
+    expect(choices).toEqual(expect.arrayContaining(['Auto', ...included]));
+    for (const label of excluded) expect(choices).not.toContain(label);
+    expect(await picker.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+});

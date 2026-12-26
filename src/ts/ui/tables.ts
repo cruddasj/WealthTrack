@@ -1,6 +1,6 @@
 // Rendering
-function entryIcon(entry: ScheduledItem, index: number) {
-  const icon = resolvePortfolioIcon(entry.name, entry.portfolioIcon)[1];
+function entryIcon(category: IconCategory, entry: ScheduledItem, index: number) {
+  const icon = resolvePortfolioIcon(entry.name, entry.portfolioIcon, category)[1];
   return `<i class="row-icon fa-solid fa-${icon}" aria-hidden="true" style="--slice:${portfolioColour(index)}"></i>`;
 }
 
@@ -62,7 +62,7 @@ function renderAssets() {
         "</span>";
       const taxInfo = describeAssetTax(asset);
       return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-asset" data-index="${originalIndex}">
-    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon(asset, originalIndex)}<span>${asset.name}${passiveBadge}</span></td>
+    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon("asset", asset, originalIndex)}<span>${asset.name}${passiveBadge}</span></td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${startCell}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle font-semibold">${fmtCurrency(currentValue)}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${depositText}</td>
@@ -122,7 +122,7 @@ function renderIncomes() {
         ? `${fmtCurrency(inc.amount)} (${inc.frequency})`
         : fmtCurrency(inc.amount || 0);
       return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-income" data-index="${idx}">
-    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon(inc, idx)}<span>${inc.name}</span></td>
+    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon("income", inc, idx)}<span>${inc.name}</span></td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${startCell}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle font-semibold">${amountLabel}</td>
     <td class="px-6 py-3 whitespace-nowrap text-right text-sm font-medium flex items-center gap-2">
@@ -171,7 +171,7 @@ function renderExpenses() {
         ? `${fmtCurrency(exp.amount)} (${exp.frequency})`
         : fmtCurrency(exp.amount || 0);
       return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-expense" data-index="${idx}">
-    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon(exp, idx)}<span>${exp.name}</span></td>
+    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon("expense", exp, idx)}<span>${exp.name}</span></td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${startCell}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle font-semibold">${amountLabel}</td>
     <td class="px-6 py-3 whitespace-nowrap text-right text-sm font-medium flex items-center gap-2">
@@ -316,7 +316,7 @@ function renderLiabilities() {
           : startLabel;
       }
       return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-liability" data-index="${i}">
-    <td class="px-6 py-4 whitespace-nowrap">${entryIcon(l, i)}<span>${l.name}</span></td>
+    <td class="px-6 py-4 whitespace-nowrap">${entryIcon("liability", l, i)}<span>${l.name}</span></td>
     <td class="px-6 py-4 whitespace-nowrap">${startCell}</td>
     <td class="px-6 py-4 whitespace-nowrap font-semibold">${fmtCurrency(currentValue)}</td>
     <td class="px-6 py-4 whitespace-nowrap">${payText}</td>

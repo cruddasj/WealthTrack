@@ -73,3 +73,34 @@ test('multiple captures in one month show the change between captures', () => {
   expect(year.change).toBe(-25);
   expect(year.changes.map(item => item.delta)).toEqual([-25]);
 });
+
+test.each([
+  ['asset', 'Car', 'Vehicle'],
+  ['expense', 'Car', 'Transport'],
+  ['liability', 'Car', 'Car finance'],
+  ['expense', 'Car insurance', 'Insurance'],
+  ['asset', 'Emergency fund', 'Savings'],
+  ['asset', 'Global index fund', 'Investing'],
+  ['asset', 'Shopping', 'Bank'],
+  ['asset', 'Bills', 'Bank'],
+  ['income', 'Rental income', 'Rent'],
+  ['income', 'Bank interest', 'Interest'],
+  ['income', 'Quarterly dividends', 'Dividends'],
+  ['income', 'State pension', 'Pension'],
+  ['income', 'Overtime pay', 'Bonus'],
+  ['expense', 'Mortgage payment', 'Mortgage'],
+  ['liability', 'Mortgage', 'Mortgage'],
+  ['liability', 'Student loan', 'Student loan'],
+  ['liability', 'HMRC', 'Tax'],
+])('%s suggests a suitable icon for %s', (category, name, expected) => {
+  expect(app.resolvePortfolioIcon(name, 'Auto', category)[0]).toBe(expected);
+  expect(app.resolvePortfolioIcon(name, 'unknown', category)[0]).toBe(expected);
+});
+
+test('manual overrides are restricted to the relevant category', () => {
+  expect(app.resolvePortfolioIcon('SIPP', 'Shopping', 'asset')[0]).toBe('Pension');
+  expect(app.resolvePortfolioIcon('SIPP', 'Bills', 'asset')[0]).toBe('Pension');
+  expect(app.resolvePortfolioIcon('SIPP', 'Cash', 'asset')[0]).toBe('Cash');
+  expect(app.resolvePortfolioIcon('Rent', 'Shopping', 'expense')[0]).toBe('Shopping');
+  expect(app.resolvePortfolioIcon('Rent', 'Shopping', 'income')[0]).toBe('Rent');
+});
