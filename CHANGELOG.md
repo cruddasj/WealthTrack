@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Start with a balance, demo or import. Optional fields now fold away, and Overview brings together net worth, goals, cash flow and snapshot progress.
+
 ## 1.2.7 - 2026-12-26
 
 - Focus on one or more growth scenarios, see selected balances inside Future Portfolio, and scan milestones, FIRE readiness and snapshot progress more easily. Calculator headings now have icons and the mobile reset button spans the card.

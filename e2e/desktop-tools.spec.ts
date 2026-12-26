@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('shortcuts focus a form or search and retain the full category total', async ({ page }) => {
+  await page.click('nav [data-target="data-entry"]');
   const shortcuts = page.locator('#inputShortcuts');
   await shortcuts.getByText('Income').click();
   await expect(page.locator('#incomeName')).toBeFocused();
@@ -146,6 +147,7 @@ test('today excludes simulated shocks and transferring a saver to cash is not a 
 });
 
 test('desktop sidebar stays visible and jumps into a collapsed card', async ({ page }) => {
+  await page.click('nav [data-target="data-entry"]');
   await page.evaluate(() => window.scrollTo(0, 900));
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   expect((await page.locator('#sidebar').boundingBox())!.y).toBe(0);

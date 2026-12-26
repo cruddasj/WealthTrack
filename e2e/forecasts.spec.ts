@@ -11,6 +11,7 @@ test.describe('Forecasts', () => {
     await expandCard(page, /^Assets$/);
     await page.fill('#assetName', 'Test Asset');
     await page.fill('#assetValue', '10000');
+    await page.click('#returns summary');
     await page.fill('#assetReturn', '5');
     await page.click('button:has-text("Add Asset")');
 

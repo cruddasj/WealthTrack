@@ -3,15 +3,15 @@ function navigateTo(viewId, options: { expandCards?: boolean } = {}) {
   if (
     viewId === "forecasts" &&
     assets.length === 0 &&
-    liabilities.length === 0
+    liabilities.length === 0 && incomes.length === 0
   ) {
     showAlert(
-      "Add at least one asset or liability to unlock Forecasts. Set a wealth goal to enable goal-specific insights.",
+      "Add an asset, liability or income to unlock Forecasts. Set a wealth goal to enable goal-specific insights.",
     );
     viewId = "data-entry";
   }
-  if (viewId === "portfolio-analysis" && assets.length === 0) {
-    showAlert("Add at least one asset to view Portfolio Insights.");
+  if (viewId === "portfolio-analysis" && !hasEntries()) {
+    showAlert("Add a financial entry to view Portfolio Insights.");
     viewId = "data-entry";
   }
   document
@@ -28,7 +28,7 @@ function navigateTo(viewId, options: { expandCards?: boolean } = {}) {
   const jump = $("cardJump");
   if (jump) {
     jump.open = false;
-    jump.hidden = viewId === "welcome";
+    jump.hidden = viewId === "welcome" || viewId === "overview";
   }
   document
     .querySelectorAll(".content-section")
@@ -57,24 +57,8 @@ function navigateTo(viewId, options: { expandCards?: boolean } = {}) {
     updateSnapshotChart();
   }
 
-  // One-off onboarding when arriving to Financial Inputs after "Start Now"
+  if (viewId === "overview") renderOverview();
   if (viewId === "data-entry") {
-    try {
-      const pending = localStorage.getItem(LS.onboardPending) === "1";
-      const seen = localStorage.getItem(LS.onboardSeen) === "1";
-      const firstTimeHidden = isFirstTimeContentHidden();
-      // Show onboarding if user explicitly asked (pending) OR hasn't seen it before
-      if (!firstTimeHidden && (pending || !seen)) {
-        const tpl = document.importNode($("tpl-onboard-data").content, true);
-        openModalNode(tpl);
-        localStorage.setItem(LS.onboardPending, "0");
-        localStorage.setItem(LS.onboardSeen, "1");
-      } else {
-        if (pending) localStorage.setItem(LS.onboardPending, "0");
-        if (!seen) localStorage.setItem(LS.onboardSeen, "1");
-      }
-    } catch (_) {}
-    // Keep empty states fresh when navigating back to Financial Inputs
     updateEmptyStates();
   } else if (viewId === "forecasts") {
     updateEmptyStates();
@@ -93,13 +77,6 @@ function navigateTo(viewId, options: { expandCards?: boolean } = {}) {
         localStorage.setItem(LS.forecastTip, "1");
       }
     } catch (_) {}
-  }
-
-  // Hide Start Now on welcome if user already has assets
-  if (viewId === "welcome") {
-    const hasAssets = assets && assets.length > 0;
-    const btn = $("startNowBtn");
-    if (btn) btn.classList.toggle("hidden", !!hasAssets);
   }
 
   if (viewId === "settings") {
@@ -206,7 +183,7 @@ function setupCardCollapsing() {
       };
       setInitialState();
 
-      const expand = () => {
+      const expand = (animate = true) => {
         if (body._wtCollapseListener) {
           body.removeEventListener("transitionend", body._wtCollapseListener);
           body._wtCollapseListener = null;
@@ -220,6 +197,12 @@ function setupCardCollapsing() {
         body.setAttribute("aria-hidden", "false");
         // measure target height
         body.style.height = "auto";
+        // Hidden sections cannot be measured. Jump links also need the final
+        // layout immediately so the target is in view after focus.
+        if (!animate || !body.getClientRects().length) {
+          body.style.opacity = "1";
+          return;
+        }
         const target = body.scrollHeight;
         body.style.height = "0px";
         body.style.opacity = "0";
@@ -294,7 +277,7 @@ function setupCardCollapsing() {
 
       card._wtExpandWithoutPersist = () => {
         if (!card.classList.contains("collapsed")) return;
-        expand();
+        expand(false);
         header.setAttribute("aria-expanded", "true");
       };
 

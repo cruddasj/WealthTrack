@@ -14,6 +14,7 @@ function setupInputTools() {
   let selected: Category = "asset";
   const panels = (Object.keys(categories) as Category[]).map(key => {
     const form = $(key + "Form");
+    setupEntryOptions(form);
     const card = form.closest(".card");
     const body = $(key + "TableBody");
     const button = tabs.querySelector('[data-category="' + key + '"]');
@@ -122,4 +123,54 @@ function setupInputTools() {
   };
   mobile.addEventListener("change", resize);
   sync();
+  return () => {
+    selected = "asset";
+    const card = $("assetForm").closest(".card");
+    if (mobile.matches) card.classList.add("adding");
+    sync();
+    card._wtExpandWithoutPersist();
+    $("assetName").focus({ preventScroll: true });
+    $("assetName").scrollIntoView?.({ block: "center" });
+  };
+}
+
+function setupEntryOptions(form: HTMLFormElement) {
+  const sections = form.querySelectorAll<HTMLDetailsElement>(".entry-options");
+  const schedule = (amount, frequency, start) => {
+    const date = start.value ? fmtDate(new Date(start.value + "T00:00:00")) : "Starts today";
+    if (!amount) return frequency.selectedOptions[0].text + " · " + date;
+    return (frequency.value === "none" || !+amount.value ? "None" : fmtCurrency(+amount.value) + " " + frequency.value) + " · " + date;
+  };
+  const summaries = {
+    incomeSchedule: () => schedule(null, $("incomeFrequency"), $("incomeStartDate")),
+    expenseSchedule: () => schedule(null, $("expenseFrequency"), $("expenseStartDate")),
+    liabilitySchedule: () => (+$("liabilityInterest").value || 0) + "% · " +
+      schedule($("liabilityPaymentAmount"), $("liabilityPaymentFrequency"), $("liabilityStartDate")),
+    contributions: () => schedule($("depositAmount"), $("depositFrequency"), $("assetStartDate")) +
+      ($("depositLimit").value ? " · " + $("depositLimit").value + " deposits" +
+        ($("cashAtMaturity").checked ? ", then cash" : "") : ""),
+    returns: () => {
+      const rate = +$("assetReturn").value || 0;
+      const rates = [scenarioReturn($("lowGrowth").value, rate), rate, scenarioReturn($("highGrowth").value, rate)];
+      return rates.some(Boolean) ? rates.map(n => n + "%").join(" / ") + " per year" : "No growth assumed";
+    },
+    charges: () => $("assetTaxTreatment").selectedOptions[0].text + " · " +
+      (+$("assetAnnualFeeRate").value ? $("assetAnnualFeeRate").value + "% annual fee" : "No platform fee") +
+      (+$("assetAnnualFeeCap").value ? " · " + fmtCurrency(+$("assetAnnualFeeCap").value) + " cap" : ""),
+    preferences: () => ($("includePassive").checked ? "Included in" : "Excluded from") + " passive income · " +
+      ($("excludeNetCashflow").checked ? "External deposits" : "Deposits from cash flow"),
+  };
+  const update = () => sections.forEach(section => {
+    section.querySelector("small").textContent = summaries[section.id]();
+  });
+  form.addEventListener("input", update);
+  form.addEventListener("invalid", event => {
+    const section = (event.target as Element).closest("details");
+    if (section) section.open = true;
+  }, true);
+  form.addEventListener("reset", () => {
+    sections.forEach(section => section.open = false);
+    queueMicrotask(update);
+  });
+  update();
 }

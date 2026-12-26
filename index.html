@@ -181,6 +181,9 @@
       </div>
 
       <nav class="w-full">
+        <button class="nav-btn" data-target="overview">
+          <span class="flex items-center"><i class="fa-solid fa-house h-5 w-5 mr-3" aria-hidden="true"></i>Overview</span>
+        </button>
         <button class="nav-btn" data-target="welcome">
           <span class="flex items-center">
             <i class="fa-solid fa-circle-info h-5 w-5 mr-3"></i>
@@ -240,67 +243,18 @@
         <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6">
           Welcome to WealthTrack
         </h2>
-        <div class="card">
-          <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Welcome</h3>
-          <p class="text-gray-700 dark:text-gray-300 mb-4">
-            WealthTrack helps you project and protect your financial future by
-            combining the value of your current assets, recurring contributions,
-            and growth assumptions. You can now model income and liabilities,
-            run "what-if" events, compare forecasts against saved checkpoints,
-            stress test your plan, and review update highlights as the app
-            evolves.
-          </p>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="guidance-card h-full">
-              <h4 class="font-semibold text-gray-900 dark:text-gray-100 mb-2">Quick start</h4>
-              <ul class="list-disc pl-5 text-gray-700 dark:text-gray-300">
-                <li>Create multiple profiles to keep scenarios separate (e.g., Personal, Partner, Joint, Experiments).</li>
-                <li>Add income, liabilities, assets, and goals on the Financial Inputs page. Forecasts unlock once data is in place, and Portfolio Insights appears after your first asset.</li>
-                <li>Set growth assumptions and optional date-based contributions to shape realistic projections.</li>
-                <li>Use Forecasts for future value projections, net cash flow visibility, and one-off event simulation.</li>
-                <li>Use Forecast Progress Check to compare today\'s outlook against prior snapshots.</li>
-                <li>Run stress tests on the Forecasts page to see how market changes could affect your goal date.</li>
-                <li>Save snapshots and review your history on the Snapshots page.</li>
-              </ul>
-            </div>
-
-            <div class="guidance-card h-full">
-              <h4 class="font-semibold text-gray-900 dark:text-gray-100 mb-2">Where to find things</h4>
-              <ul class="list-disc pl-5 text-gray-700 dark:text-gray-300">
-                <li><b>Profiles</b>: manage and switch profiles from the <b>Settings & Data</b> page.</li>
-                <li><b>Financial Inputs</b>: capture income, liabilities, assets, and wealth goals.</li>
-                <li><b>Forecasts</b>: run projections and stress tests, review net cash flow context, simulate one-off events, and compare against snapshots with Forecast Progress Check.</li>
-                <li><b>Portfolio Insights</b>: see allocation, passive income, inflation impact, and goal progress context.</li>
-                <li><b>Snapshots</b>: save your totals and review how your wealth has changed over time.</li>
-                <li><b>Calculators</b>: run one-off financial calculations.</li>
-                <li><b>Settings & Data</b>: update theme, manage profiles, show/hide guidance cards, view the changelog, and export/import your data (optional password protection).</li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="guidance-card mt-4">
-            <h4 class="font-semibold text-gray-900 dark:text-gray-100 mb-2">Try a demo</h4>
-            <p class="text-sm text-gray-700 dark:text-gray-300 mb-3">Load sample data to explore forecasts and insights in seconds.</p>
-            <button class="btn btn-purple" data-action="load-demo" aria-label="Load demo data">Load Demo Data</button>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Demo data creates a sample profile you can delete anytime.</p>
-          </div>
-
-          <div class="guidance-card mt-4">
-            <h4 class="font-semibold text-gray-900 dark:text-gray-100 mb-2">Use Profiles</h4>
-            <p>
-              Create unique profiles (for example, Personal vs. Joint or different strategies) and switch them from the
-              <b>Settings & Data</b> page. Your assets, events, and goals stay separate per profile.
-            </p>
-            <div class="mt-3">
-              <button class="btn btn-blue" data-action="create-profile" aria-label="Create a profile">Create a Profile</button>
-            </div>
-          </div>
-
-          <div class="mt-6 flex gap-2">
-            <button id="startNowBtn" data-action="start-now" class="btn btn-green" aria-label="Start now">Start Now</button>
-          </div>
+        <div class="card start-panel">
+          <p>See what you own, what you owe and how your wealth could grow. Start with one balance. You can add a goal later.</p>
+          <button id="startNowBtn" data-action="start-now" class="btn btn-green">Build my portfolio</button>
+          <button class="btn btn-gray" data-action="load-demo">Explore with demo data</button>
+          <button class="btn btn-gray" data-action="open-import">Import existing data</button>
+          <p class="text-sm">Demo data uses a separate profile. Your data stays in this browser. Export a backup from Settings &amp; Data to keep a copy.</p>
         </div>
+      </div>
+
+      <div id="overview" class="content-section">
+        <h2 class="text-3xl font-bold mb-6">Overview</h2>
+        <div id="overviewCards"></div>
       </div>
 
       <div id="data-entry" class="content-section active">
@@ -315,13 +269,7 @@
           <button data-category="asset">Assets</button>
           <button data-category="liability">Liabilities</button>
         </div>
-        <div class="guidance-card mb-6" data-first-time>
-          <p class="text-sm">
-            Capture your assets, liabilities, and goals here. These details
-            inform your future-focused Forecasts and support the current position
-            insights on the Portfolio Insights page.
-          </p>
-        </div>
+        <div id="setupSteps" class="guidance-card mb-6" hidden></div>
 
         <div class="card transition">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Income</h3>
@@ -357,21 +305,26 @@
               />
               <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Enter what you actually receive after tax and deductions.</p>
             </div>
-            <div class="md:col-span-full">
-              <label for="incomeFrequency" class="form-label">Frequency</label>
-              <select id="incomeFrequency" class="input-field">
-                <option value="monthly" selected>Monthly</option>
-                <option value="quarterly">Quarterly</option>
-                <option value="yearly">Yearly</option>
-                <option value="none">One-time</option>
-              </select>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">If you receive multiple payments per month, enter the combined monthly amount.</p>
-            </div>
-            <div class="md:col-span-full">
-              <label for="incomeStartDate" class="form-label">Start Date</label>
-              <input type="date" id="incomeStartDate" class="input-field" />
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Leave blank to start immediately. Forecasts begin on the selected date.</p>
-            </div>
+            <details class="entry-options" id="incomeSchedule">
+              <summary>Frequency and start date<small></small></summary>
+              <div class="grid gap-4 mt-4">
+                <div class="md:col-span-full">
+                  <label for="incomeFrequency" class="form-label">Frequency</label>
+                  <select id="incomeFrequency" class="input-field">
+                    <option value="monthly" selected>Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
+                    <option value="none">One-time</option>
+                  </select>
+                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">If you receive multiple payments per month, enter the combined monthly amount.</p>
+                </div>
+                <div class="md:col-span-full">
+                  <label for="incomeStartDate" class="form-label">Start Date</label>
+                  <input type="date" id="incomeStartDate" class="input-field" />
+                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Leave blank to start immediately. Forecasts begin on the selected date.</p>
+                </div>
+              </div>
+            </details>
             <div class="flex items-end md:col-span-full">
               <button type="submit" class="btn btn-block btn-green">Add Income</button>
             </div>
@@ -430,24 +383,29 @@
                 required
               />
             </div>
-            <div class="md:col-span-full">
-              <label for="expenseFrequency" class="form-label">Frequency</label>
-              <select id="expenseFrequency" class="input-field">
-                <option value="monthly" selected>Monthly</option>
-                <option value="quarterly">Quarterly</option>
-                <option value="yearly">Yearly</option>
-                <option value="none">One-time</option>
-              </select>
-            </div>
-            <div class="md:col-span-full">
-              <label for="expenseStartDate" class="form-label"
-                >Start Date</label
-              >
-              <input type="date" id="expenseStartDate" class="input-field" />
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Leave blank to start immediately. Forecasts begin on the selected date.
-              </p>
-            </div>
+            <details class="entry-options" id="expenseSchedule">
+              <summary>Frequency and start date<small></small></summary>
+              <div class="grid gap-4 mt-4">
+                <div class="md:col-span-full">
+                  <label for="expenseFrequency" class="form-label">Frequency</label>
+                  <select id="expenseFrequency" class="input-field">
+                    <option value="monthly" selected>Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
+                    <option value="none">One-time</option>
+                  </select>
+                </div>
+                <div class="md:col-span-full">
+                  <label for="expenseStartDate" class="form-label"
+                    >Start Date</label
+                  >
+                  <input type="date" id="expenseStartDate" class="input-field" />
+                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Leave blank to start immediately. Forecasts begin on the selected date.
+                  </p>
+                </div>
+              </div>
+            </details>
             <div class="flex items-end md:col-span-full">
               <button type="submit" class="btn btn-block btn-red">
                 Add Expense
@@ -513,220 +471,229 @@
                 required
               />
             </div>
-            <div class="md:col-span-full">
-              <label for="depositAmount" class="form-label"
-                >Deposit Amount (<span data-currency-symbol>£</span>)</label
-              >
-              <input
-                type="number"
-                step="any"
-                id="depositAmount"
-                value="0"
-                class="input-field"
-              />
-            </div>
-            <div class="md:col-span-full">
-              <label for="depositFrequency" class="form-label"
-                >Deposit Frequency</label
-              >
-              <select id="depositFrequency" class="input-field">
-                <option value="none">None</option>
-                <option value="monthly">Monthly</option>
-                <option value="quarterly">Quarterly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Forecasts assume contributions are received at the end of each
-                period.
-              </p>
-              <label for="depositLimit" class="form-label mt-2">Total deposits (optional)</label>
-              <input type="number" id="depositLimit" class="input-field" min="1" step="1"
-                max="9007199254740991" placeholder="Unlimited" aria-describedby="depositLimitHelp" />
-              <p id="depositLimitHelp" class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Count from the start date, including past periods. For a one-year
-                monthly saver, enter 12. Leave blank for unlimited deposits.
-              </p>
-              <label for="cashAtMaturity" class="form-label mt-2">
-                Forecast the balance as cash earning 0% after the final deposit.
-              </label>
-              <label class="dark-mode-toggle">
-                <input type="checkbox" id="cashAtMaturity" class="sr-only" checked />
-                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-              </label>
-            </div>
-
-            <div class="md:col-span-full">
-              <label for="assetStartDate" class="form-label"
-                >Start Date</label
-              >
-              <input type="date" id="assetStartDate" class="input-field" />
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Leave blank to start immediately. Forecasts and contributions
-                begin on the selected date.
-              </p>
-            </div>
-
-            <div class="md:col-span-full">
-              <label class="form-label"
-                >Exclude contributions from Net Cash Flow</label
-              >
-              <label class="dark-mode-toggle">
-                <input type="checkbox" id="excludeNetCashflow" />
-                <span class="toggle-track"
-                  ><span class="toggle-thumb"></span
-                ></span>
-              </label>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Turn on for deposits funded outside your take-home pay, such as employer contributions.
-              </p>
-            </div>
-
-            <!-- Include in Passive Income toggle (moved below deposit frequency) -->
-            <div class="md:col-span-full">
-              <label class="form-label"
-                >Include in Passive Income estimates</label
-              >
-              <label class="dark-mode-toggle">
-                <input type="checkbox" id="includePassive" checked />
-                <span class="toggle-track"
-                  ><span class="toggle-thumb"></span
-                ></span>
-              </label>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                If off, this asset will be excluded from Estimated Passive
-                Income on the Portfolio Insights page.
-              </p>
-            </div>
-
-            <div class="md:col-span-full">
-              <label for="assetTaxTreatment" class="form-label">
-                Tax treatment for UK forecasts
-              </label>
-              <select id="assetTaxTreatment" class="input-field">
-                <option value="tax-free">Tax-free or sheltered (ISA, pension)</option>
-                <option value="income">Savings interest and bond coupons</option>
-                <option value="rental-profit">Taxable rental profit (no savings allowance)</option>
-                <option value="dividend">Taxed as dividends</option>
-                <option value="capital-gains">Capital gains tax on sale</option>
-              </select>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Determines how this asset uses your UK allowances and tax band in
-                projections. Adjust the defaults from the Settings page.
-              </p>
-            </div>
-
-            <div
-              class="grid grid-cols-1 md:grid-cols-5 gap-4 md:col-span-full"
-            >
-              <div>
-                <label for="lowGrowth" class="form-label">
-                  Low Growth Annual Return (%)
-                  <span
-                    class="relative group inline-block align-middle ml-1 cursor-help"
+            <details class="entry-options" id="contributions">
+              <summary>Regular contributions<small></small></summary>
+              <div class="grid gap-4 mt-4">
+                <div class="md:col-span-full">
+                  <label for="depositAmount" class="form-label"
+                    >Deposit Amount (<span data-currency-symbol>£</span>)</label
                   >
-                    <span class="text-gray-400">?</span>
-                    <span
-                      class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
-                    >
-                      Optional. Used for conservative future forecasts (lower
-                      expected returns).
-                    </span>
-                  </span>
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  id="lowGrowth"
-                  placeholder="e.g. 1"
-                  class="input-field"
-                />
-              </div>
-
-              <div>
-                <label for="assetReturn" class="form-label">
-                  Expected Annual Return (%)
-                  <span
-                    class="relative group inline-block align-middle ml-1 cursor-help"
+                  <input
+                    type="number"
+                    step="any"
+                    id="depositAmount"
+                    value="0"
+                    class="input-field"
+                  />
+                </div>
+                <div class="md:col-span-full">
+                  <label for="depositFrequency" class="form-label"
+                    >Deposit Frequency</label
                   >
-                    <span class="text-gray-400">?</span>
-                    <span
-                      class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
-                    >
-                      Optional. Used for future forecasts and estimated passive
-                      income. Leave blank for no growth.
-                    </span>
-                  </span>
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  id="assetReturn"
-                  placeholder="e.g. 4"
-                  class="input-field"
-                />
-              </div>
+                  <select id="depositFrequency" class="input-field">
+                    <option value="none">None</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Forecasts assume contributions are received at the end of each
+                    period.
+                  </p>
+                  <label for="depositLimit" class="form-label mt-2">Total deposits (optional)</label>
+                  <input type="number" id="depositLimit" class="input-field" min="1" step="1"
+                    max="9007199254740991" placeholder="Unlimited" aria-describedby="depositLimitHelp" />
+                  <p id="depositLimitHelp" class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Count from the start date, including past periods. For a one-year
+                    monthly saver, enter 12. Leave blank for unlimited deposits.
+                  </p>
+                  <label for="cashAtMaturity" class="form-label mt-2">
+                    Forecast the balance as cash earning 0% after the final deposit.
+                  </label>
+                  <label class="dark-mode-toggle">
+                    <input type="checkbox" id="cashAtMaturity" class="sr-only" checked />
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  </label>
+                </div>
 
-              <div>
-                <label for="assetAnnualFeeRate" class="form-label">
-                  Annual Platform Fee (%)
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  id="assetAnnualFeeRate"
-                  min="0"
-                  value="0"
-                  placeholder="e.g. 1"
-                  class="input-field"
-                />
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Optional. This annual fee is deducted from each growth scenario in forecasts.
-                </p>
-              </div>
-
-              <div>
-                <label for="assetAnnualFeeCap" class="form-label">
-                  Annual Fee Cap (<span data-currency-symbol>£</span>)
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  id="assetAnnualFeeCap"
-                  min="0"
-                  value="0"
-                  placeholder="e.g. 200"
-                  class="input-field"
-                />
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Optional. If set above 0, yearly platform charges are limited to this maximum.
-                </p>
-              </div>
-
-              <div>
-                <label for="highGrowth" class="form-label">
-                  High Growth Annual Return (%)
-                  <span
-                    class="relative group inline-block align-middle ml-1 cursor-help"
+                <div class="md:col-span-full">
+                  <label for="assetStartDate" class="form-label"
+                    >Start Date</label
                   >
-                    <span class="text-gray-400">?</span>
-                    <span
-                      class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
-                    >
-                      Optional. Used for optimistic future forecasts (higher
-                      expected returns).
-                    </span>
-                  </span>
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  id="highGrowth"
-                  placeholder="e.g. 10"
-                  class="input-field"
-                />
+                  <input type="date" id="assetStartDate" class="input-field" />
+                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Leave blank to start immediately. Forecasts and contributions
+                    begin on the selected date.
+                  </p>
+                </div>
               </div>
-            </div>
+            </details>
+            <details class="entry-options" id="returns">
+              <summary>Growth assumptions<small></small></summary>
+              <div class="grid gap-4 mt-4">
+                  <div>
+                    <label for="lowGrowth" class="form-label">
+                      Low Growth Annual Return (%)
+                      <span
+                        class="relative group inline-block align-middle ml-1 cursor-help"
+                      >
+                        <span class="text-gray-400">?</span>
+                        <span
+                          class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
+                        >
+                          Optional. Used for conservative future forecasts (lower
+                          expected returns).
+                        </span>
+                      </span>
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      id="lowGrowth"
+                      placeholder="e.g. 1"
+                      class="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label for="assetReturn" class="form-label">
+                      Expected Annual Return (%)
+                      <span
+                        class="relative group inline-block align-middle ml-1 cursor-help"
+                      >
+                        <span class="text-gray-400">?</span>
+                        <span
+                          class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
+                        >
+                          Optional. Used for future forecasts and estimated passive
+                          income. Leave blank for no growth.
+                        </span>
+                      </span>
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      id="assetReturn"
+                      placeholder="e.g. 4"
+                      class="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label for="highGrowth" class="form-label">
+                      High Growth Annual Return (%)
+                      <span
+                        class="relative group inline-block align-middle ml-1 cursor-help"
+                      >
+                        <span class="text-gray-400">?</span>
+                        <span
+                          class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
+                        >
+                          Optional. Used for optimistic future forecasts (higher
+                          expected returns).
+                        </span>
+                      </span>
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      id="highGrowth"
+                      placeholder="e.g. 10"
+                      class="input-field"
+                    />
+                  </div>
+              </div>
+            </details>
+            <details class="entry-options" id="charges">
+              <summary>Tax and charges<small></small></summary>
+              <div class="grid gap-4 mt-4">
+                <div class="md:col-span-full">
+                  <label for="assetTaxTreatment" class="form-label">
+                    Tax treatment for UK forecasts
+                  </label>
+                  <select id="assetTaxTreatment" class="input-field">
+                    <option value="tax-free">Tax-free or sheltered (ISA, pension)</option>
+                    <option value="income">Savings interest and bond coupons</option>
+                    <option value="rental-profit">Taxable rental profit (no savings allowance)</option>
+                    <option value="dividend">Taxed as dividends</option>
+                    <option value="capital-gains">Capital gains tax on sale</option>
+                  </select>
+                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Determines how this asset uses your UK allowances and tax band in
+                    projections. Adjust the defaults from the Settings page.
+                  </p>
+                </div>
 
+                  <div>
+                    <label for="assetAnnualFeeRate" class="form-label">
+                      Annual Platform Fee (%)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      id="assetAnnualFeeRate"
+                      min="0"
+                      value="0"
+                      placeholder="e.g. 1"
+                      class="input-field"
+                    />
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      Optional. This annual fee is deducted from each growth scenario in forecasts.
+                    </p>
+                  </div>
+                  <div>
+                    <label for="assetAnnualFeeCap" class="form-label">
+                      Annual Fee Cap (<span data-currency-symbol>£</span>)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      id="assetAnnualFeeCap"
+                      min="0"
+                      value="0"
+                      placeholder="e.g. 200"
+                      class="input-field"
+                    />
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      Optional. If set above 0, yearly platform charges are limited to this maximum.
+                    </p>
+                  </div>
+              </div>
+            </details>
+            <details class="entry-options" id="preferences">
+              <summary>Additional options<small></small></summary>
+              <div class="grid gap-4 mt-4">
+                <div class="md:col-span-full">
+                  <label class="form-label"
+                    >Exclude contributions from Net Cash Flow</label
+                  >
+                  <label class="dark-mode-toggle">
+                    <input type="checkbox" id="excludeNetCashflow" />
+                    <span class="toggle-track"
+                      ><span class="toggle-thumb"></span
+                    ></span>
+                  </label>
+                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Turn on for deposits funded outside your take-home pay, such as employer contributions.
+                  </p>
+                </div>
+
+                <!-- Include in Passive Income toggle (moved below deposit frequency) -->
+                <div class="md:col-span-full">
+                  <label class="form-label"
+                    >Include in Passive Income estimates</label
+                  >
+                  <label class="dark-mode-toggle">
+                    <input type="checkbox" id="includePassive" checked />
+                    <span class="toggle-track"
+                      ><span class="toggle-thumb"></span
+                    ></span>
+                  </label>
+                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    If off, this asset will be excluded from Estimated Passive
+                    Income on the Portfolio Insights page.
+                  </p>
+                </div>
+              </div>
+            </details>
             <div class="flex items-end md:col-span-full">
               <button type="submit" class="btn btn-block btn-green">
                 Add Asset
@@ -785,51 +752,56 @@
                 required
               />
             </div>
-            <div class="md:col-span-full">
-              <label for="liabilityInterest" class="form-label"
-                >Nominal Annual Interest Rate (%)</label
-              >
-              <input
-                type="number"
-                step="any"
-                id="liabilityInterest"
-                value="0"
-                class="input-field"
-              />
-            </div>
-            <div class="md:col-span-full">
-              <label for="liabilityPaymentAmount" class="form-label"
-                >Recurring Payment (<span data-currency-symbol>£</span>)</label
-              >
-              <input
-                type="number"
-                step="any"
-                id="liabilityPaymentAmount"
-                value="0"
-                class="input-field"
-              />
-            </div>
-            <div class="md:col-span-full">
-              <label for="liabilityPaymentFrequency" class="form-label"
-                >Payment Frequency</label
-              >
-              <select id="liabilityPaymentFrequency" class="input-field">
-                <option value="none">None</option>
-                <option value="monthly">Monthly</option>
-                <option value="quarterly">Quarterly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-            </div>
-            <div class="md:col-span-full">
-              <label for="liabilityStartDate" class="form-label"
-                >Start Date</label
-              >
-              <input type="date" id="liabilityStartDate" class="input-field" />
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Leave blank to treat this liability as active immediately.
-                Balances and payments begin on the selected date.
-              </p>
-            </div>
+            <details class="entry-options" id="liabilitySchedule">
+              <summary>Interest and repayments<small></small></summary>
+              <div class="grid gap-4 mt-4">
+                <div class="md:col-span-full">
+                  <label for="liabilityInterest" class="form-label"
+                    >Nominal Annual Interest Rate (%)</label
+                  >
+                  <input
+                    type="number"
+                    step="any"
+                    id="liabilityInterest"
+                    value="0"
+                    class="input-field"
+                  />
+                </div>
+                <div class="md:col-span-full">
+                  <label for="liabilityPaymentAmount" class="form-label"
+                    >Recurring Payment (<span data-currency-symbol>£</span>)</label
+                  >
+                  <input
+                    type="number"
+                    step="any"
+                    id="liabilityPaymentAmount"
+                    value="0"
+                    class="input-field"
+                  />
+                </div>
+                <div class="md:col-span-full">
+                  <label for="liabilityPaymentFrequency" class="form-label"
+                    >Payment Frequency</label
+                  >
+                  <select id="liabilityPaymentFrequency" class="input-field">
+                    <option value="none">None</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+                <div class="md:col-span-full">
+                  <label for="liabilityStartDate" class="form-label"
+                    >Start Date</label
+                  >
+                  <input type="date" id="liabilityStartDate" class="input-field" />
+                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Leave blank to treat this liability as active immediately.
+                    Balances and payments begin on the selected date.
+                  </p>
+                </div>
+              </div>
+            </details>
             <div class="flex items-end md:col-span-full">
               <button type="submit" class="btn btn-block btn-red">
                 Add Liability
@@ -862,7 +834,7 @@
         <div class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">Goal</h3>
           <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
-            Set a wealth goal and target year to guide your forecasting and progress tracking.
+            Add a goal to estimate when you could reach it. A target year is optional and enables stress testing with an asset.
           </p>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div
@@ -887,7 +859,7 @@
               <label
                 for="goalYear"
                 class="text-md font-medium text-gray-700 dark:text-gray-300"
-                >Target Year</label
+                >Target Year (optional)</label
               >
               <input
                 type="number"
@@ -1540,7 +1512,7 @@
             id="snapshotEmptyHint"
             class="text-xs text-gray-500 dark:text-gray-400 mb-4 hidden"
           >
-            Add at least one asset before saving a snapshot.
+            Add an asset before saving a snapshot.
           </p>
           <div class="flex flex-col gap-4">
             <div>
@@ -3312,62 +3284,17 @@
       </div>
     </template>
 
-    <!-- One-off onboarding for Financial Inputs after "Start Now" -->
-    <template id="tpl-onboard-data">
-      <div class="p-4 sm:p-6 max-w-full break-words">
-        <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">Get started: Add your assets</h3>
-        <p class="text-gray-700 dark:text-gray-300 mb-4">
-          To build your forecast, add your assets and set a target on the
-          Financial Inputs page.
-        </p>
-        <ul
-          class="list-disc pl-5 space-y-2 text-gray-700 dark:text-gray-300 mb-4"
-        >
-          <li>
-            Add each asset with an initial value and optional recurring
-            deposits.
-          </li>
-          <li>
-            Set expected growth rates (low / expected / high) for better
-            scenarios.
-          </li>
-          <li>
-            Set a wealth goal and target year to unlock Forecasts and track progress.
-          </li>
-          <li>
-            Choose whether each asset counts toward
-            <b>Estimated Passive Income</b> calculations.
-          </li>
-          <li>
-            Use <b>one-off events (What-If)</b> on the Forecasts page to model
-            bonuses, purchases, or unexpected losses (use negative amounts).
-          </li>
-          <li>
-            Run stress tests from the Forecasts page to simulate
-            market volatility and see how it affects your goal timeline.
-          </li>
-        </ul>
-        <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <button class="btn btn-green w-full sm:w-auto" data-action="focus-asset-form">
-            Add First Asset
-          </button>
-          <button class="btn btn-gray w-full sm:w-auto" data-action="focus-goal">Set Goal</button>
-          <button class="btn btn-gray w-full sm:w-auto" data-action="close-modal">Close</button>
-        </div>
-      </div>
-    </template>
-
     <!-- One-off onboarding for Forecasts when unlocked -->
     <template id="tpl-onboard-forecast">
       <div class="p-4 sm:p-6 max-w-full break-words">
         <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">Explore your forecast</h3>
         <p class="text-gray-700 dark:text-gray-300 mb-4">
-          The Forecasts page projects your wealth over time using your assets, goal, and target year.
+          Your balances and contributions shape this forecast. Add a goal to see when you could reach it. A target year is optional.
         </p>
         <ul class="list-disc pl-5 space-y-2 text-gray-700 dark:text-gray-300 mb-4">
           <li>Use the chart to see low, expected, and high scenarios.</li>
           <li>Add one-off events to model future gains or expenses.</li>
-          <li>Check saved snapshots against today's forecast with the Forecast Progress Check.</li>
+          <li>Compare your net worth with a saved forecast on the Snapshots page.</li>
         </ul>
         <div class="mt-4 flex justify-end">
           <button class="btn btn-green" data-action="close-modal">Got it</button>

@@ -829,7 +829,7 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
 }
 .wealth-accent, .scenario-keys button:nth-child(2) strong, .gain { color: var(--view-gain); }
 .loss { color: var(--view-loss); }
-#forecastOverview progress {
+:is(#forecastOverview, #overviewCards) progress {
   display: block;
   appearance: none;
   width: 100%;
@@ -840,9 +840,9 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
   border-radius: 1rem;
   overflow: hidden;
 }
-#forecastOverview progress::-webkit-progress-bar { background: transparent; }
-#forecastOverview progress::-webkit-progress-value { background: #31d7a2; }
-#forecastOverview progress::-moz-progress-bar { background: #31d7a2; }
+:is(#forecastOverview, #overviewCards) progress::-webkit-progress-bar { background: transparent; }
+:is(#forecastOverview, #overviewCards) progress::-webkit-progress-value { background: #31d7a2; }
+:is(#forecastOverview, #overviewCards) progress::-moz-progress-bar { background: #31d7a2; }
 .progress-caption, .view-tools, .net-total, .snapshot-row, .snapshot-tools, .change-heading {
   display: flex;
   align-items: center;
@@ -1365,4 +1365,40 @@ table tbody tr.comparison-hidden { display: none; }
 @media (max-width: 767px) {
   #settings [data-action="clear-data"] { width: 100%; justify-content: center; }
   :is(#forecastRecommendationsBody,#fireForecastResults) summary { min-height: 44px; }
+}
+
+#welcome { max-width: 36rem; margin-inline: auto; }
+.start-panel, #overviewCards { display: grid; gap: 1rem; }
+.start-panel p:last-child, .entry-options small, #overviewCards small { opacity: .8; }
+#overviewCards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+#overviewCards button {
+  display: flex; flex-direction: column; gap: .6rem; text-align: left;
+  margin: 0; min-width: 0; overflow-wrap: anywhere;
+}
+#overviewCards button:first-child {
+  grid-column: 1 / -1;
+  background-image: linear-gradient(115deg, rgb(49 215 162 / .14), transparent);
+}
+#overviewCards button > span { display: flex; align-items: center; gap: .65rem; font-weight: 600; }
+#overviewCards i:first-child, #setupSteps .fa-circle-check { color: #059669; }
+.dark #overviewCards i:first-child, .dark #setupSteps .fa-circle-check { color: #31d7a2; }
+#overviewCards .fa-chevron-right { margin-left: auto; font-size: .75rem; }
+#overviewCards strong { font-size: 1.5rem; line-height: 1.25; }
+#overviewCards button:first-child strong { font-size: clamp(1.6rem, 6vw, 2.5rem); }
+#overviewCards button:hover, .entry-options[open] { border-color: #10b981; }
+#overviewCards small { font-size: .9rem; }
+#setupSteps[hidden] { display: none; }
+#setupSteps button { min-height: 2.75rem; }
+#setupSteps > button { display: block; width: 100%; text-align: left; }
+#setupSteps > button.btn { text-align: center; margin-top: .5rem; }
+#setupSteps i { margin-right: .5rem; }
+#setupSteps button:disabled { opacity: .7; }
+.entry-options {
+  padding: .85rem; border: 1px solid var(--view-edge); border-radius: .85rem;
+  grid-column: 1 / -1; min-width: 0;
+}
+.entry-options summary { cursor: pointer; font-weight: 600; }
+.entry-options small { display: block; font-size: .8rem; font-weight: 400; margin-top: .25rem; }
+@media (max-width: 767px) {
+  .content-section .card { scroll-margin-top: calc(var(--mobile-header-offset, 0px) + .75rem); }
 }
