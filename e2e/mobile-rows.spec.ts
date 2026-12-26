@@ -130,6 +130,8 @@ test('mobile icon choices are specific to the entry and fit the picker', async (
     ['Assets', 'asset', ['Savings', 'Property', 'Pension'], ['Shopping', 'Bills', 'Debt', 'Vehicle', 'Business']],
     ['Liabilities', 'liability', ['Mortgage', 'Credit card', 'Student loan'], ['Salary', 'Savings', 'Car finance']],
   ] as const) {
+    await page.locator('#inputTabs').getByText(card, { exact: true }).tap();
+    await page.locator('#inputAdd').tap();
     await expandCard(page, new RegExp('^' + card + '$'));
     const picker = page.locator('#' + id + 'Icon .icon-choices');
     await expect(picker).toBeVisible();
@@ -139,4 +141,17 @@ test('mobile icon choices are specific to the entry and fit the picker', async (
     for (const label of excluded) expect(choices).not.toContain(label);
     expect(await picker.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
+});
+
+test('search updates the visible asset count and total', async ({ page }) => {
+  await page.locator('[data-view="data-entry"]').tap();
+  const search = page.getByRole('searchbox', { name: 'Search assets' });
+  await search.fill('pens');
+  await expect(page.locator('#assetTableBody tr:visible')).toHaveCount(1);
+  await expect(page.locator('.selected-input .entry-count')).toHaveText('1 of 2');
+  await expect(page.locator('.selected-input .input-tools strong')).toHaveText('£100.00');
+  await search.fill('missing');
+  await expect(page.locator('.selected-input .input-tools small')).toHaveText('No matches.');
+  await search.clear();
+  await expect(page.locator('#assetTableBody tr:visible')).toHaveCount(2);
 });

@@ -570,6 +570,7 @@ window.addEventListener("load", () => {
             const name = input.value.trim();
             const detailed = assets.map((a) => ({
               name: a.name,
+              portfolioIcon: a.portfolioIcon,
               value: calculateCurrentValue(a),
             }));
             const total = detailed.reduce((sum, a) => sum + a.value, 0);
@@ -581,6 +582,9 @@ window.addEventListener("load", () => {
               value: total,
               netWorth: calculateNetWorth(),
               assets: detailed,
+              liabilities: liabilities.map(loan => ({
+                name: loan.name, value: calculateCurrentLiability(loan), portfolioIcon: loan.portfolioIcon,
+              })),
               forecast: getSnapshotForecastSeries(scenarios),
               goalAchievementDates: getGoalAchievementDatesFromScenarios(scenarios),
             });
@@ -846,6 +850,7 @@ window.addEventListener("load", () => {
 
   // Enable collapsible cards
   setupCardCollapsing();
+  setupMobileInputs();
 
   // Remove stray leading whitespace from card headings for consistent layout
   normalizeCardHeadings();

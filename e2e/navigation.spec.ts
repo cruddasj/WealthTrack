@@ -125,6 +125,8 @@ test('phone navigation and profile dialogs fit a narrow screen', async ({ page }
   await expect(page.locator('body')).toHaveCSS('--mobile-header-offset', header!.height + 'px');
   const menu = page.getByRole('button', { name: 'Main menu' });
   await expect(menu).toBeVisible();
+  await page.locator('[data-category="income"]').click();
+  await page.locator('#inputAdd').click();
   const field = page.locator('#incomeName');
   await expect(field).toBeVisible();
   expect((await field.boundingBox())!.width).toBeGreaterThan(250);

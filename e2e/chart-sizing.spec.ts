@@ -13,6 +13,7 @@ for (const [section, title, id] of [
     await page.click('#menu-toggle');
     await page.click('nav button:has-text("Financial Inputs")');
     await expandCard(page, /^Assets$/);
+    await page.click('#inputAdd');
     await page.fill('#assetName', 'Savings');
     await page.fill('#assetValue', '1234567');
     await page.click('button:has-text("Add Asset")');

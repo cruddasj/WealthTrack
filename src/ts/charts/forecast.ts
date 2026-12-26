@@ -17,7 +17,7 @@ function forecastTick(value) {
   return shortMoney(value);
 }
 
-let sheetPoint: { datasetIndex: number; index: number } | null = null;
+let sheetPoint: { datasetIndex: number; index: number; step: (offset: number) => void } | null = null;
 
 const GoalMarkers = {
   id: "goalMarkers",
@@ -211,10 +211,25 @@ function setupForecastSheet() {
     );
     closing.onfinish = () => sheet.close();
   };
-  let startY = 0;
-  on(handle, "touchstart", e => { startY = e.touches[0].clientY; });
+  on($("prevMonth"), "click", () => sheetPoint?.step(-1));
+  on($("nextMonth"), "click", () => sheetPoint?.step(1));
+  let origin: Touch | null = null;
+  sheet.addEventListener("touchstart", e => { origin = e.touches.length === 1 ? e.touches[0] : null; }, { capture: true });
+  on(sheet, "touchcancel", () => { origin = null; });
+  on(sheet, "touchend", e => {
+    if (!origin || closing) return;
+    const dx = e.changedTouches[0].clientX - origin.clientX;
+    const dy = e.changedTouches[0].clientY - origin.clientY;
+    origin = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (e.cancelable) e.preventDefault();
+      sheetPoint?.step(dx < 0 ? 1 : -1);
+    }
+  });
   on(handle, "touchend", e => {
-    if (e.changedTouches[0].clientY - startY > 48) dismiss();
+    if (!origin) return;
+    const dy = e.changedTouches[0].clientY - origin.clientY;
+    if (dy > 48 && dy > Math.abs(e.changedTouches[0].clientX - origin.clientX)) dismiss();
   });
   on($("closeSheet"), "click", dismiss);
   on(sheet, "click", e => {
@@ -247,6 +262,21 @@ function showForecastSheet(chart, hit, rows) {
   $("sheetTotal").textContent = fmtCurrency(point.y);
   $("sheetGoal").textContent = dataset.goalIndex === index
     ? `Goal ${fmtCurrency(goalValue)} · Above goal ${fmtCurrency(moneyDifference(point.y, goalValue))}` : "";
+  const previous = dataset.data[index - 1];
+  const delta = $("sheetDelta");
+  delta.textContent = "";
+  if (previous) {
+    const change = moneyDifference(point.y, previous.y);
+    delta.className = change > 0 ? "gain" : change < 0 ? "loss" : "";
+    delta.textContent = signedMoney(change) + " vs " +
+      new Date(previous.x).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+  }
+  const available = (i: number) => {
+    const date = dataset.data[i]?.x;
+    return date != null && +date >= chart.scales.x.min && +date <= chart.scales.x.max;
+  };
+  $("prevMonth").disabled = !available(index - 1);
+  $("nextMonth").disabled = !available(index + 1);
   const list = $("sheetRows");
   list.replaceChildren();
   for (const row of rows) {
@@ -257,13 +287,24 @@ function showForecastSheet(chart, hit, rows) {
     name.textContent = row.name;
     const value = document.createElement("strong");
     value.textContent = index >= (row.cashFrom ?? Infinity) ? "Moved to cash" : fmtCurrency(row[key][index]);
+    if (previous && index < (row.cashFrom ?? Infinity)) {
+      const diff = moneyDifference(row[key][index], row[key][index - 1]);
+      const change = document.createElement("small");
+      change.className = diff > 0 ? "gain" : diff < 0 ? "loss" : "";
+      change.textContent = signedMoney(diff);
+      value.append(change);
+    }
     line.append(name, value);
     list.append(line);
   }
   const sheet = $("forecastSheet");
-  sheet.showModal();
+  if (!sheet.open) sheet.showModal();
   list.scrollTop = 0;
-  sheetPoint = { datasetIndex, index };
+  sheetPoint = { datasetIndex, index, step(offset) {
+    const next = index + offset;
+    if (sheet.open && available(next)) showForecastSheet(chart, { datasetIndex, index: next }, rows);
+  } };
+  chart.setActiveElements([]);
   chart.draw();
   // Keep the selection above the sheet, even when the chart is low on screen.
   const y = chart.canvas.getBoundingClientRect().top + chart.getDatasetMeta(datasetIndex).data[index].y;

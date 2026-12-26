@@ -1,0 +1,113 @@
+// Keep the original forms and rows so validation, edit indices and desktop
+// preferences survive a change in viewport size.
+function setupMobileInputs() {
+  const tabs = $("inputTabs");
+  const add = $("inputAdd");
+  const mobile = matchMedia("(max-width: 767px)");
+  const categories = {
+    income: () => incomes,
+    expense: () => expenses,
+    asset: () => assets,
+    liability: () => liabilities,
+  };
+  type Category = keyof typeof categories;
+  let selected: Category = "asset";
+  const panels = (Object.keys(categories) as Category[]).map(key => {
+    const form = $(key + "Form");
+    const card = form.closest(".card");
+    const body = $(key + "TableBody");
+    const button = tabs.querySelector('[data-category="' + key + '"]');
+    card.classList.add("input-panel");
+    const tools = document.createElement("div");
+    tools.className = "input-tools";
+    const monthly = key === "income" || key === "expense";
+    tools.innerHTML = `
+      <div class="sheet-row"><span class="entry-count"></span><strong></strong></div>
+      <div class="sheet-row">
+        <input type="search" class="input-field" placeholder="Search ${button.textContent.toLowerCase()}" aria-label="Search ${button.textContent.toLowerCase()}">
+        ${key === "asset" ? "" : `<select class="input-field" aria-label="Sort ${button.textContent.toLowerCase()}">
+          <option value="name">Name A–Z</option>
+          <option value="high">Highest first</option>
+          <option value="low">Lowest first</option>
+        </select>`}
+      </div><small role="status"></small>`;
+    body.closest(".overflow-x-auto").before(tools);
+    const search = tools.querySelector("input");
+    const order = tools.querySelector("select");
+    const refresh = () => {
+      if (!mobile.matches) return;
+      const entries = categories[key]();
+      const values = entries.map(item => monthly
+        ? (getStartDate(item) <= Date.now() ? monthlyFrom(item.frequency, item.amount || 0) : 0)
+        : key === "asset" ? calculateCurrentValue(item) : calculateCurrentLiability(item));
+      const query = search.value.trim().toLocaleLowerCase();
+      const indices = entries.map((_, i) => i);
+      if (order) {
+        indices.sort((a, b) => order.value === "name"
+          ? String(entries[a].name ?? "").localeCompare(entries[b].name ?? "")
+          : (values[a] - values[b]) * (order.value === "low" ? 1 : -1));
+      }
+      const ranks = new Map(indices.map((i, rank) => [i, rank]));
+      let count = 0;
+      let total = 0;
+      for (const row of body.rows) {
+        const index = Number(row.dataset.index);
+        const match = String(entries[index]?.name ?? "").toLocaleLowerCase().includes(query);
+        row.classList.toggle("filtered-out", !match);
+        if (order) row.style.order = String(ranks.get(index));
+        if (match) {
+          total += values[index] || 0;
+          count++;
+        }
+      }
+      tools.querySelector(".entry-count").textContent = query ? count + " of " + entries.length : "Total · " + count;
+      tools.querySelector("strong").textContent = fmtCurrency(total) + (monthly ? " / month" : "");
+      tools.querySelector("small").textContent = !entries.length ? "No entries yet." : !count ? "No matches." : "";
+      search.parentElement.hidden = !entries.length;
+    };
+    search.oninput = refresh;
+    if (order) order.onchange = refresh;
+    new MutationObserver(refresh).observe(body, { childList: true });
+    button.onclick = () => {
+      selected = key;
+      sync();
+    };
+    on(form, "reset", () => {
+      search.value = "";
+      card.classList.remove("adding");
+      if (mobile.matches && selected === key) sync();
+    });
+    return { key, card, form, button, refresh };
+  });
+  function sync() {
+    for (const { key, card, button, refresh } of panels) {
+      const active = selected === key;
+      button.setAttribute("aria-pressed", String(active));
+      card.classList.toggle("selected-input", active);
+      if (!mobile.matches || !active) continue;
+      card._wtExpandWithoutPersist();
+      const adding = card.classList.contains("adding");
+      add.textContent = adding ? "Cancel" : "+ Add " + key;
+      add.setAttribute("aria-expanded", String(adding));
+      add.setAttribute("aria-controls", key + "Form");
+      refresh();
+    }
+  }
+  function resize() {
+    const focused = panels.find(panel => panel.form.contains(document.activeElement));
+    if (mobile.matches && focused) {
+      selected = focused.key;
+      focused.card.classList.add("adding");
+    }
+    sync();
+  }
+  add.onclick = () => {
+    const panel = panels.find(item => item.key === selected);
+    const adding = panel.card.classList.toggle("adding");
+    if (!adding) panel.form.reset();
+    sync();
+    if (adding) $(selected + "Name").focus();
+  };
+  mobile.addEventListener("change", resize);
+  sync();
+}

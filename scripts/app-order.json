@@ -17,6 +17,7 @@
   "ui/visibility",
   "ui/tables",
   "ui/mobile-tables",
+  "ui/mobile-inputs",
   "snapshots/history",
   "snapshots/comparison",
   "charts/forecast",

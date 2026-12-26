@@ -79,7 +79,18 @@ function determineNextVersion({ latestTag, changelogMarkdown, changelogJson }) {
     return highestDiscovered;
   }
 
+  // Only an unreleased entry can request a minor bump. The release job
+  // replaces its placeholder, so subsequent releases resume patch bumps.
   if (latestParsed) {
+    let pending;
+    try {
+      pending = JSON.parse(changelogJson || '[]')[0];
+    } catch {
+      // A malformed changelog already falls back to the tag above.
+    }
+    if (pending?.version === '[NEXT_VERSION]' && pending.release === 'minor') {
+      return `${latestParsed.major}.${latestParsed.minor + 1}.0`;
+    }
     return `${latestParsed.major}.${latestParsed.minor}.${latestParsed.patch + 1}`;
   }
 

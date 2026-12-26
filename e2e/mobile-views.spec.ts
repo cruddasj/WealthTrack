@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
     }));
     localStorage.setItem('wealthtrack:assets', JSON.stringify(assets));
     localStorage.setItem('wealthtrack:snapshots', JSON.stringify([
-      { name: 'Later', date: '2026-12-24', netWorth: 120, value: 140, assets: [{ name: 'Fund', value: 140 }] },
+      { name: 'Later', date: '2026-12-24', netWorth: 120, value: 140, liabilities: [{ name: 'Mortgage', value: 20 }], assets: [{ name: 'Fund', value: 140 }] },
       { name: 'Earlier', date: '2025-12-24', netWorth: 100, value: 130,
         assets: [{ name: 'Cash', value: 30 }, { name: 'Fund', value: 100 }] },
     ]));
@@ -51,6 +51,20 @@ test('dock and scrollable forecast breakdown on touch screens', async ({ page })
   const selectedY = (await chart.boundingBox())!.y + point.y;
   expect(selectedY).toBeLessThan((await page.locator('#forecastSheet').boundingBox())!.y);
   expect(selectedY).toBeGreaterThan((await page.locator('#mobileHeader').boundingBox())!.height);
+  const month = await page.locator('#sheetDate').textContent();
+  const total = await page.locator('#sheetTotal').textContent();
+  await page.locator('#nextMonth').tap();
+  await expect(page.locator('#sheetDate')).not.toHaveText(month!);
+  await expect(page.locator('#sheetTotal')).not.toHaveText(total!);
+  await expect(page.locator('#sheetDelta')).toContainText('vs');
+  await expect(list.locator('small')).toHaveCount(22);
+  await list.evaluate(el => {
+    const finger = (clientX: number) => new Touch({ identifier: 1, target: el, clientX, clientY: 50 });
+    el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [finger(30)] }));
+    el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [finger(150)] }));
+  });
+  await expect(page.locator('#sheetDate')).toHaveText(month!);
+  await expect(page.locator('#sheetTotal')).toHaveText(total!);
   await page.locator('#closeSheet').tap();
   await expect(page.locator('#forecastSheet')).toBeHidden();
   await page.locator('.view-tools summary').tap();
@@ -62,18 +76,17 @@ test('compare snapshots in either order and return to history', async ({ page })
   await page.locator('[data-view="snapshots"]').tap();
   await expandCard(page, 'Snapshot History');
   await page.locator('#historyTabs').getByText('Compare').tap();
-  const choices = page.locator('#snapshotChoices');
-  await choices.getByText('Later').tap();
-  await choices.getByText('Earlier').tap();
+  await expect(page.locator('#pairSummary')).toContainText('Mortgage (debt)');
+  await page.selectOption('#pairTo', '2025-12-24');
+  await expect(page.locator('#pairFrom')).toHaveValue('2025-12-24');
+  await expect(page.locator('#pairTo')).toHaveValue('2026-12-24');
   const summary = page.locator('#pairSummary');
   await expect(summary).toContainText('+£20.00');
   await expect(summary).toContainText('20%');
-  await expect(summary.locator('strong.gain')).toHaveText('+£40.00');
+  await expect(summary.locator('strong.gain')).toHaveText(['+£40.00', '+£10.00']);
   await expect(summary.locator('strong.loss')).toHaveText('-£30.00');
-  await page.locator('#clearPair').tap();
-  await expect(choices.locator('[aria-pressed=true]')).toHaveCount(0);
-  await choices.getByText('Earlier').tap();
-  await choices.getByText('Current portfolio').tap();
+  await expect(summary).toContainText('Combined debts');
+  await page.selectOption('#pairTo', 'current');
   await expect(summary).toContainText('+£2,100.00');
   await page.locator('#historyTabs').getByText('History').tap();
   await expect(page.locator('#snapshotUl')).toBeVisible();
