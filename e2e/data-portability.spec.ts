@@ -95,4 +95,60 @@ test.describe('Data portability', () => {
     await expect(page.locator('#profileSelect')).toContainText('Default');
     await expect(page.locator('#profileSelect')).not.toContainText('Travel Fund');
   });
+
+  test('restores the exported asset details, selections and font', async ({ page }) => {
+    const asset = {
+      name: 'Regular saver', value: 1000, portfolioIcon: 'Bank', dateAdded: 1700000000000,
+      depositLimit: 12, originalDeposit: 100, frequency: 'monthly', cashAtMaturity: false,
+      return: 5, lowGrowth: 3, highGrowth: 6, annualFeeCap: 25, annualFeeRate: 0.2,
+      excludeNetCashflow: true, includeInPassive: true,
+    };
+    const profile = {
+      id: 123, name: 'Saver', scenarioEventsEnabled: false,
+      passiveIncomeAssetSelection: [asset.dateAdded],
+      assets: [asset, { name: 'Cash', dateAdded: asset.dateAdded + 1, value: 500 }],
+      snapshots: [{ name: 'Opening', date: '2025-01-01', assets: [asset], value: 1000 }],
+    };
+    await page.evaluate(profile => {
+      localStorage.setItem('wealthtrack:profiles', JSON.stringify([profile]));
+      localStorage.setItem('wealthtrack:font', 'Lato');
+    }, profile);
+    await page.reload();
+    await navigateTo(page, 'Settings & Data', '#settings');
+    await expandCard(page, 'Export Data');
+    const pending = page.waitForEvent('download');
+    await page.click('#exportBtn');
+    const file = await (await pending).path();
+    const backup = JSON.parse(fs.readFileSync(file, 'utf8'));
+    expect(backup).toMatchObject({ font: 'Lato', profiles: [profile], activeProfileId: 123 });
+
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await navigateTo(page, 'Settings & Data', '#settings');
+    await expandCard(page, 'Import Data');
+    await page.setInputFiles('#importFile', {
+      name: 'backup.json', mimeType: 'application/json', buffer: fs.readFileSync(file),
+    });
+    await expect(page.locator('#importProfileOptions')).toContainText('Saver');
+    await page.click('button[data-action="import-data"]');
+    await page.click('button[data-ok]');
+    await page.reload();
+    await expect(page.locator('#fontSelect')).toHaveValue('Lato');
+    await expect(page.locator('#scenarioEventsToggle')).not.toBeChecked();
+    const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('wealthtrack:profiles')!));
+    expect(restored).toMatchObject(backup.profiles);
+  });
+
+  test('can back up preferences before adding financial records', async ({ page }) => {
+    await navigateTo(page, 'Settings & Data', '#settings');
+    await expandCard(page, 'Layout Settings');
+    await page.selectOption('#fontSelect', 'Roboto');
+    await expandCard(page, 'Export Data');
+    const pending = page.waitForEvent('download');
+    await page.click('#exportBtn');
+    const file = await (await pending).path();
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toMatchObject({
+      font: 'Roboto', profiles: [{ assets: [] }],
+    });
+  });
 });

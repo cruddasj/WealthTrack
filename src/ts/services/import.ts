@@ -105,6 +105,8 @@ function normalizeImportedProfile(profile, index = 0): Profile {
 }
 
 function prepareImportedProfiles(data) {
+  const font = fontSelect && Array.from(fontSelect.options as HTMLOptionsCollection)
+    .some(option => option.value === data?.font) ? data.font : undefined;
   if (Array.isArray(data?.profiles) && data.profiles.length > 0) {
     const normalized = data.profiles.map((profile, index) =>
       normalizeImportedProfile(profile, index),
@@ -114,33 +116,16 @@ function prepareImportedProfiles(data) {
       normalized.find((p) => p.id == activeCandidate)?.id ||
       normalized[0]?.id ||
       null;
-    return { profiles: normalized, activeProfileId: active };
+    return { font, profiles: normalized, activeProfileId: active };
   }
   const fallbackProfile = normalizeImportedProfile(
     {
-      id: data?.id ?? Date.now(),
+      ...data,
       name: data?.name || data?.profileName || "Imported",
-      assets: data?.assets,
-      incomes: data?.incomes,
-      expenses: data?.expenses,
-      liabilities: data?.liabilities,
-      snapshots: data?.snapshots,
-      simEvents: data?.simEvents,
-      goalValue: data?.goalValue,
-      goalTargetDate: data?.goalTargetDate,
-      inflationRate: data?.inflationRate,
-      fireExpenses: data?.fireExpenses,
-      fireExpensesFrequency: data?.fireExpensesFrequency,
-      fireWithdrawalRate: data?.fireWithdrawalRate,
-      fireProjectionYears: data?.fireProjectionYears,
-      fireForecastCosts: data?.fireForecastCosts,
-      fireForecastFrequency: data?.fireForecastFrequency,
-      fireForecastInflation: data?.fireForecastInflation,
-      fireForecastRetireDate: data?.fireForecastRetireDate,
     },
     0,
   );
-  return { profiles: [fallbackProfile], activeProfileId: fallbackProfile.id };
+  return { font, profiles: [fallbackProfile], activeProfileId: fallbackProfile.id };
 }
 
 function parseImportPayload(rawContent, password) {

@@ -8,6 +8,10 @@ function switchProfile(id, { showFeedback = false } = {}) {
   liabilities = activeProfile.liabilities || [];
   snapshots = activeProfile.snapshots || [];
   simEvents = activeProfile.simEvents || [];
+  applyScenarioEventsEnabled(activeProfile.scenarioEventsEnabled ?? true, {
+    persistChoice: false,
+    refresh: false,
+  });
   goalValue = activeProfile.goalValue || 0;
   goalTargetDate = activeProfile.goalTargetDate || null;
   inflationRate =

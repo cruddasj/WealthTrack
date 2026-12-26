@@ -30,12 +30,6 @@ function updateEmptyStates() {
   if (snapBtn) snapBtn.disabled = !(hasAssets || hasLiabs);
   if (snapHint) snapHint.classList.toggle("hidden", hasAssets || hasLiabs);
 
-  // Export gating
-  const expBtn = $("exportBtn");
-  const expHint = $("exportEmptyHint");
-  if (expBtn) expBtn.disabled = !hasAnyData;
-  if (expHint) expHint.classList.toggle("hidden", hasAnyData);
-
   // Events hint
   const evHint = $("eventsHint");
   if (evHint) evHint.classList.toggle("hidden", hasAssets || hasLiabs);
@@ -55,8 +49,6 @@ function updateEmptyStates() {
   const progressCard = $("progressCheckCard");
   if (progressCard)
     progressCard.hidden = snapshots.length === 0 || !canForecast;
-  const exportCard = $("exportCard");
-  if (exportCard) exportCard.hidden = isFresh;
   const futurePortfolioCard = $("futurePortfolioCard");
   if (futurePortfolioCard) futurePortfolioCard.hidden = !hasAssets;
   const stressTestCard = $("StressTestCard");
