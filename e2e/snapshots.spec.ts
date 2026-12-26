@@ -115,6 +115,7 @@ test.describe('Snapshots', () => {
 
     await page.locator('#progressCheckSelect').selectOption({ index: 0 });
     await expect(page.locator('#progressCheckResult')).toContainText('Current Net Worth');
+    await expect(page.locator('#progressCheckResult .sheet-row')).toHaveText([/Low growth.*On track/, /Expected growth.*On track/, /High growth.*On track/]);
     await expect(page.locator('#progressCheckResult')).toContainText('£2,345,678.90');
   });
 });
@@ -217,4 +218,29 @@ test('reloading a saved forecast respects payment dates, month rollover and expi
     await expect(page.locator('#progressCheckResult')).toContainText(expected);
   }
   await expect(page.locator('#progressCheckResult')).not.toContainText('Difference');
+});
+
+test('backfill assets and debts on a fresh profile without inventing projections', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  await page.click('nav [data-target="snapshots"]');
+  await expandCard(page, 'Save Snapshot');
+  await page.click('#saveSnapshotCard summary');
+  await page.fill('[name=titleText]', 'Year end');
+  await page.fill('[name=pastDate]', '2020-12-31');
+  await page.getByLabel('Balance name').fill('Savings');
+  await page.getByLabel('Balance amount').fill('1200');
+  await page.click('#addBalance');
+  await page.getByLabel('Balance type').last().selectOption('Debt');
+  await page.getByLabel('Balance name').last().fill('Loan');
+  await page.getByLabel('Balance amount').last().fill('200');
+  await page.click('#historicForm [type=submit]');
+  await expect(page.locator('#modal-body')).toContainText('Historic snapshot saved');
+  await page.reload();
+  await expandCard(page, 'Snapshot History');
+  await expect(page.locator('#snapshotUl')).toContainText('£1,000.00');
+  const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('wealthtrack:profiles')!)[0]);
+  expect(profile.snapshots[0].forecast).toBeUndefined();
+  expect(profile.assets).toHaveLength(0);
+  expect(profile.snapshots[0].value).toBe(1200);
 });

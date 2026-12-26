@@ -14,13 +14,6 @@ function navigateTo(viewId, options: { expandCards?: boolean } = {}) {
     showAlert("Add at least one asset to view Portfolio Insights.");
     viewId = "data-entry";
   }
-  if (
-    viewId === "snapshots" &&
-    !(assets.length || liabilities.length || snapshots.length)
-  ) {
-    showAlert("Add some financial data before using Snapshots.");
-    viewId = "data-entry";
-  }
   document
     .querySelectorAll("nav button")
     .forEach((b) => {
@@ -405,6 +398,11 @@ function setupDesktopNavigation() {
       const matches = words.every(word => name.includes(word));
       card.classList.toggle("calculator-filtered", !matches);
       if (matches) count++;
+    });
+    document.querySelectorAll("#calculators .calc-group").forEach(group => {
+      let card = group.nextElementSibling;
+      while (card?.classList.contains("calculator-filtered")) card = card.nextElementSibling;
+      group.classList.toggle("calculator-filtered", !card?.classList.contains("card"));
     });
     status.textContent = !words.length ? "" : count ? count + " found" : "No matching calculators.";
     refreshLinks();

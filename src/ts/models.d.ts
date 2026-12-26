@@ -39,6 +39,8 @@ interface Snapshot {
   assets: Pick<Asset, "name" | "value" | "portfolioIcon">[];
   liabilities?: Pick<Liability, "name" | "value" | "portfolioIcon">[];
   forecast?: ForecastPoint[];
+  lowForecast?: ForecastPoint[];
+  highForecast?: ForecastPoint[];
   expectedForecast?: ForecastPoint[];
   goalAchievementDates?: Record<string, string | null>;
 }

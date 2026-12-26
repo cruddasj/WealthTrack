@@ -276,7 +276,7 @@ function formatGrossNetRate(gross: number, net: number) {
   if (!Number.isFinite(grossNum)) return "0%";
   if (!Number.isFinite(netNum)) return formatPercent(grossNum);
   if (formatPercent(grossNum) === formatPercent(netNum)) return formatPercent(grossNum);
-  return `${formatPercent(grossNum)} → ${formatPercent(netNum)} after tax`;
+  return `${formatPercent(grossNum)} gross, ${formatPercent(netNum)} after tax`;
 }
 
 function getGrossRate(asset: Asset, scenario: string) {

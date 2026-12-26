@@ -57,7 +57,7 @@ describe('Utility/Tax Functions', () => {
   test('formatGrossNetRate', () => {
     expect(app.formatGrossNetRate(5.5)).toBe('5.5%');
     expect(app.formatGrossNetRate('invalid')).toBe('0%');
-    expect(app.formatGrossNetRate(5.5, 4.4)).toBe('5.5% → 4.4% after tax');
+    expect(app.formatGrossNetRate(5.5, 4.4)).toBe('5.5% gross, 4.4% after tax');
     expect(app.formatGrossNetRate(5.5, 5.5)).toBe('5.5%');
     expect(app.formatGrossNetRate(5.5, 'invalid')).toBe('5.5%');
   });

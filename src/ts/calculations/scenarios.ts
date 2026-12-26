@@ -166,21 +166,21 @@ function buildForecastScenarios(yearsOverride = null, opts: { passiveOnly?: bool
   return scenarios;
 }
 
-function getSnapshotForecastSeries(scenarios) {
+function getSnapshotForecastSeries(scenarios, scenario = "base") {
   // Save only investment growth between points. Cash, debt payments, new
   // holdings and one-off events belong to their exact forecast boundaries.
   const growth = scenarios.labels.map(() => 0);
   for (const row of scenarios.assetDetails) {
     if (!row.annualRates) continue;
-    const step = Forecast.growthStep(row.annualRates.base, row.tax?.base);
+    const step = Forecast.growthStep(row.annualRates[scenario], row.tax?.[scenario]);
     for (let i = 1; i < growth.length; i++) {
-      const opening = row.base[i - 1];
+      const opening = row[scenario][i - 1];
       growth[i] += step(opening) - opening;
     }
   }
   return scenarios.labels.map((label, index) => ({
     date: label.toISOString(),
-    value: scenarios.base[index],
+    value: scenarios[scenario][index],
     growth: growth[index],
   }));
 }

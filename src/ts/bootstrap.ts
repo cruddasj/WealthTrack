@@ -588,6 +588,8 @@ window.addEventListener("load", () => {
                 name: loan.name, value: calculateCurrentLiability(loan), portfolioIcon: loan.portfolioIcon,
               })),
               forecast: getSnapshotForecastSeries(scenarios),
+              lowForecast: getSnapshotForecastSeries(scenarios, "low"),
+              highForecast: getSnapshotForecastSeries(scenarios, "high"),
               goalAchievementDates: getGoalAchievementDatesFromScenarios(scenarios),
             });
             showAllSnapshots = false;
@@ -854,6 +856,7 @@ window.addEventListener("load", () => {
   setupCardCollapsing();
   setupInputTools();
   setupDesktopNavigation();
+  setupHistoricSnapshots();
 
   // Remove stray leading whitespace from card headings for consistent layout
   normalizeCardHeadings();

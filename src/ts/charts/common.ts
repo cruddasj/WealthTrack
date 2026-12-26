@@ -148,7 +148,17 @@ const HtmlLegend = {
   id: "htmlLegend",
   afterUpdate(chart, _args, options) {
     if (!options.containerID) return;
+    const allocation = options.containerID === "assetBreakdownLegend";
+    const values = chart.data.datasets[0]?.data || [];
+    const visibleValues = allocation ? values.filter((_, i) => chart.getDataVisibility(i)) : [];
+    const total = visibleValues.reduce((sum, value) => sum + value, 0);
+    if (allocation && $("allocationCentre")) {
+      const count = visibleValues.length;
+      $("allocationCentre").innerHTML = `Total<strong>${fmtCurrency(total)}</strong>${count} ${count === 1 ? "asset" : "assets"}`;
+    }
     $(options.containerID)?.querySelectorAll("button").forEach((button, i) => {
+      if (allocation) button.querySelector("small").textContent = !chart.getDataVisibility(i)
+        ? "Hidden" : (total ? +(100 * values[i] / total).toFixed(2) : 0) + "%";
       const visible = chart.config.type === "bar" ? chart.isDatasetVisible(i) : chart.getDataVisibility(i);
       button.setAttribute("aria-pressed", String(visible));
     });

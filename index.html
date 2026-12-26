@@ -205,7 +205,7 @@
             Portfolio Insights
           </span>
         </button>
-        <button class="nav-btn hidden" data-target="snapshots">
+        <button class="nav-btn" data-target="snapshots">
           <span class="flex items-center">
             <i class="fa-solid fa-camera h-5 w-5 mr-3"></i>
             Snapshots
@@ -1150,12 +1150,11 @@
         <div id="forecastRecommendationsCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Suggested Milestones</h3>
           <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
-            We blend the low, expected, and high growth forecasts to surface rounded milestones for the next 1, 3, and 5 years
-            so you can see what the projections suggest.
+            These milestones are based on the low, expected and high growth forecasts for the next 1, 3 and 5 years.
           </p>
           <p class="text-xs text-gray-600 dark:text-gray-400 mb-4">
             Figures are averaged across scenarios and usually rounded to the nearest £10,000. When the high growth outlook leaves
-            headroom, we round up to the next £100,000 and flag it as an optimistic stretch goal.
+            headroom, the stretch goal rounds up to the next £100,000.
           </p>
           <div id="forecastRecommendationsBody" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
         </div>
@@ -1163,8 +1162,8 @@
         <div id="StressTestCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Stress Testing (Monte Carlo Simulations)</h3>
           <p class="text-gray-700 dark:text-gray-300 text-sm">
-            We run at least five simulations with random market changes of up to 15% in either direction.
-            Each simulation records when you first reach your goal. We suggest the latest of those dates.
+            The stress test runs at least five simulations with random market changes of up to 15% in either direction.
+            Each simulation records when you first reach your goal. The suggested date is the latest of those dates.
             Runs that miss the goal count towards the success rate but have no date.
           </p>
           <form
@@ -1228,9 +1227,7 @@
           </p>
           <div class="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-100 text-xs rounded-lg p-3 mb-4">
             Mark at least one asset as “Passive Income” for this card to use its
-            forecasts. Living costs should be entered in today's money. We adjust
-            them for inflation and optionally begin checking from your intended
-            retirement date.
+            forecasts. Living costs should be entered in today's money. The forecast adjusts them for inflation and can start checking from your intended retirement date.
           </div>
           <form id="fireForecastForm" class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
             <div>
@@ -1366,7 +1363,7 @@
           <div class="card-body">
             <div class="flex flex-col gap-4 mb-4">
               <p class="text-sm text-gray-700 dark:text-gray-300 md:max-w-2xl">
-                Monthly income less expenses, average loan repayments and included savings contributions. Do not also enter repayments as expenses.
+                See how much of your monthly income is left after expenses, average loan repayments and savings contributions. A negative balance means outgoings exceed income. Leave loan repayments out of expenses to avoid counting them twice.
               </p>
               <div
                 class="flex flex-col items-center justify-center gap-1 p-4 rounded-lg bg-gray-100 dark:bg-gray-700 text-center stat-box w-full"
@@ -1445,8 +1442,7 @@
         <div class="card" id="passiveIncomeCard">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">Estimated Passive Income</h3>
           <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
-            Based on expected annual returns after tax and current values. Update your tax
-            settings to change these net figures.
+            See how much your selected assets could earn after tax, based on their expected returns. Choose a date to estimate future earnings. Growth in value may not be paid out as cash.
           </p>
           <div class="mb-4">
             <label for="passiveIncomeDate" class="form-label"
@@ -1576,6 +1572,17 @@
               Take Snapshot
             </button>
           </div>
+          <details class="mt-5">
+            <summary class="cursor-pointer font-semibold">Add a historic snapshot</summary>
+            <form id="historicForm" class="grid gap-4 mt-4">
+              <p class="text-sm">Enter balances from a past date. This adds a history entry without changing your current portfolio or creating a forecast.</p>
+              <label>Name<input class="input-field" name="titleText" required maxlength="100" pattern="[^&lt;&gt;]*" placeholder="e.g. Year end"></label>
+              <label>Snapshot date<input class="input-field" name="pastDate" type="date" required></label>
+              <div id="pastBalances" class="grid gap-3"></div>
+              <button type="button" id="addBalance" class="btn btn-gray">+ Add asset or debt</button>
+              <button type="submit" class="btn btn-green">Save historic snapshot</button>
+            </form>
+          </details>
         </div>
         <div id="snapshotHistoryCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Snapshot History</h3>
@@ -1685,8 +1692,7 @@
         <div id="progressCheckCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Forecast Progress Check</h3>
           <p class="text-sm text-gray-600 dark:text-gray-300">
-            See how you're tracking against the expected forecast projection
-            that was saved with a snapshot.
+            Compare today’s net worth with each growth scenario saved at the time of the snapshot.
           </p>
           <div
             id="progressCheckEmpty"
@@ -1725,6 +1731,7 @@
           <input id="calculatorSearch" type="search" class="input-field" aria-label="Search calculators" placeholder="Search calculators">
           <span role="status" class="text-sm"></span>
         </div>
+        <h3 class="calc-group text-lg font-semibold mb-3">Income and tax</h3>
         <div class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
             UK Take Home Pay
@@ -1936,6 +1943,204 @@
           </div>
         </div>
 
+        <h3 class="calc-group text-lg font-semibold mb-3">Banking and interest</h3>
+        <div class="card">
+          <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
+            Simple Interest
+          </h3>
+          <div class="card-body">
+            <form
+              id="simpleInterestForm"
+              class="grid grid-cols-1 md:grid-cols-2 gap-4"
+            >
+              <div>
+                <label for="si-principal" class="form-label required-label"
+                  >Principal (<span data-currency-symbol>£</span>)</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  id="si-principal"
+                  class="input-field"
+                  required
+                />
+              </div>
+              <div>
+                <label for="si-rate" class="form-label required-label"
+                  >Annual Rate (%)</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  id="si-rate"
+                  class="input-field"
+                  required
+                />
+              </div>
+              <div>
+                <label for="si-years" class="form-label required-label"
+                  >Years</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  id="si-years"
+                  class="input-field"
+                  required
+                />
+              </div>
+              <div class="md:col-span-2 flex items-end">
+                <button type="submit" class="btn btn-block btn-green">
+                  Calculate
+                </button>
+              </div>
+            </form>
+            <div id="simpleInterestResult" class="mt-4"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
+            Compound Interest
+          </h3>
+          <div class="card-body">
+            <p class="text-sm mb-4">Interest compounds at the selected interval. Contributions arrive at each month-end. Enter a term in whole months, such as 1.5 years for 18 months.</p>
+            <form
+              id="compoundForm"
+              class="grid grid-cols-1 md:grid-cols-2 gap-4"
+            >
+              <div>
+                <label for="ci-principal" class="form-label required-label"
+                  >Principal (<span data-currency-symbol>£</span>)</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  id="ci-principal"
+                  class="input-field"
+                  required
+                />
+              </div>
+              <div>
+                <label for="ci-rate" class="form-label required-label"
+                  >Nominal Annual Rate (%)</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  id="ci-rate"
+                  class="input-field"
+                  required
+                />
+              </div>
+              <div>
+                <label for="ci-years" class="form-label required-label"
+                  >Years</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  id="ci-years"
+                  class="input-field"
+                  required
+                />
+              </div>
+              <div>
+                <label for="ci-frequency" class="form-label"
+                  >Interest Compounding Interval</label
+                >
+                <select id="ci-frequency" class="input-field">
+                  <option value="monthly" selected>Monthly</option>
+                  <option value="yearly">Yearly</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="daily">Daily</option>
+                </select>
+              </div>
+              <div>
+                <label for="ci-contribution" class="form-label"
+                  >Monthly Contribution (<span data-currency-symbol>£</span>)</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  id="ci-contribution"
+                  value="0"
+                  class="input-field"
+                />
+              </div>
+              <div class="md:col-span-2 flex items-end">
+                <button type="submit" class="btn btn-block btn-green">
+                  Calculate
+                </button>
+              </div>
+            </form>
+            <div id="compoundResult" class="mt-4"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
+            Interest Rate Difference
+          </h3>
+          <div class="card-body">
+            <form
+              id="interestRateDifferenceForm"
+              class="grid grid-cols-1 md:grid-cols-2 gap-4"
+            >
+              <div>
+                <label
+                  for="interest-difference-amount"
+                  class="form-label required-label"
+                  >Savings balance (<span data-currency-symbol>£</span>)</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  id="interest-difference-amount"
+                  class="input-field"
+                  required
+                />
+              </div>
+              <div>
+                <label for="interest-rate-a" class="form-label required-label"
+                  >Rate (%)</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  id="interest-rate-a"
+                  class="input-field"
+                  required
+                />
+              </div>
+              <div>
+                <label for="interest-rate-b" class="form-label required-label"
+                  >Comparative rate (%)</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  id="interest-rate-b"
+                  class="input-field"
+                  required
+                />
+              </div>
+              <div class="md:col-span-2 flex items-end">
+                <button type="submit" class="btn btn-block btn-green">
+                  Compare
+                </button>
+              </div>
+            </form>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
+              Calculates the yearly interest each bank would pay and shows the
+              difference down to the penny.
+            </p>
+            <div id="interestDifferenceResult" class="mt-4"></div>
+          </div>
+        </div>
+
+        <h3 class="calc-group text-lg font-semibold mb-3">Investing</h3>
         <div class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
             Share Target Profit (%)
@@ -2082,140 +2287,7 @@
           </div>
         </div>
 
-        <div class="card">
-          <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-            Compound Interest
-          </h3>
-          <div class="card-body">
-            <p class="text-sm mb-4">Interest compounds at the selected interval. Contributions arrive at each month-end. Enter a term in whole months, such as 1.5 years for 18 months.</p>
-            <form
-              id="compoundForm"
-              class="grid grid-cols-1 md:grid-cols-2 gap-4"
-            >
-              <div>
-                <label for="ci-principal" class="form-label required-label"
-                  >Principal (<span data-currency-symbol>£</span>)</label
-                >
-                <input
-                  type="number"
-                  step="any"
-                  id="ci-principal"
-                  class="input-field"
-                  required
-                />
-              </div>
-              <div>
-                <label for="ci-rate" class="form-label required-label"
-                  >Nominal Annual Rate (%)</label
-                >
-                <input
-                  type="number"
-                  step="any"
-                  id="ci-rate"
-                  class="input-field"
-                  required
-                />
-              </div>
-              <div>
-                <label for="ci-years" class="form-label required-label"
-                  >Years</label
-                >
-                <input
-                  type="number"
-                  step="any"
-                  id="ci-years"
-                  class="input-field"
-                  required
-                />
-              </div>
-              <div>
-                <label for="ci-frequency" class="form-label"
-                  >Interest Compounding Interval</label
-                >
-                <select id="ci-frequency" class="input-field">
-                  <option value="monthly" selected>Monthly</option>
-                  <option value="yearly">Yearly</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="daily">Daily</option>
-                </select>
-              </div>
-              <div>
-                <label for="ci-contribution" class="form-label"
-                  >Monthly Contribution (<span data-currency-symbol>£</span>)</label
-                >
-                <input
-                  type="number"
-                  step="any"
-                  id="ci-contribution"
-                  value="0"
-                  class="input-field"
-                />
-              </div>
-              <div class="md:col-span-2 flex items-end">
-                <button type="submit" class="btn btn-block btn-green">
-                  Calculate
-                </button>
-              </div>
-            </form>
-            <div id="compoundResult" class="mt-4"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-            Simple Interest
-          </h3>
-          <div class="card-body">
-            <form
-              id="simpleInterestForm"
-              class="grid grid-cols-1 md:grid-cols-2 gap-4"
-            >
-              <div>
-                <label for="si-principal" class="form-label required-label"
-                  >Principal (<span data-currency-symbol>£</span>)</label
-                >
-                <input
-                  type="number"
-                  step="any"
-                  id="si-principal"
-                  class="input-field"
-                  required
-                />
-              </div>
-              <div>
-                <label for="si-rate" class="form-label required-label"
-                  >Annual Rate (%)</label
-                >
-                <input
-                  type="number"
-                  step="any"
-                  id="si-rate"
-                  class="input-field"
-                  required
-                />
-              </div>
-              <div>
-                <label for="si-years" class="form-label required-label"
-                  >Years</label
-                >
-                <input
-                  type="number"
-                  step="any"
-                  id="si-years"
-                  class="input-field"
-                  required
-                />
-              </div>
-              <div class="md:col-span-2 flex items-end">
-                <button type="submit" class="btn btn-block btn-green">
-                  Calculate
-                </button>
-              </div>
-            </form>
-            <div id="simpleInterestResult" class="mt-4"></div>
-          </div>
-        </div>
-
+        <h3 class="calc-group text-lg font-semibold mb-3">Passive income and retirement</h3>
         <div class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
             Passive Income Target
@@ -2276,68 +2348,6 @@
               id="passiveIncomeTargetResult"
               class="mt-4 text-sm text-gray-700 dark:text-gray-300"
             ></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-            Interest Rate Difference
-          </h3>
-          <div class="card-body">
-            <form
-              id="interestRateDifferenceForm"
-              class="grid grid-cols-1 md:grid-cols-2 gap-4"
-            >
-              <div>
-                <label
-                  for="interest-difference-amount"
-                  class="form-label required-label"
-                  >Savings balance (<span data-currency-symbol>£</span>)</label
-                >
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  id="interest-difference-amount"
-                  class="input-field"
-                  required
-                />
-              </div>
-              <div>
-                <label for="interest-rate-a" class="form-label required-label"
-                  >Rate (%)</label
-                >
-                <input
-                  type="number"
-                  step="any"
-                  id="interest-rate-a"
-                  class="input-field"
-                  required
-                />
-              </div>
-              <div>
-                <label for="interest-rate-b" class="form-label required-label"
-                  >Comparative rate (%)</label
-                >
-                <input
-                  type="number"
-                  step="any"
-                  id="interest-rate-b"
-                  class="input-field"
-                  required
-                />
-              </div>
-              <div class="md:col-span-2 flex items-end">
-                <button type="submit" class="btn btn-block btn-green">
-                  Compare
-                </button>
-              </div>
-            </form>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
-              Calculates the yearly interest each bank would pay and shows the
-              difference down to the penny.
-            </p>
-            <div id="interestDifferenceResult" class="mt-4"></div>
           </div>
         </div>
 
