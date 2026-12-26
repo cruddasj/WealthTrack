@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- On mobile, the Passive Income badge sits below the asset name, growth rates have more space and forecast details slide down when dismissed.
+
 ## 1.1.162 - 2026-12-26
 
 - On mobile, tap a table row to see more details and actions without scrolling sideways. Two-column tables keep both values visible.

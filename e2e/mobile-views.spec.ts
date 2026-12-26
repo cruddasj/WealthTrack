@@ -47,6 +47,7 @@ test('dock and scrollable forecast breakdown on touch screens', async ({ page })
   expect(selectedY).toBeLessThan((await page.locator('#forecastSheet').boundingBox())!.y);
   expect(selectedY).toBeGreaterThan((await page.locator('#mobileHeader').boundingBox())!.height);
   await page.locator('#closeSheet').tap();
+  await expect(page.locator('#forecastSheet')).toBeHidden();
   await page.locator('.view-tools summary').tap();
   const tools = page.locator('.view-tools');
   expect((await tools.locator('p').first().boundingBox())!.width).toBeGreaterThan((await tools.boundingBox())!.width - 2);
@@ -88,4 +89,28 @@ test('future and current portfolios share the full doughnut palette', async ({ p
   await page.fill('#futurePortfolioDate', `${new Date().getFullYear() + 1}-01-01`);
   await expect(page.locator('#futurePortfolioChart')).toBeVisible();
   expect(await colours('#futurePortfolioChart')).toEqual(current);
+});
+
+test('forecast sheet slides down on swipe and close unless motion is reduced', async ({ page }) => {
+  const sheet = page.locator('#forecastSheet');
+  for (const action of ['swipe', 'button', 'reduced']) {
+    await page.emulateMedia({ reducedMotion: action === 'reduced' ? 'reduce' : 'no-preference' });
+    const result = await sheet.evaluate(async (dialog: HTMLDialogElement, action) => {
+      dialog.showModal();
+      await Promise.all(dialog.getAnimations().map(animation => animation.finished));
+      if (action === 'swipe') {
+        const handle = dialog.querySelector('#sheetHandle')!;
+        const touch = (clientY: number) => new Touch({ identifier: 1, target: handle, clientY });
+        handle.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(100)] }));
+        handle.dispatchEvent(new TouchEvent('touchend', { changedTouches: [touch(165)] }));
+      } else {
+        dialog.querySelector<HTMLButtonElement>('#closeSheet')!.click();
+      }
+      const effect = dialog.getAnimations()[0]?.effect as KeyframeEffect;
+      return { open: dialog.open, end: effect?.getKeyframes().at(-1)?.transform };
+    }, action);
+    if (action === 'reduced') expect(result.open).toBe(false);
+    else expect(result).toEqual({ open: true, end: 'translateY(100%)' });
+    await expect(sheet).toBeHidden();
+  }
 });

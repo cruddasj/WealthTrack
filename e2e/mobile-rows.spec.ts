@@ -91,3 +91,29 @@ test('calculator results expand only when they have extra fields', async ({ page
   await expect(target.locator('.row-toggle')).toHaveCount(0);
   await checkWidth(target);
 });
+
+test('expanded asset badge starts below the name and growth figures have space', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.locator('[data-view="data-entry"]').tap();
+  await expandCard(page, /^Assets$/);
+  const row = page.locator('#assetTableBody tr').filter({ has: page.locator('.row-name', { hasText: 'Pension' }) });
+  await row.locator('.row-toggle').tap();
+  const badge = row.locator('.passive-badge');
+  await expect(badge).toBeVisible();
+  expect(await badge.evaluate(el => {
+    const name = document.createRange();
+    name.selectNodeContents(el.parentElement!.firstChild!);
+    const text = name.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    return rect.top >= text.bottom && Math.abs(rect.left - text.left) < 1;
+  })).toBe(true);
+  const rates = row.locator('[data-field="Growth Rates"] > span > span');
+  await expect(rates).toHaveCount(3);
+  for (const rate of await rates.all()) {
+    expect(await rate.evaluate(el => {
+      const style = getComputedStyle(el);
+      return Math.min(parseFloat(style.paddingLeft), parseFloat(style.paddingRight));
+    })).toBeGreaterThanOrEqual(8);
+  }
+  await checkWidth(page.locator('#assetTableBody'));
+});

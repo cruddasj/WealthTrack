@@ -1120,7 +1120,7 @@ table :is(.row-toggle, .row-sort, .row-icon, .row-action-label) {
   .row-table thead th:not(:first-child, .summary-heading),
   .row-table .row-sort + thead,
   .fold-row:not(.row-open) :is([data-field], .row-actions),
-  .fold-row:not(.row-open) .row-name span[title] {
+  .fold-row:not(.row-open) .passive-badge {
     display: none;
   }
   .row-table .summary-heading { text-align: right; padding-right: 1.75rem; }
@@ -1134,6 +1134,12 @@ table :is(.row-toggle, .row-sort, .row-icon, .row-action-label) {
     grid-row: 1;
   }
   .fold-row .row-name { grid-column: 1; text-align: left; }
+  .row-open .passive-badge {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: .25rem 0 0;
+  }
   .fold-row .row-icon {
     display: grid;
     place-items: center;
@@ -1186,7 +1192,8 @@ table :is(.row-toggle, .row-sort, .row-icon, .row-action-label) {
     text-align: center;
   }
   #assetTableBody .row-open td:nth-child(5) > span > span {
-    padding: .5rem .125rem;
+    padding: .625rem .5rem;
+    text-wrap: balance;
     border-radius: .625rem;
     background: color-mix(in srgb, currentColor 6%, transparent);
   }
