@@ -17,36 +17,8 @@ function forecastTick(value) {
   return shortMoney(value);
 }
 
-// A deposit can jump past the target. Keep the first qualifying month's
-// x coordinate and use the goal height only for the marker, never the data.
-function forecastMarkers(chart) {
-  const target = visibleGoal(chart);
-  const goalY = target == null ? null : chart.scales.y.getPixelForValue(target);
-  const { left, right } = chart.chartArea;
-  return chart.data.datasets.slice(0, 3).flatMap((dataset, datasetIndex) => {
-    const index = dataset.goalIndex;
-    if (!(index >= 0) || !chart.isDatasetVisible(datasetIndex)) return [];
-    const element = chart.getDatasetMeta(datasetIndex).data[index];
-    if (!element || element.x < left || element.x > right) return [];
-    return [{ datasetIndex, index, element, x: element.x, y: goalY ?? element.y }];
-  });
-}
-
-function forecastInteraction(chart, event, options, finalPosition) {
-  const hits = forecastMarkers(chart)
-    .map(marker => ({ ...marker, distance: Math.hypot(marker.x - event.x, marker.y - event.y) }))
-    .filter(marker => marker.distance <= 10)
-    .sort((a, b) => a.distance - b.distance);
-  // If scenarios share a month, show each balance in the same tooltip.
-  if (hits.length) return hits.filter(marker => marker.index === hits[0].index);
-  return Chart.Interaction.modes.nearest(chart, event, options, finalPosition);
-}
-
 const GoalMarkers = {
   id: "goalMarkers",
-  beforeInit() {
-    Chart.Interaction.modes.forecastGoal = forecastInteraction;
-  },
   afterLayout(chart) {
     const label = $("forecastGoalLabel");
     const target = visibleGoal(chart);
@@ -79,9 +51,12 @@ const GoalMarkers = {
       ctx.fillText(text, 9, y);
       ctx.restore();
     }
-    forecastMarkers(chart).forEach(point => {
-      const i = point.datasetIndex;
-      const dataset = chart.data.datasets[i];
+    // A deposit may jump past the goal. Start each guide on the real
+    // monthly point so its balance, date and tooltip all agree.
+    chart.data.datasets.slice(0, 3).forEach((dataset, i) => {
+      if (!(dataset.goalIndex >= 0) || !chart.isDatasetVisible(i)) return;
+      const point = chart.getDatasetMeta(i).data[dataset.goalIndex];
+      if (!point || point.x < area.left || point.x > area.right) return;
       ctx.save();
       ctx.strokeStyle = dataset.borderColor;
       ctx.setLineDash([2, 4]);
@@ -89,25 +64,6 @@ const GoalMarkers = {
       ctx.moveTo(point.x, point.y);
       ctx.lineTo(point.x, area.bottom);
       ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = dataset.borderColor;
-      const radius = i === 1 ? 6 : 4.5;
-      // Keep a fine white rim and fade it out over the next two CSS pixels.
-      const halo = ctx.createRadialGradient(
-        point.x, point.y, radius - 0.5, point.x, point.y, radius + 2,
-      );
-      halo.addColorStop(0, "rgba(255,255,255,0)");
-      halo.addColorStop(0.06, "rgba(255,255,255,0.72)");
-      halo.addColorStop(0.23, "rgba(255,255,255,0.65)");
-      halo.addColorStop(0.46, "rgba(255,255,255,0.28)");
-      halo.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, radius + 2, 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
     });
   },
@@ -266,7 +222,6 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
     plugins: [GoalMarkers],
     options: {
       ...baseLineOpts,
-      interaction: { mode: "forecastGoal", intersect: true },
       layout: { padding: { top: 10, right: 8 } },
       scales: {
         x: { ...baseLineOpts.scales.x, min: +labels[0], max: +labels[end],

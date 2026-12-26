@@ -1,5 +1,13 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Future Wealth guides now connect to the first monthly point that meets or exceeds your goal, without extra markers.",
+      "See more and Show less in Snapshot History now appear in white in dark mode."
+    ]
+  },
+  {
     "version": "1.1.158",
     "date": "2026-12-26",
     "changes": [
