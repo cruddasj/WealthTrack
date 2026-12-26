@@ -153,11 +153,21 @@ function renderForecastControls(labels, hits, current, showRange: (years: number
     if (i < 3 && target) button.innerHTML += `<strong>${hit ? date(hit) : "Not reached"}</strong>`;
     button.setAttribute("aria-pressed", String(wealthChart.isDatasetVisible?.(i) ?? true));
     button.onclick = () => {
-      const visible = !wealthChart.isDatasetVisible(i);
-      wealthChart.setDatasetVisibility(i, visible);
-      const explore = $("forecastBrowse")?.querySelector("button");
-      if (explore) explore.disabled = visibleForecastSeries() == null;
-      button.setAttribute("aria-pressed", String(visible));
+      if (i < 3) {
+        const visible = [0, 1, 2].filter(j => wealthChart.isDatasetVisible(j));
+        const chosen = new Set(visible.length === 3 ? [] : visible);
+        if (chosen.has(i)) chosen.delete(i);
+        else chosen.add(i);
+        Array.from(keys.children).forEach((key: Element, j) => {
+          const show = !chosen.size || chosen.has(j);
+          wealthChart.setDatasetVisibility(j, show);
+          key.setAttribute("aria-pressed", String(show));
+        });
+      } else {
+        const show = !wealthChart.isDatasetVisible(i);
+        wealthChart.setDatasetVisibility(i, show);
+        button.setAttribute("aria-pressed", String(show));
+      }
       wealthChart.update();
     };
     (i < 3 ? keys : extras).append(button);
@@ -667,17 +677,20 @@ function updateForecastRecommendationsCard(
 
       return `
         <div class="p-4 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 stat-box text-left space-y-2">
-          <div class="flex items-center justify-between">
-            <h4 class="text-md font-medium text-gray-700 dark:text-gray-300">${horizon.label}</h4>
+          <div class="metric-heading">
+            <i class="fa-solid fa-flag-checkered metric-icon" aria-hidden="true"></i>
+            <h4 class="font-semibold">${horizon.label}</h4>
             ${optimisticBadge}
           </div>
           <p class="text-xs text-gray-600 dark:text-gray-300">${targetDateLabel}</p>
           <p class="text-2xl font-bold">${fmtCurrency(milestoneTarget)}</p>
+          <details><summary>How this is calculated</summary>
           <p class="text-xs text-gray-600 dark:text-gray-300">${averageSummary}</p>
           ${scenarioSummary}
           <p class="text-xs text-gray-500 dark:text-gray-400">${outlookSummary}</p>
           <p class="text-xs text-gray-500 dark:text-gray-400">${roundingSummary}</p>
           <p class="text-sm font-medium ${statusClass}">${statusText}</p>
+          </details>
         </div>
       `;
     })

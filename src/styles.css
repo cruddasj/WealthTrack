@@ -1334,3 +1334,35 @@ table tbody tr.comparison-hidden { display: none; }
   .past-row { grid-template-columns: 1fr 1fr; }
   .past-row button { justify-self: end; }
 }
+
+#calculators .calc-group { display: flex; align-items: center; gap: .75rem; margin-top: 2rem; }
+#calculators .calc-group i { width: 1.25rem; text-align: center; color: inherit; }
+.metric-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.metric-icon {
+  --tone: #31d5a2;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: .65rem;
+  background: color-mix(in srgb,var(--tone) 16%,transparent);
+  color: color-mix(in srgb,var(--tone) 58%,black);
+}
+.dark .metric-icon { color: var(--tone); }
+:is(#forecastRecommendationsBody,#fireForecastResults) .stat-box {
+  min-width: 0;
+  border-radius: 1rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+:is(#forecastRecommendationsBody,#fireForecastResults) details { margin-top: .75rem; border-top: 1px solid var(--view-edge); }
+:is(#forecastRecommendationsBody,#fireForecastResults) summary { padding-top: .75rem; cursor: pointer; font-size: .875rem; }
+:is(#forecastRecommendationsBody,#fireForecastResults) details > :not(summary) { margin-top: .5rem; line-height: 1.5; }
+#progressCheckResult .sheet-row { border-top: 1px solid var(--view-edge); padding-top: .8rem; margin-top: .8rem; }
+#progressCheckResult .sheet-row div { flex: 1; }
+#progressCheckResult small { display: block; font-size: .8rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+  #settings [data-action="clear-data"] { width: 100%; justify-content: center; }
+  :is(#forecastRecommendationsBody,#fireForecastResults) summary { min-height: 44px; }
+}

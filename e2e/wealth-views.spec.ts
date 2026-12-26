@@ -160,8 +160,13 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   await expect.poll(guides).toEqual([0, 1, 2]);
   const low = page.getByRole('button', { name: /^Low growth/i });
   await low.click();
-  await expect.poll(guides).toEqual([1, 2]);
+  await expect.poll(guides).toEqual([0]);
+  const high = page.locator('#forecastGoalsDates').getByText('High growth');
+  await high.click();
+  await expect.poll(guides).toEqual([0, 2]);
   await low.click();
+  await expect.poll(guides).toEqual([2]);
+  await high.click();
   await expect.poll(guides).toEqual([0, 1, 2]);
   expect(goal.min).toBeGreaterThanOrEqual(1300000);
   expect(goal.min).toBeLessThanOrEqual(1315000);

@@ -1,5 +1,10 @@
 // Charts: helpers
 const growthColours = ["#9ba9bc", portfolioColour(0), portfolioColour(2)];
+function growthIcon(index: number) {
+  const icon = ["arrow-trend-down", "chart-line", "arrow-trend-up"][index];
+  return `<i aria-hidden="true" class="metric-icon fa-solid fa-${icon}" style="--tone:${growthColours[index]}"></i>`;
+}
+
 const compactPounds = new Intl.NumberFormat("en-GB", {
   style: "currency", currency: "GBP", notation: "compact", maximumSignificantDigits: 4,
 });
@@ -148,14 +153,16 @@ const HtmlLegend = {
   id: "htmlLegend",
   afterUpdate(chart, _args, options) {
     if (!options.containerID) return;
-    const allocation = options.containerID === "assetBreakdownLegend";
+    const centre = options.containerID === "assetBreakdownLegend" ? $("allocationCentre")
+      : options.containerID === "futurePortfolioLegend" ? $("futureCentre") : null;
+    const allocation = !!centre;
     const values = chart.data.datasets[0]?.data || [];
     const visibleValues = allocation ? values.filter((_, i) => chart.getDataVisibility(i)) : [];
     const total = visibleValues.reduce((sum, value) => sum + value, 0);
-    if (allocation && $("allocationCentre")) {
+    if (centre) {
       const count = visibleValues.length;
       const selected = count === values.length ? count : `${count}/${values.length}`;
-      $("allocationCentre").innerHTML = `Total<strong>${fmtCurrency(total)}</strong>${selected} ${values.length === 1 ? "asset" : "assets"}`;
+      centre.innerHTML = `Total<strong>${fmtCurrency(total)}</strong>${selected} ${values.length === 1 ? "asset" : "assets"}`;
     }
     $(options.containerID)?.querySelectorAll("button").forEach((button, i) => {
       if (allocation) button.querySelector("small").textContent = !chart.getDataVisibility(i)
@@ -326,7 +333,7 @@ function minimumSalePrice(pence) {
 }
 
 const pieTooltip = (context) => {
-  const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+  const total = context.chart.data.datasets[0].data.reduce((sum, value, i) => sum + (context.chart.getDataVisibility(i) ? value : 0), 0);
   const pct = (total ? (context.raw / total) * 100 : 0).toFixed(2);
   return `${context.label}: ${fmtCurrency(context.raw)} (${pct}%)`;
 };

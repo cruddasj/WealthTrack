@@ -136,6 +136,12 @@ test('future and current portfolios share the full doughnut palette', async ({ p
   await page.fill('#futurePortfolioDate', `${new Date().getFullYear() + 1}-01-01`);
   await expect(page.locator('#futurePortfolioChart')).toBeVisible();
   expect(await colours('#futurePortfolioChart')).toEqual(current);
+  const centre = page.locator('#futureCentre');
+  await expect(centre).toContainText('22 assets');
+  const total = await centre.locator('strong').innerText();
+  await page.locator('#futurePortfolioLegend button').first().tap();
+  await expect(centre).toContainText('21/22 assets');
+  await expect(centre.locator('strong')).not.toHaveText(total);
 });
 
 test('forecast sheet slides down on swipe and close unless motion is reduced', async ({ page }) => {
@@ -160,4 +166,19 @@ test('forecast sheet slides down on swipe and close unless motion is reduced', a
     else expect(result).toEqual({ open: true, end: 'translateY(100%)' });
     await expect(sheet).toBeHidden();
   }
+});
+
+test('mobile calculator icons inherit heading colours and reset fills its card', async ({ page }) => {
+  await page.click('#menu-toggle');
+  await page.click('nav [data-target="calculators"]');
+  const icons = page.locator('.calc-group i');
+  await expect(icons).toHaveCount(4);
+  expect(await icons.evaluateAll(items => items.every(icon =>
+    getComputedStyle(icon).color === getComputedStyle(icon.parentElement!).color))).toBe(true);
+  await page.click('#menu-toggle');
+  await page.click('nav [data-target="settings"]');
+  await expandCard(page, 'Reset App');
+  const reset = page.locator('#settings [data-action="clear-data"]');
+  await expect(reset).toBeVisible();
+  expect(await reset.evaluate(el => el.clientWidth >= el.previousElementSibling!.clientWidth - 2)).toBe(true);
 });

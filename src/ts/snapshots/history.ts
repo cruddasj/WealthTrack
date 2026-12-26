@@ -273,60 +273,24 @@ function updateProgressCheckResult() {
     ["Expected growth", forecastSeries],
     ["High growth", snapshot.highForecast],
   ] as const;
-  const progress = scenarios.map(([label, forecast]) => {
+  const progress = scenarios.map(([label, forecast], index) => {
     const point = forecast && Forecast.snapshotAt({ ...snapshot, forecast }, new Date());
-    if (!point || point.expired) return `<p>${label} · Not saved</p>`;
-    const gap = moneyDifference(currentNetWorth, point.value);
-    const text = gap > 0 ? "Ahead by " : "Behind by ";
-    return `<p class="sheet-row"><span>${label}</span><strong class="${gap > 0 ? "gain" : gap < 0 ? "loss" : ""}">${gap ? text + fmtCurrency(Math.abs(gap)) : "On track"}</strong></p>`;
+    const gap = point && !point.expired ? moneyDifference(currentNetWorth, point.value) : null;
+    const state = gap == null ? "Not saved" : gap > 0 ? "Ahead" : gap < 0 ? "Behind" : "On track";
+    return `<div class="sheet-row">
+      ${growthIcon(index)}
+      <div>${label}<small>${gap == null ? "" : fmtCurrency(point.value)}</small></div>
+      <strong class="${gap > 0 ? "gain" : gap < 0 ? "loss" : ""}">${state}
+        <small>${gap ? signedMoney(gap) : ""}</small>
+      </strong>
+    </div>`;
   }).join("");
-  const diff = moneyDifference(currentNetWorth, forecastValue);
-  const tolerance = 1;
-  const diffAbs = fmtCurrency(Math.abs(diff));
-  const diffSigned = signedMoney(diff);
-  const statusClass =
-    diff > tolerance
-      ? "text-green-600 dark:text-green-400"
-      : diff < -tolerance
-        ? "text-red-600 dark:text-red-400"
-        : "text-blue-600 dark:text-blue-400";
-  const statusText =
-    diff > tolerance
-      ? `You're ahead of this expected projection by ${diffAbs}.`
-      : diff < -tolerance
-        ? `You're behind this expected projection by ${diffAbs}.`
-        : `You're tracking this expected projection closely (within ${diffAbs}).`;
-
   result.innerHTML = `
-    <div class="space-y-3">
-      <p class="text-sm text-gray-600 dark:text-gray-300">
-        Saved projection from <strong>${snapshot.name}</strong> expected <span class="whitespace-nowrap">${fmtCurrency(
-          forecastValue,
-        )}</span> by ${fmtDate(comparisonDate)}.
-      </p>
-      ${progress}
-      ${legacy ? '<p class="text-sm">This older snapshot only has monthly totals. The comparison uses the last saved point.</p>' : ""}
-      <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
-          <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Current Net Worth</p>
-          <p class="text-lg font-semibold text-gray-900 dark:text-gray-100">${fmtCurrency(
-            currentNetWorth,
-          )}</p>
-        </div>
-        <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
-          <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">${legacy ? "Last saved projection" : "Projected by Now"}</p>
-          <p class="text-lg font-semibold text-gray-900 dark:text-gray-100">${fmtCurrency(
-            forecastValue,
-          )}</p>
-        </div>
-        <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
-          <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Difference</p>
-          <p class="text-lg font-semibold ${statusClass}">${diffSigned}</p>
-          <p class="text-xs mt-1 ${statusClass}">${statusText}</p>
-        </div>
-      </div>
-    </div>
-  `;
+    <p>Current Net Worth</p>
+    <strong class="text-2xl">${fmtCurrency(currentNetWorth)}</strong>
+    <p class="text-xs mt-1">Compared with ${legacy ? "the last saved point" : "projections"} for ${fmtDate(comparisonDate)}</p>
+    ${progress}`;
+
 }
 
 // Compare the same rounded balances that the user sees, independently
