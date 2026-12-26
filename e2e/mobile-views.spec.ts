@@ -51,15 +51,21 @@ test('dock and scrollable forecast breakdown on touch screens', async ({ page })
   const selectedY = (await chart.boundingBox())!.y + point.y;
   expect(selectedY).toBeLessThan((await page.locator('#forecastSheet').boundingBox())!.y);
   expect(selectedY).toBeGreaterThan((await page.locator('#mobileHeader').boundingBox())!.height);
+  const chartTop = (await chart.boundingBox())!.y;
   const month = await page.locator('#sheetDate').textContent();
   const total = await page.locator('#sheetTotal').textContent();
   await page.locator('#nextMonth').tap();
   await expect(page.locator('#sheetDate')).not.toHaveText(month!);
   await expect(page.locator('#sheetTotal')).not.toHaveText(total!);
+  expect((await chart.boundingBox())!.y).toBe(chartTop);
   const gain = (1.05 ** (8 / 12) - 1);
   await expect(page.locator('#sheetDelta')).toHaveText(`+£${(2200 * gain).toFixed(2)} vs today`);
   await expect(list.locator('small').first()).toHaveText(`+£${(100 * gain).toFixed(2)}`);
   await expect(list.locator('small')).toHaveCount(22);
+  await page.locator('#prevMonth').tap();
+  await expect(page.locator('#sheetDate')).toHaveText(month!);
+  expect((await chart.boundingBox())!.y).toBe(chartTop);
+  await page.locator('#nextMonth').tap();
   await list.evaluate(el => {
     const finger = (clientX: number) => new Touch({ identifier: 1, target: el, clientX, clientY: 50 });
     el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [finger(30)] }));
@@ -67,6 +73,7 @@ test('dock and scrollable forecast breakdown on touch screens', async ({ page })
   });
   await expect(page.locator('#sheetDate')).toHaveText(month!);
   await expect(page.locator('#sheetTotal')).toHaveText(total!);
+  expect((await chart.boundingBox())!.y).toBe(chartTop);
   await page.locator('#closeSheet').tap();
   await expect(page.locator('#forecastSheet')).toBeHidden();
   await page.locator('.view-tools summary').tap();

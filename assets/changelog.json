@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "The forecast chart now stays in place when you move between months in the details panel."
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-26",
     "changes": [
