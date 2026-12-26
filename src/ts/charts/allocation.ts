@@ -53,11 +53,7 @@ function renderAssetBreakdownChart() {
         legendPad: false,
         htmlLegend: { containerID: "assetBreakdownLegend" },
         legend: { display: false },
-        tooltip: { callbacks: { label: context => {
-          const values = context.dataset.data;
-          const total = values.reduce((sum, value, i) => sum + (context.chart.getDataVisibility(i) ? value : 0), 0);
-          return `${context.label}: ${fmtCurrency(context.raw)} (${total ? (context.raw * 100 / total).toFixed(2) : 0}%)`;
-        } } },
+        tooltip: { callbacks: { label: pieTooltip } },
       },
     },
   };
@@ -219,16 +215,18 @@ function updateFuturePortfolioCard() {
     const cfg = {
       type: "doughnut",
       data,
+      plugins: [{
+        id: "futureCentre",
+        afterDraw(chart) {
+          $("futureCentre").hidden = !!chart.tooltip?.opacity;
+        },
+      }],
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: "70%",
-        layout: {
-          padding: {
-            bottom: 36,
-          },
-        },
+        cutout: "80%",
         plugins: {
+          legendPad: false,
           htmlLegend: { containerID: "futurePortfolioLegend" },
           legend: { display: false },
           tooltip: { callbacks: { label: pieTooltip } },
@@ -256,7 +254,7 @@ function updateFuturePortfolioCard() {
   if (resultEl) resultEl.classList.remove("hidden");
   if (totalEl) totalEl.textContent = fmtCurrency(total);
   if (noteEl) {
-    const baseText = `Net worth at the forecast point on ${formattedDate} using your ${scenarioLabel} growth scenario. Percentages show shares of positive balances only.`;
+    const baseText = `Projection for ${formattedDate} using your ${scenarioLabel} growth scenario. The chart shows selected positive balances. Net worth includes all balances and debts.`;
     noteEl.textContent = eventsActive
       ? baseText
       : `${baseText} Scenario Modelling events are currently paused, so one-off adjustments are not included.`;

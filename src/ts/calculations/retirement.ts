@@ -227,9 +227,9 @@ function updateFireForecastCard() {
     ? `Calculations begin from ${formatMonthYear(retireDate)}.`
     : `Calculations begin immediately.`;
   if (summaryEl)
-    summaryEl.innerHTML = `<p>We project ${passiveAssets.length} passive income asset${
+    summaryEl.innerHTML = `<p>This forecast uses ${passiveAssets.length} passive income asset${
       passiveAssets.length === 1 ? "" : "s"
-    } using your growth assumptions and compare their annual passive income to ${costDescriptor}. ${inflationText} ${retireText} Each scenario shows when income first covers your costs, plus the same calculation without inflation.</p>`;
+    } and compares projected annual income with ${costDescriptor}. ${inflationText} ${retireText} Each scenario shows when income first covers your costs, plus the same calculation without inflation.</p>`;
 
   const inflationFactorText = (factor) => {
     if (!(factor > 0)) return "unchanged from today";
@@ -286,7 +286,7 @@ function updateFireForecastCard() {
     { key: "base", rate: "base", label: "Expected Growth" },
     { key: "high", rate: "high", label: "High Growth" },
   ];
-  const cards = scenarioConfigs.map((cfg) => {
+  const cards = scenarioConfigs.map((cfg, index) => {
     const coverage = computeCoverage(cfg.key, cfg.rate);
     const withInfl = coverage.withInflation;
     const noInfl = coverage.withoutInflation;
@@ -327,20 +327,17 @@ function updateFireForecastCard() {
     }
     return `
       <div class="p-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-left stat-box relative z-0 hover:z-50">
-        <h5 class="font-bold text-gray-900 dark:text-gray-100 flex items-center justify-between">
-          ${cfg.label}
-          <span class="relative group inline-block align-middle cursor-help ml-2">
-            <span class="text-gray-400">?</span>
-            <span class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-xs">${
-              tooltips[cfg.key]
-            }</span>
-          </span>
-        </h5>
-        <p class="text-sm mt-2">Inflation-adjusted: ${withHit}</p>
+        <h5 class="metric-heading font-semibold">${growthIcon(index)}${cfg.label}</h5>
+        <p class="text-xs mt-2">Inflation-adjusted</p>
+        <p class="text-2xl font-bold">${withHit}</p>
+        <p class="text-sm mt-2">No inflation: ${withoutHit}</p>
+        <details><summary>Coverage details</summary>
+        <p class="text-xs">${tooltips[cfg.key]}</p>
         <p class="text-xs text-gray-600 dark:text-gray-300 mt-1">${withDetail}</p>
-        <p class="text-sm mt-3">No inflation: ${withoutHit}</p>
+
         <p class="text-xs text-gray-600 dark:text-gray-300 mt-1">${withoutDetail}</p>
         ${deltaLine}
+        </details>
       </div>
     `;
   });

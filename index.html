@@ -1065,7 +1065,7 @@
             <details class="text-sm">
               <summary>Chart options</summary>
               <div id="forecastExtras"></div>
-              <p>Tap a growth label to hide or show its line. Pinch to zoom and drag to pan.</p>
+              <p>Select a growth scenario to focus on it. Select others to compare, or deselect the last one to restore all three. Pinch to zoom and drag to pan.</p>
               <p>Returns compound monthly before end-of-period deposits. With income, unspent cash is retained after expenses, savings and loan payments. Without income, savings and repayments are funded separately.</p>
             </details>
             <button id="wealthChartReset" type="button">Reset view</button>
@@ -1109,22 +1109,13 @@
             Modelling events while the toggle is enabled.
           </p>
           <div id="futurePortfolioResult" class="mt-4 hidden">
-            <div
-              class="flex flex-col items-center justify-center gap-1 p-4 mb-6 rounded-lg bg-gray-100 dark:bg-gray-700 text-center text-gray-900 dark:text-gray-100 stat-box w-full"
-            >
-              <h4 class="text-md font-medium text-gray-700 dark:text-gray-300">
-                Projected Net Worth
-              </h4>
-              <span id="futurePortfolioTotal" class="text-3xl font-bold">£0</span>
-              <p
-                id="futurePortfolioScenarioNote"
-                class="text-xs text-gray-500 dark:text-gray-400 mt-1"
-              ></p>
-            </div>
-            <div class="chart-container chart-container--donut">
-              <canvas id="futurePortfolioChart"></canvas>
+            <p id="futurePortfolioScenarioNote" class="text-sm text-gray-600 dark:text-gray-300"></p>
+            <div class="chart-container allocation-ring">
+              <canvas id="futurePortfolioChart" aria-label="Projected positive balances"></canvas>
+              <div id="futureCentre" class="allocation-centre"></div>
             </div>
             <div id="futurePortfolioLegend" class="balance-legend" aria-label="Future portfolio chart legend"></div>
+            <div class="net-total">Projected net worth (all balances) <strong id="futurePortfolioTotal"></strong></div>
             <div
               id="futurePortfolioTableContainer"
               class="mt-6 overflow-x-auto hidden"
@@ -1731,7 +1722,7 @@
           <input id="calculatorSearch" type="search" class="input-field" aria-label="Search calculators" placeholder="Search calculators">
           <span role="status" class="text-sm"></span>
         </div>
-        <h3 class="calc-group text-lg font-semibold mb-3">Income and tax</h3>
+        <h3 class="calc-group text-lg font-semibold mb-3"><i aria-hidden="true" class="fa-solid fa-file-invoice"></i>Income and tax</h3>
         <div class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
             UK Take Home Pay
@@ -1943,7 +1934,7 @@
           </div>
         </div>
 
-        <h3 class="calc-group text-lg font-semibold mb-3">Banking and interest</h3>
+        <h3 class="calc-group text-lg font-semibold mb-3"><i aria-hidden="true" class="fa-solid fa-building-columns"></i>Banking and interest</h3>
         <div class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
             Simple Interest
@@ -2140,7 +2131,7 @@
           </div>
         </div>
 
-        <h3 class="calc-group text-lg font-semibold mb-3">Investing</h3>
+        <h3 class="calc-group text-lg font-semibold mb-3"><i aria-hidden="true" class="fa-solid fa-chart-line"></i>Investing</h3>
         <div class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
             Share Target Profit (%)
@@ -2287,7 +2278,7 @@
           </div>
         </div>
 
-        <h3 class="calc-group text-lg font-semibold mb-3">Passive income and retirement</h3>
+        <h3 class="calc-group text-lg font-semibold mb-3"><i aria-hidden="true" class="fa-solid fa-umbrella"></i>Passive income and retirement</h3>
         <div class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
             Passive Income Target

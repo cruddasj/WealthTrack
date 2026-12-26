@@ -103,6 +103,7 @@ test('each growth scenario compares a full year with today, even after stepping 
     ['Low growth', '30', '10', '20'],
     ['High growth', '270', '90', '180'],
   ]) {
+    await page.locator('#forecastGoalsDates').getByText(scenario).click();
     await page.locator('#forecastBrowse button').click();
     for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
     await expect(page.locator('#nextMonth')).toBeDisabled();
@@ -113,7 +114,7 @@ test('each growth scenario compares a full year with today, even after stepping 
     await page.keyboard.press('Escape');
     await page.locator('#forecastGoalsDates').getByText(scenario).click();
   }
-  await expect(page.locator('#forecastBrowse button')).toBeDisabled();
+  await expect(page.locator('#forecastGoalsDates [aria-pressed=true]')).toHaveCount(3);
 });
 
 test('today excludes simulated shocks and transferring a saver to cash is not a gain', async ({ page }) => {

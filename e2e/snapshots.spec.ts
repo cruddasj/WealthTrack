@@ -115,7 +115,7 @@ test.describe('Snapshots', () => {
 
     await page.locator('#progressCheckSelect').selectOption({ index: 0 });
     await expect(page.locator('#progressCheckResult')).toContainText('Current Net Worth');
-    await expect(page.locator('#progressCheckResult .sheet-row')).toHaveText([/Low growth.*On track/, /Expected growth.*On track/, /High growth.*On track/]);
+    await expect(page.locator('#progressCheckResult .sheet-row')).toHaveText([/Low growth[\s\S]*On track/, /Expected growth[\s\S]*On track/, /High growth[\s\S]*On track/]);
     await expect(page.locator('#progressCheckResult')).toContainText('£2,345,678.90');
   });
 });
@@ -141,6 +141,7 @@ test('snapshots and future net worth account for debt and small losses', async (
   await page.selectOption('#futurePortfolioScenario', 'base');
   await page.fill('#futurePortfolioDate', (new Date().getFullYear() + 1) + '-07-01');
   await expect(page.locator('#futurePortfolioTotal')).toHaveText('£6,000.00');
+  await expect(page.locator('#futureCentre')).toHaveText('Total£10,000.001 asset');
   const table = page.locator('#futurePortfolioTableBody');
   await expect(table).toContainText('-£4,000.00');
   await expect(table).toContainText('100.00%');
@@ -152,7 +153,7 @@ test('snapshots and future net worth account for debt and small losses', async (
   await page.locator('button[data-ok]').click();
   await expandCard(page, 'Forecast Progress Check');
   await page.locator('#progressCheckSelect').selectOption({ index: 0 });
-  await expect(page.locator('#progressCheckResult')).toContainText('within £0.00');
+  await expect(page.locator('#progressCheckResult .sheet-row strong')).toHaveText(['On track', 'On track', 'On track']);
 
   await navigate('Financial Inputs');
   await expandCard(page, /^Assets$/);
@@ -206,8 +207,8 @@ test('reloading a saved forecast respects payment dates, month rollover and expi
   expect(snapshots[1].goalAchievementDates).toEqual(snapshots[2].goalAchievementDates);
   expect(snapshots[1].forecast[1].value).toBe(10000);
   for (const [date, expected] of [
-    ['2026-01-24', 'expected £10,000.00'],
-    ['2026-02-01', 'expected £11,600.00'],
+    ['2026-01-24', 'Expected growth£10,000.00'],
+    ['2026-02-01', 'Expected growth£11,600.00'],
     ['2027-06-15', 'forecast ended on 31/12/2026'],
   ]) {
     await onDay(date);

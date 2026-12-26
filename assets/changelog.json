@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Focus on one or more growth scenarios, see selected balances inside Future Portfolio, and scan milestones, FIRE readiness and snapshot progress more easily. Calculator headings now have icons and the mobile reset button spans the card."
+    ]
+  },
+  {
     "version": "1.2.6",
     "date": "2026-12-26",
     "changes": [
