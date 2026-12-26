@@ -393,3 +393,55 @@ test('a legacy Shopping asset uses the same automatic icon in edit, table and al
   await page.click('nav [data-target="portfolio-analysis"]');
   await expect(page.locator('#assetBreakdownLegend .fa-umbrella')).toHaveCount(1);
 });
+
+test('balance legends match holdings across differently ordered charts and filtered years', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('wealthtrack:assets', JSON.stringify([
+      { name: 'Reserve', portfolioIcon: 'Bonds', value: 100, dateAdded: Date.now(), return: 0 },
+      { name: 'Home', value: 300, dateAdded: Date.now() - 1, return: 0 },
+    ]));
+    localStorage.setItem('wealthtrack:snapshots', JSON.stringify([
+      { date: '2025-12-15', name: 'Old', value: 100, assets: [{ name: 'Reserve', value: 100, portfolioIcon: 'Savings' }] },
+      { date: '2026-01-15', name: 'First', value: 200, assets: [{ name: 'Reserve', value: 200 }] },
+      { date: '2026-04-15', name: 'Second', value: 400, assets: [{ name: 'Home', value: 100 }, { name: 'Reserve', value: 300 }] },
+    ]));
+  });
+  await page.goto('/');
+  await page.click('nav [data-target="portfolio-analysis"]');
+  await expandCard(page, 'Portfolio Allocation');
+  const reserve = (id: string) => page.locator('#' + id + ' button').filter({ hasText: 'Reserve' });
+  const colour = await reserve('assetBreakdownLegend').evaluate(el => (el as HTMLElement).style.getPropertyValue('--slice'));
+  await page.click('nav [data-target="forecasts"]');
+  await expandCard(page, 'Future Portfolio');
+  await page.fill('#futurePortfolioDate', (new Date().getFullYear() + 1) + '-01-01');
+  const future = reserve('futurePortfolioLegend');
+  await expect(future.locator('.fa-ticket')).toHaveCount(1);
+  await expect(future.locator('small')).toHaveText('25%');
+  expect(await future.evaluate(el => (el as HTMLElement).style.getPropertyValue('--slice'))).toBe(colour);
+  await future.click();
+  await expect(future).toHaveAttribute('aria-pressed', 'false');
+  await expect(future).toBeFocused();
+  await future.press('Enter');
+  await expect(future).toHaveAttribute('aria-pressed', 'true');
+  await page.click('nav [data-target="snapshots"]');
+  await expandCard(page, 'Snapshot History');
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.selectOption('#changeYear', '2026');
+  const history = reserve('snapshotHistoryLegend');
+  await expect(page.locator('#snapshotHistoryLegend p')).toContainText('15/04/2026');
+  await expect(history.locator('.fa-ticket')).toHaveCount(1);
+  await expect(history.locator('strong')).toContainText('£300.00');
+  await expect(history.locator('small')).toHaveText('75%');
+  expect(await history.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(await history.evaluate(el => (el as HTMLElement).style.getPropertyValue('--slice'))).toBe(colour);
+  await history.click();
+  await expect(history).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.locator('#snapshotChart').evaluate(el => {
+    const chart = (window as any).Chart.getChart(el);
+    return [chart.data.datasets[0].backgroundColor, chart.isDatasetVisible(0), chart.isDatasetVisible(1)];
+  })).toEqual([colour, false, true]);
+  await page.selectOption('#changeYear', '2025');
+  await expect(history.locator('.fa-piggy-bank')).toHaveCount(1);
+  await expect(history.locator('small')).toHaveText('100%');
+});

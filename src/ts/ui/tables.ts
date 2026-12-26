@@ -9,6 +9,7 @@ function renderAssets() {
   const tableContainer = tableBody.closest(".overflow-x-auto");
   tableContainer.hidden = assets.length === 0;
 
+  const ranks = allocationRanks();
   const sorted =
     typeof sortAssetsForView === "function"
       ? sortAssetsForView([...assets])
@@ -62,7 +63,7 @@ function renderAssets() {
         "</span>";
       const taxInfo = describeAssetTax(asset);
       return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-asset" data-index="${originalIndex}">
-    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon("asset", asset, originalIndex)}<span>${asset.name}${passiveBadge}</span></td>
+    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon("asset", asset, ranks.get(asset))}<span>${asset.name}${passiveBadge}</span></td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${startCell}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle font-semibold">${fmtCurrency(currentValue)}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${depositText}</td>

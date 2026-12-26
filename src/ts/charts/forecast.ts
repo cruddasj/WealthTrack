@@ -147,7 +147,9 @@ function renderForecastControls(labels, hits, current, showRange: (years: number
     button.style.setProperty("--slice", dataset.borderColor);
     const label = ["Low growth", "Expected", "High growth"][i] || dataset.label;
     const hit = labels[hits[i]];
-    button.innerHTML = `<span>${label}</span>`;
+    const icon = ["arrow-trend-down", "chart-line", "arrow-trend-up"][i]
+      || (dataset.label === "Wealth Goal" ? "bullseye" : "equals");
+    button.innerHTML = `<i class="fa-solid fa-${icon}" aria-hidden="true"></i><span>${label}</span>`;
     if (i < 3 && target) button.innerHTML += `<strong>${hit ? date(hit) : "Not reached"}</strong>`;
     button.setAttribute("aria-pressed", String(wealthChart.isDatasetVisible?.(i) ?? true));
     button.onclick = () => {
@@ -393,7 +395,7 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
     datasets.push({
       label: "Wealth Goal",
       data: labels.map((d) => ({ x: d, y: goalValue })),
-      borderColor: "#e9b862",
+      borderColor: portfolioColour(3),
       borderDash: [5, 4],
       borderWidth: 1.5,
       pointRadius: 0,
