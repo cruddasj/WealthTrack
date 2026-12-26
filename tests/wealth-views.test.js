@@ -23,7 +23,7 @@ test.each([
   expect(app.resolvePortfolioIcon(name, 'Property')[0]).toBe('Property');
 });
 
-test('monthly changes use the latest net worth and skip gaps and asset-only snapshots', () => {
+test('changes bridge gaps and skip asset-only snapshots when net worth is available', () => {
   const timeline = app.snapshotTimeline([
     { date: '2026-01-30', netWorth: 105 }, { date: '2025-12-15', netWorth: 100 },
     { date: '2026-01-05', netWorth: 101 }, { date: '2026-02-15', value: 150 },
@@ -32,8 +32,8 @@ test('monthly changes use the latest net worth and skip gaps and asset-only snap
   ]);
   expect(timeline.map(row => row.index)).toEqual([1, 2, 0, 3, 4, 5, 6]);
   const year = app.snapshotYear(timeline, 2026);
-  expect(year.months.slice(0, 5)).toEqual([5, null, null, -5, 0]);
-  expect(year).toMatchObject({ first: -1, last: 4, opening: 100, change: -15 });
+  expect(year.changes.map(item => item.delta)).toEqual([1, 4, -15, -5, 0]);
+  expect(year).toMatchObject({ opening: 100, change: -15 });
   expect(app.snapshotYear(timeline, 2025).change).toBeNull();
 });
 
@@ -49,7 +49,7 @@ test('old snapshots use the captured forecast opening, never later returns or gr
   expect(timeline.map(row => row.netWorth)).toEqual([95, 100, 0]);
   expect(records[0]).not.toHaveProperty('netWorth');
   const year = app.snapshotYear(timeline, 2026);
-  expect(year.months.slice(0, 2)).toEqual([5, -100]);
+  expect(year.changes.map(item => item.delta)).toEqual([5, -100]);
   expect(year.change).toBe(-95);
 });
 
@@ -63,13 +63,13 @@ test('when only assets are comparable use assets on both sides of the change', (
   const year = app.snapshotYear(timeline, 2026);
   expect(year.assetsOnly).toBe(true);
   expect(year.change).toBe(30);
-  expect(year.months.slice(0, 3)).toEqual([null, 20, 10]);
+  expect(year.changes.map(item => item.delta)).toEqual([20, 10]);
 });
 
-test('multiple captures in one month show the change without adding a monthly bar', () => {
+test('multiple captures in one month show the change between captures', () => {
   const year = app.snapshotYear(app.snapshotTimeline([
     { date: '2026-04-22', netWorth: -5 }, { date: '2026-04-02', netWorth: 20 },
   ]), 2026);
   expect(year.change).toBe(-25);
-  expect(year.months.every(value => value === null)).toBe(true);
+  expect(year.changes.map(item => item.delta)).toEqual([-25]);
 });

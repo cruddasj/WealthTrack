@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Snapshot History now shows changes between saved balances even when you skip months or save several snapshots in one month. Select See more to view saved snapshots from every year.
+
 ## 1.1.157 - 2026-12-24
 
 - Future Wealth markers now sit on the goal line at the first month each forecast reaches your target. Tap a marker to see the forecast balance and how far above the goal it is.
