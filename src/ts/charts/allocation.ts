@@ -53,7 +53,11 @@ function renderAssetBreakdownChart() {
         legendPad: false,
         htmlLegend: { containerID: "assetBreakdownLegend" },
         legend: { display: false },
-        tooltip: { callbacks: { label: pieTooltip } },
+        tooltip: { callbacks: { label: context => {
+          const values = context.dataset.data;
+          const total = values.reduce((sum, value, i) => sum + (context.chart.getDataVisibility(i) ? value : 0), 0);
+          return `${context.label}: ${fmtCurrency(context.raw)} (${total ? (context.raw * 100 / total).toFixed(2) : 0}%)`;
+        } } },
       },
     },
   };

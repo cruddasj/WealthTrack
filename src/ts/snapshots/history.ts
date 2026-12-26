@@ -268,6 +268,18 @@ function updateProgressCheckResult() {
   }
 
   const currentNetWorth = calculateNetWorth();
+  const scenarios = [
+    ["Low growth", snapshot.lowForecast],
+    ["Expected growth", forecastSeries],
+    ["High growth", snapshot.highForecast],
+  ] as const;
+  const progress = scenarios.map(([label, forecast]) => {
+    const point = forecast && Forecast.snapshotAt({ ...snapshot, forecast }, new Date());
+    if (!point || point.expired) return `<p>${label} · Not saved</p>`;
+    const gap = moneyDifference(currentNetWorth, point.value);
+    const text = gap > 0 ? "Ahead by " : "Behind by ";
+    return `<p class="sheet-row"><span>${label}</span><strong class="${gap > 0 ? "gain" : gap < 0 ? "loss" : ""}">${gap ? text + fmtCurrency(Math.abs(gap)) : "On track"}</strong></p>`;
+  }).join("");
   const diff = moneyDifference(currentNetWorth, forecastValue);
   const tolerance = 1;
   const diffAbs = fmtCurrency(Math.abs(diff));
@@ -292,6 +304,7 @@ function updateProgressCheckResult() {
           forecastValue,
         )}</span> by ${fmtDate(comparisonDate)}.
       </p>
+      ${progress}
       ${legacy ? '<p class="text-sm">This older snapshot only has monthly totals. The comparison uses the last saved point.</p>' : ""}
       <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
@@ -318,3 +331,56 @@ function updateProgressCheckResult() {
 
 // Compare the same rounded balances that the user sees, independently
 // of the larger thresholds used to colour small changes neutrally.
+
+function setupHistoricSnapshots() {
+  const form = $("historicForm");
+  const date = form.elements.pastDate;
+  const balances = $("pastBalances");
+  const add = () => {
+    const row = document.createElement("div");
+    row.className = "past-row";
+    row.innerHTML = `<select class="input-field" aria-label="Balance type"><option>Asset</option><option>Debt</option></select>
+      <input class="input-field" placeholder="Name" aria-label="Balance name" required maxlength="100" pattern="[^&lt;&gt;]*">
+      <input class="input-field" placeholder="£0.00" aria-label="Balance amount" type="number" min="0" step="0.01" required>
+      <button type="button" aria-label="Remove balance" class="btn-icon"><i class="fa-solid fa-trash"></i></button>`;
+    const remove = row.querySelector("button");
+    remove.hidden = !balances.childElementCount;
+    remove.onclick = () => row.remove();
+    balances.append(row);
+  };
+  add();
+  $("addBalance").onclick = add;
+  form.onsubmit = event => {
+    event.preventDefault();
+    const when = new Date(date.value + "T12:00:00");
+    if (!Number.isFinite(+when) || +when >= startOfToday()) return showAlert("Choose a date before today.");
+    if (snapshots.some(s => new Date(s.date).toDateString() === when.toDateString())) {
+      return showAlert("A snapshot already exists for that date.");
+    }
+    const name = form.elements.titleText.value.trim();
+    if (!name) return showAlert("Enter a snapshot name.");
+    const holdings = [];
+    const debts = [];
+    for (const row of balances.children) {
+      const [label, amount] = row.querySelectorAll("input");
+      if (!label.value.trim()) return showAlert("Name each balance.");
+      const entries = row.querySelector("select").value === "Asset" ? holdings : debts;
+      entries.push({ name: label.value.trim(), value: amount.valueAsNumber });
+    }
+    const sum = entries => entries.reduce((total, item) => total + Math.round(item.value * 100), 0) / 100;
+    const value = sum(holdings);
+    snapshots.push({ name, date: when.toISOString(), assets: holdings, liabilities: debts,
+      value, netWorth: moneyDifference(value, sum(debts)) });
+    snapshots.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    persist();
+    updateEmptyStates();
+    showAllSnapshots = true;
+    const year = String(when.getFullYear());
+    $("changeYear").add(new Option(year, year, true, true));
+    renderSnapshots();
+    form.reset();
+    balances.replaceChildren();
+    add();
+    showAlert("Historic snapshot saved.");
+  };
+}

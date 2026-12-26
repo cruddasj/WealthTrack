@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Add historic snapshots, search and sort allocation comparisons, and check new forecasts against all three scenarios. Updated calculator groups, chart totals, card styling and guidance.
+
 ## 1.2.4 - 2026-12-26
 
 - On desktop, the sidebar stays visible and highlights the current page. Jump straight to a card or search calculators by name.

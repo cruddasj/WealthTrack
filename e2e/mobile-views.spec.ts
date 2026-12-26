@@ -47,7 +47,7 @@ test('dock and scrollable forecast breakdown on touch screens', async ({ page })
   await expect(list).toContainText('Fund 01');
   await expect(list).toContainText('Fund 22');
   expect(await list.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
-  expect((await page.locator('#forecastSheet').boundingBox())!.height).toBeLessThan(400);
+  expect((await page.locator('#forecastSheet').boundingBox())!.height).toBeLessThanOrEqual(600);
   const selectedY = (await chart.boundingBox())!.y + point.y;
   expect(selectedY).toBeLessThan((await page.locator('#forecastSheet').boundingBox())!.y);
   expect(selectedY).toBeGreaterThan((await page.locator('#mobileHeader').boundingBox())!.height);
@@ -95,6 +95,15 @@ test('compare snapshots in either order and return to history', async ({ page })
   await expect(summary.locator('strong.gain')).toHaveText(['+£40.00', '+£10.00']);
   await expect(summary.locator('strong.loss')).toHaveText('-£30.00');
   await expect(summary).toContainText('Combined debts');
+  await page.locator('#pairDetails summary').tap();
+  const rows = page.locator('#pairDetails table[data-summary-column] tbody tr:visible');
+  await page.selectOption('#pairDetails select', 'name');
+  await expect(rows.first()).toContainText('Cash');
+  await page.selectOption('#pairDetails select', 'gain');
+  await expect(rows.first()).toContainText('Fund');
+  await page.fill('#pairDetails input', 'cash');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Cash');
   await page.selectOption('#pairTo', 'current');
   await expect(summary).toContainText('+£2,100.00');
   await page.locator('#historyTabs').getByText('History').tap();

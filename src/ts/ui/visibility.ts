@@ -7,20 +7,10 @@ function updateEmptyStates() {
   const hasIncome = incomes.length > 0;
   const hasExpenses = expenses.length > 0;
   const hasLiabs = liabilities.length > 0;
-  const hasGoalData = goalValue > 0 || goalTargetDate;
   const hasGoal = goalValue > 0 && goalTargetDate;
   const canForecast = hasAssets || hasLiabs || hasIncome || hasExpenses;
   const goalInsightsAvailable = canForecast && hasGoal;
   const canStressTest = canRunStressTest();
-  const hasAnyData =
-    hasAssets ||
-    hasIncome ||
-    hasExpenses ||
-    hasLiabs ||
-    snapshots.length > 0 ||
-    simEvents.length > 0 ||
-    hasGoalData;
-  const isFresh = !hasAnyData;
   const hasPortfolioInsights =
     hasAssets || hasIncome || hasExpenses || hasLiabs;
 
@@ -42,8 +32,6 @@ function updateEmptyStates() {
   if (forecastGoalsCard) forecastGoalsCard.hidden = !goalInsightsAvailable;
   if (forecastRecommendationsCard)
     forecastRecommendationsCard.hidden = !canForecast;
-  const saveSnapCard = $("saveSnapshotCard");
-  if (saveSnapCard) saveSnapCard.hidden = isFresh;
   const snapHistCard = $("snapshotHistoryCard");
   if (snapHistCard) snapHistCard.hidden = snapshots.length === 0;
   const progressCard = $("progressCheckCard");
@@ -60,9 +48,6 @@ function updateEmptyStates() {
       stressResult.innerHTML = "";
     }
   }
-  const snapshotSection = $("snapshots");
-  if (snapshotSection) snapshotSection.classList.toggle("hidden", isFresh);
-
   // Forecast navigation visibility
   const forecastBtn = document.querySelector(
     'nav button[data-target="forecasts"]',
@@ -98,21 +83,6 @@ function updateEmptyStates() {
     navigateTo("data-entry");
   }
 
-  const snapshotsBtn = document.querySelector(
-    'nav button[data-target="snapshots"]',
-  );
-  const hasSnapshotAccess = !isFresh;
-  if (snapshotsBtn) {
-    const wasHidden = snapshotsBtn.classList.contains("hidden");
-    snapshotsBtn.classList.toggle("hidden", !hasSnapshotAccess);
-    if (hasSnapshotAccess && wasHidden) {
-      snapshotsBtn.classList.add("fade-in");
-      setTimeout(() => snapshotsBtn.classList.remove("fade-in"), 500);
-    }
-  }
-  if (!hasSnapshotAccess && $("snapshots").classList.contains("active")) {
-    navigateTo("data-entry");
-  }
 }
 
 function updateNetCashFlowCard() {

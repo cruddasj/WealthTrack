@@ -295,7 +295,16 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
     });
 
   const tableSection = rows.length
-    ? `<div class="overflow-x-auto">
+    ? `<div class="grid gap-2 md:grid-cols-2">
+        <input type="search" class="input-field" aria-label="Search compared assets" placeholder="Search assets">
+        <select class="input-field" aria-label="Sort compared assets">
+          <option value="allocation">Largest allocation shift</option>
+          <option value="name">Name A–Z</option>
+          <option value="value">Highest compared value</option>
+          <option value="gain">Largest gain first</option>
+          <option value="loss">Largest loss first</option>
+        </select><small role="status"></small>
+      </div><div class="overflow-x-auto">
         <table data-summary-column="6" class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left">
           <thead class="bg-gray-200 dark:bg-gray-700">
             <tr>
@@ -426,6 +435,30 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
       <p class="text-xs text-gray-500 dark:text-gray-400">${comparisonNote}</p>
     </div>
   `;
+  if (!rows.length) return;
+  const search = result.querySelector("input[type=search]");
+  const sort = result.querySelector("select");
+  const body = result.querySelector("tbody");
+  const entries = rows.map((row, i) => ({ ...row, node: body.rows[i], rank: i }));
+  const refresh = () => {
+    const query = search.value.trim().toLowerCase();
+    const sorted = [...entries].sort((a, b) => {
+      if (sort.value === "name") return a.name.localeCompare(b.name);
+      if (sort.value === "value") return b.compareValue - a.compareValue;
+      if (sort.value === "allocation") return a.rank - b.rank;
+      const delta = (b.compareValue - b.baseValue) - (a.compareValue - a.baseValue);
+      return sort.value === "loss" ? -delta : delta;
+    });
+    let matches = 0;
+    for (const row of sorted) {
+      const visible = row.name.toLowerCase().includes(query);
+      row.node.classList.toggle("comparison-hidden", !visible);
+      if (visible) matches++;
+      body.append(row.node);
+    }
+    result.querySelector("[role=status]").textContent = matches ? "" : "No matching assets.";
+  };
+  search.oninput = sort.onchange = refresh;
 }
 
 // Keep mobile selections independent of the desktop comparison form.
