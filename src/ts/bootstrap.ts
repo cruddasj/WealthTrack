@@ -850,7 +850,7 @@ window.addEventListener("load", () => {
 
   // Enable collapsible cards
   setupCardCollapsing();
-  setupMobileInputs();
+  setupInputTools();
 
   // Remove stray leading whitespace from card headings for consistent layout
   normalizeCardHeadings();

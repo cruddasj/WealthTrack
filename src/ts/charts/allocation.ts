@@ -39,7 +39,16 @@ function renderAssetBreakdownChart() {
         <span></span><strong>${fmtCurrency(row.value)}
         <small>${total ? +(100 * row.value / total).toFixed(2) : 0}%</small></strong>`;
       button.querySelector("span").textContent = row.name;
+      const highlight = (active: boolean) => {
+        if (window.innerWidth < 768 || !assetBreakdownChart) return;
+        const visible = active && assetBreakdownChart.getDataVisibility(i);
+        assetBreakdownChart.setActiveElements(visible ? [{ datasetIndex: 0, index: i }] : []);
+        assetBreakdownChart.draw();
+      };
+      button.onmouseenter = button.onfocus = () => highlight(true);
+      button.onmouseleave = button.onblur = () => highlight(false);
       button.onclick = () => {
+        highlight(false);
         assetBreakdownChart.toggleDataVisibility(i);
         assetBreakdownChart.update();
       };
@@ -58,7 +67,7 @@ function renderAssetBreakdownChart() {
     }],
     data: {
       labels: rows.map(row => row.name),
-      datasets: [{ data: rows.map(row => row.value), backgroundColor: colours, borderWidth: 0, spacing: 3 }],
+      datasets: [{ data: rows.map(row => row.value), backgroundColor: colours, borderWidth: 0, spacing: 3, hoverOffset: 8 }],
     },
     options: {
       responsive: true,

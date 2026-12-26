@@ -1265,3 +1265,79 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
 #pairSummary .sheet-row span { flex: 1; }
 #pairSummary .sheet-row i { width: 1.5rem; text-align: center; }
 #pairSummary .change-track { margin-inline-start: 2rem; }
+
+#inputShortcuts, #forecastBrowse, .desktop-keys { display: none; }
+@media (min-width: 768px) {
+  #inputShortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+    margin-bottom: 1.5rem;
+  }
+  #inputShortcuts button {
+    display: grid;
+    gap: .4rem;
+    padding: 1rem;
+    text-align: left;
+    border-radius: 1rem;
+    border: 1px solid var(--view-edge);
+    background: var(--view-tint);
+    overflow-wrap: anywhere;
+  }
+  #inputShortcuts button:is(:hover, :focus-visible) { border-color: var(--view-gain); }
+  #inputShortcuts span { display: flex; justify-content: space-between; align-items: center; font-size: .875rem; }
+  #inputShortcuts i, #forecastBrowse button { color: var(--view-gain); }
+  .input-tools, .input-panel form { scroll-margin-top: 1.5rem; }
+  .input-panel .filtered-out, .input-tools [hidden], .input-tools select, .input-tools small:empty { display: none; }
+  .input-tools {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-block: 1.5rem .75rem;
+  }
+  .input-tools .sheet-row:first-child { margin-right: auto; }
+  .input-tools small { flex-basis: 100%; }
+  .input-tools input { max-width: 100%; width: 16rem; }
+  #forecastBrowse:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    flex-wrap: wrap;
+    font-size: .875rem;
+    margin-top: .75rem;
+  }
+  #forecastBrowse button { padding: .5rem 0; font-weight: 600; }
+  #forecastBrowse button:disabled { opacity: .5; }
+  #forecastSheet[open] {
+    animation: none;
+    inset: 0 1rem 0 auto;
+    margin: auto 0;
+    border-radius: 1.25rem;
+    width: min(25rem, 45vw);
+    max-height: 88dvh;
+    padding: .5rem 1.25rem;
+    box-shadow: 0 10px 40px #0003;
+  }
+  #forecastSheet.align-left { inset: 0 auto 0 1rem; }
+  .dark #forecastSheet { background: #141414; color: #eee; }
+  #forecastSheet::backdrop { background: #0002; }
+  #sheetHandle::before { display: none; }
+  .desktop-keys { display: block; font-size: .8rem; margin-block: .5rem; opacity: .8; }
+  #assetBreakdownLegend button:is(:hover, :focus-visible) { background: var(--view-tint); }
+  #assetBreakdownLegend button:focus-visible { outline-offset: -2px; }
+}
+@media (min-width: 1080px) {
+  #inputShortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .allocation-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 2rem;
+    align-items: center;
+    margin-block: 1.5rem;
+  }
+  .allocation-layout .allocation-ring { margin: 0; min-width: 0; }
+  #assetBreakdownTableContainer { max-height: max(19rem, 52vh); overflow-y: auto; padding-right: .75rem; }
+  #assetBreakdownLegend button { padding: .8rem .5rem; }
+}

@@ -135,6 +135,7 @@
           </button>
         </div>
         <div class="sheet-row"><span id="sheetScenario"></span><strong id="sheetTotal"></strong></div>
+        <p class="desktop-keys">Use ← and → to change month. Esc to close.</p>
         <p id="sheetDelta"></p>
         <p id="sheetGoal" class="text-sm"></p>
       </div>
@@ -302,6 +303,7 @@
         <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6">
           Financial Inputs
         </h2>
+        <div id="inputShortcuts" role="group" aria-label="Jump to financial entries"></div>
         <button type="button" id="inputAdd" class="btn btn-green"></button>
         <div id="inputTabs" role="group" aria-label="Input category">
           <button data-category="income">Income</button>
@@ -1036,6 +1038,10 @@
         <div id="ForecastCard" class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Future Wealth</h3>
           <div id="forecastOverview"></div>
+          <div id="forecastBrowse" hidden>
+            <span>Click a point to inspect its monthly breakdown.</span>
+            <button type="button" aria-haspopup="dialog">Explore months <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+          </div>
           <div class="chart-container forecast-plot">
             <canvas id="wealthChart"></canvas>
             <span id="forecastGoalLabel" class="sr-only" hidden></span>
@@ -1419,13 +1425,15 @@
 
         <div class="card">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Portfolio Allocation</h3>
-          <div class="chart-container allocation-ring">
-            <canvas id="assetBreakdownChart" aria-label="Share of total assets by account"></canvas>
-            <div id="allocationCentre" class="allocation-centre"></div>
-            <p id="noAssetMessage" class="text-center">Add an asset to see your breakdown.</p>
-          </div>
-          <div id="assetBreakdownTableContainer">
-            <div id="assetBreakdownLegend" aria-label="Portfolio allocation"></div>
+          <div class="allocation-layout">
+            <div class="chart-container allocation-ring">
+              <canvas id="assetBreakdownChart" aria-label="Share of total assets by account"></canvas>
+              <div id="allocationCentre" class="allocation-centre"></div>
+              <p id="noAssetMessage" class="text-center">Add an asset to see your breakdown.</p>
+            </div>
+            <div id="assetBreakdownTableContainer">
+              <div id="assetBreakdownLegend" aria-label="Portfolio allocation"></div>
+            </div>
           </div>
           <div class="net-total">Net worth after debts <strong id="totalWealth"></strong></div>
         </div>

@@ -1,6 +1,6 @@
 // Keep the original forms and rows so validation, edit indices and desktop
 // preferences survive a change in viewport size.
-function setupMobileInputs() {
+function setupInputTools() {
   const tabs = $("inputTabs");
   const add = $("inputAdd");
   const mobile = matchMedia("(max-width: 767px)");
@@ -34,15 +34,27 @@ function setupMobileInputs() {
     body.closest(".overflow-x-auto").before(tools);
     const search = tools.querySelector("input");
     const order = tools.querySelector("select");
+    const shortcut = document.createElement("button");
+    shortcut.type = "button";
+    shortcut.innerHTML = `<span>${button.textContent} <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span><strong></strong>`;
+    shortcut.onclick = () => {
+      card._wtExpandWithoutPersist();
+      const empty = !categories[key]().length;
+      const field = empty ? $(key + "Name") : search;
+      field.focus({ preventScroll: true });
+      (empty ? form : tools).scrollIntoView({ block: "start" });
+    };
+    $("inputShortcuts").append(shortcut);
     const refresh = () => {
-      if (!mobile.matches) return;
       const entries = categories[key]();
       const values = entries.map(item => monthly
         ? (getStartDate(item) <= Date.now() ? monthlyFrom(item.frequency, item.amount || 0) : 0)
         : key === "asset" ? calculateCurrentValue(item) : calculateCurrentLiability(item));
+      const suffix = monthly ? " / month" : "";
+      shortcut.querySelector("strong").textContent = fmtCurrency(values.reduce((sum, value) => sum + value, 0)) + suffix;
       const query = search.value.trim().toLocaleLowerCase();
       const indices = entries.map((_, i) => i);
-      if (order) {
+      if (order && mobile.matches) {
         indices.sort((a, b) => order.value === "name"
           ? String(entries[a].name ?? "").localeCompare(entries[b].name ?? "")
           : (values[a] - values[b]) * (order.value === "low" ? 1 : -1));
@@ -61,7 +73,7 @@ function setupMobileInputs() {
         }
       }
       tools.querySelector(".entry-count").textContent = query ? count + " of " + entries.length : "Total · " + count;
-      tools.querySelector("strong").textContent = fmtCurrency(total) + (monthly ? " / month" : "");
+      tools.querySelector("strong").textContent = fmtCurrency(total) + suffix;
       tools.querySelector("small").textContent = !entries.length ? "No entries yet." : !count ? "No matches." : "";
       search.parentElement.hidden = !entries.length;
     };
@@ -84,13 +96,13 @@ function setupMobileInputs() {
       const active = selected === key;
       button.setAttribute("aria-pressed", String(active));
       card.classList.toggle("selected-input", active);
+      refresh();
       if (!mobile.matches || !active) continue;
       card._wtExpandWithoutPersist();
       const adding = card.classList.contains("adding");
       add.textContent = adding ? "Cancel" : "+ Add " + key;
       add.setAttribute("aria-expanded", String(adding));
       add.setAttribute("aria-controls", key + "Form");
-      refresh();
     }
   }
   function resize() {

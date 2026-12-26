@@ -22,6 +22,7 @@ let sheetPoint: { datasetIndex: number; index: number; step: (offset: number) =>
 const GoalMarkers = {
   id: "goalMarkers",
   beforeTooltipDraw(_chart, { tooltip }) {
+    if (sheetPoint) return false;
     // Keep ordinary desktop tooltips and mobile goal/baseline labels.
     if (window.innerWidth < 768 && tooltip.dataPoints?.[0]?.datasetIndex < 3) return false;
   },
@@ -96,6 +97,11 @@ const GoalMarkers = {
   },
 };
 
+function visibleForecastSeries() {
+  // Prefer expected growth, then the first visible alternative.
+  return [1, 0, 2].find(i => wealthChart.isDatasetVisible?.(i) ?? true);
+}
+
 function renderForecastControls(labels, hits, current, showRange: (years: number) => void) {
   const overview = $("forecastOverview");
   if (!overview) return;
@@ -147,6 +153,8 @@ function renderForecastControls(labels, hits, current, showRange: (years: number
     button.onclick = () => {
       const visible = !wealthChart.isDatasetVisible(i);
       wealthChart.setDatasetVisibility(i, visible);
+      const explore = $("forecastBrowse")?.querySelector("button");
+      if (explore) explore.disabled = visibleForecastSeries() == null;
       button.setAttribute("aria-pressed", String(visible));
       wealthChart.update();
     };
@@ -158,6 +166,7 @@ function updateWealthChart() {
   const hasData =
     assets.length > 0 || liabilities.length > 0 || incomes.length > 0;
   $("wealthChart").hidden = !hasData;
+  if ($("forecastBrowse")) $("forecastBrowse").hidden = !hasData;
   $("wealthChartMessage").hidden = hasData;
   if (!hasData) {
     $("forecastGoalLabel").hidden = true;
@@ -200,7 +209,7 @@ function setupForecastSheet() {
   let closing: Animation | null = null;
   const dismiss = () => {
     if (!sheet.open || closing) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !sheet.animate) {
+    if (window.innerWidth >= 768 || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !sheet.animate) {
       sheet.close();
       return;
     }
@@ -232,8 +241,16 @@ function setupForecastSheet() {
     if (dy > 48 && dy > Math.abs(e.changedTouches[0].clientX - origin.clientX)) dismiss();
   });
   on($("closeSheet"), "click", dismiss);
+  on(sheet, "keydown", e => {
+    if (window.innerWidth < 768 || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    sheetPoint?.step(e.key === "ArrowLeft" ? -1 : 1);
+  });
   on(sheet, "click", e => {
-    if (e.clientY < sheet.getBoundingClientRect().top) dismiss();
+    if (e.target !== sheet) return;
+    const rect = sheet.getBoundingClientRect();
+    if (e.clientY < rect.top || e.clientY > rect.bottom || e.clientX < rect.left || e.clientX > rect.right) dismiss();
   });
   on(sheet, "cancel", e => {
     e.preventDefault();
@@ -246,8 +263,8 @@ function setupForecastSheet() {
     wealthChart?.setActiveElements([]);
     if (wealthChart) clearChartTooltip(wealthChart);
   });
-  on(window, "resize", () => {
-    if (sheet.open && window.innerWidth >= 768) sheet.close();
+  matchMedia("(min-width: 768px)").addEventListener("change", () => {
+    if (sheet.open) sheet.close();
   });
 }
 
@@ -298,7 +315,12 @@ function showForecastSheet(chart, hit, rows) {
     list.append(line);
   }
   const sheet = $("forecastSheet");
-  if (!sheet.open) sheet.showModal();
+  const desktop = window.innerWidth >= 768;
+  if (!sheet.open) {
+    if (desktop) chart.canvas.scrollIntoView({ block: "center" });
+    chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
+    sheet.showModal();
+  }
   list.scrollTop = 0;
   sheetPoint = { datasetIndex, index, step(offset) {
     const next = index + offset;
@@ -306,8 +328,17 @@ function showForecastSheet(chart, hit, rows) {
   } };
   chart.setActiveElements([]);
   chart.draw();
+  const bounds = chart.canvas.getBoundingClientRect();
+  const marker = chart.getDatasetMeta(datasetIndex).data[index];
+  const y = bounds.top + marker.y;
+  if (desktop) {
+    // Leave the point visible, including on short laptop screens.
+    const x = bounds.left + marker.x;
+    sheet.classList.toggle("align-left", x > window.innerWidth / 2);
+    if (y < 20 || y > window.innerHeight - 20) window.scrollBy(0, y - window.innerHeight / 2);
+    return;
+  }
   // Keep the selection above the sheet, even when the chart is low on screen.
-  const y = chart.canvas.getBoundingClientRect().top + chart.getDatasetMeta(datasetIndex).data[index].y;
   // The animated dialog starts below the viewport. Measure its final height.
   const bottom = window.innerHeight - sheet.offsetHeight;
   const top = Math.max(0, $("mobileHeader").getBoundingClientRect().bottom);
@@ -371,7 +402,7 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
     options: {
       ...baseLineOpts,
       onClick(event, _active, chart) {
-        if (window.innerWidth >= 768 || $("forecastSheet").open) return;
+        if ($("forecastSheet").open) return;
         const hits = chart.getElementsAtEventForMode(event, "nearest", { intersect: true }, true);
         const hit = hits.find(item => item.datasetIndex === 1) || hits.find(item => item.datasetIndex < 3);
         if (hit) showForecastSheet(chart, hit, tooltipRows);
@@ -456,6 +487,16 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
     $("wealthChart").getContext("2d"),
     config,
   );
+  const explore = $("forecastBrowse")?.querySelector("button");
+  if (explore) explore.disabled = visibleForecastSeries() == null;
+  if (explore) explore.onclick = () => {
+    const chart = wealthChart;
+    const datasetIndex = visibleForecastSeries();
+    if (datasetIndex == null) return;
+    const { min, max } = chart.scales.x;
+    const index = chart.data.datasets[datasetIndex].data.findIndex(p => +p.x >= min && +p.x <= max);
+    if (index >= 0) showForecastSheet(chart, { datasetIndex, index }, tooltipRows);
+  };
   adaptChartToZoom(wealthChart);
   updateChartTheme();
   attachMobileTooltipDismiss(wealthChart, $("wealthChart"));
