@@ -1066,17 +1066,10 @@ html:has(#forecastSheet[open]) { overflow: hidden; }
 #closeSheet { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
 #sheetRows { margin-inline-end: -.5rem; padding-inline-end: .5rem; }
 #sheetScenario::before { content: ""; display: inline-block; background: var(--scenario); width: .6rem; height: .6rem; border-radius: 50%; margin-right: .4rem; }
-#sheetRows, #snapshotChoices { overflow-y: auto; overscroll-behavior: contain; padding-block: .5rem; }
+#sheetRows { overflow-y: auto; overscroll-behavior: contain; padding-block: .5rem; }
 .sheet-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; overflow-wrap: anywhere; }
 .sheet-row strong { text-align: right; }
 #sheetRows .sheet-row { padding-block: .4rem; font-size: .875rem; }
-#snapshotChoices { max-height: 34dvh; }
-#snapshotChoices button {
-  width: 100%; border-radius: 12px; border: 1px solid var(--view-edge);
-  text-align: left; padding: .7rem; margin: .25rem 0; font-size: .875rem;
-}
-#snapshotChoices button[aria-pressed=true] { border-color: var(--view-gain); background: color-mix(in srgb,var(--view-gain) 10%,transparent); }
-#snapshotChoices small { display: block; }
 #pairSummary { border-top: 1px solid var(--view-edge); padding: .9rem 0; font-size: .875rem; }
 #pairSummary .sheet-row { margin-top: .6rem; }
 #pairSummary .change-track { margin-top: .3rem; border-radius: 4px; background: var(--view-tint); }
@@ -1223,3 +1216,52 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   }
   .row-actions .row-action-label { display: inline; }
 }
+
+#inputTabs, #inputAdd, .input-tools { display: none; }
+@media (max-width: 767px) {
+  #data-entry > h2 { margin: 0; font-size: clamp(1.1rem, 5.4vw, 1.5rem); }
+  #data-entry.active {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    align-content: start;
+    column-gap: .25rem;
+  }
+  #data-entry > :not(h2, #inputAdd) { grid-column: 1 / -1; min-width: 0; }
+  #inputAdd { display: block; min-height: 44px; padding: .5rem .75rem; font-size: .875rem; }
+  #inputTabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    margin: 1rem 0;
+    padding: .25rem;
+    background: var(--view-tint);
+    border-radius: 14px;
+  }
+  #inputTabs button { font-size: clamp(.72rem, 3.5vw, .9rem); min-height: 44px; border-radius: 10px; }
+  #inputTabs [aria-pressed=true] { background: var(--view-edge); font-weight: 700; }
+  #data-entry .input-panel:not(.selected-input),
+  .input-panel:not(.adding) .card-body > :is(form,p),
+  .input-panel.adding :is(.input-tools, .overflow-x-auto),
+  .input-panel .filtered-out, .input-tools [hidden] { display: none; }
+  .input-tools { display: grid; gap: .75rem; }
+  .input-tools select { width: 44%; }
+  .input-tools input { min-width: 0; flex: 1; }
+  .input-tools small:empty { display: none; }
+  .input-panel .row-table tbody { display: grid; }
+  .input-panel .row-table tr { min-width: 0; }
+}
+#sheetHandle button { min-width: 44px; min-height: 44px; border-radius: 12px; }
+#sheetHandle button:not(#closeSheet) { background: var(--view-tint); }
+#sheetHandle button:disabled { opacity: .35; }
+#sheetDate { flex: 1; text-align: center; line-height: 1.15; font-size: clamp(.95rem,4.6vw,1.15rem); }
+#sheetHandle .sheet-row:first-child { margin-block: .4rem; }
+#sheetDelta { text-align: right; font-size: .875rem; }
+#sheetRows { touch-action: pan-y; }
+#sheetRows small { display: block; font-size: .8rem; font-weight: 500; }
+#snapshotChoices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; margin-bottom: 1rem; }
+#snapshotChoices label { min-width: 0; font-size: .85rem; }
+#snapshotChoices select { margin-top: .3rem; width: 100%; text-overflow: ellipsis; }
+#pairSummary .sheet-row { margin-top: 1rem; }
+#pairSummary .sheet-row span { flex: 1; }
+#pairSummary .sheet-row i { width: 1.5rem; text-align: center; }
+#pairSummary .change-track { margin-inline-start: 2rem; }

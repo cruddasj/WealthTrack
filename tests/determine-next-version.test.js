@@ -53,3 +53,11 @@ describe('determine-next-version script', () => {
     expect(versions).toEqual(['1.2.0']);
   });
 });
+
+test('a pending minor release advances once and then resumes patch releases', () => {
+  const changelogJson = JSON.stringify([{ version: '[NEXT_VERSION]', release: 'minor' }]);
+  expect(determineNextVersion({ latestTag: 'v1.1.166', changelogJson })).toBe('1.2.0');
+  expect(determineNextVersion({
+    latestTag: 'v1.2.0', changelogJson: changelogJson.replace('[NEXT_VERSION]', '1.2.0'),
+  })).toBe('1.2.1');
+});

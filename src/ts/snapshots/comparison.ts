@@ -429,7 +429,6 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
 }
 
 // Keep mobile selections independent of the desktop comparison form.
-let mobilePair: string[] = [];
 
 function setupMobileComparison() {
   const tabs = $("historyTabs");
@@ -448,93 +447,87 @@ function setupMobileComparison() {
   on(window, "resize", () => {
     if (window.innerWidth >= 768 && !$("comparePanel").hidden) showComparison(false);
   });
-  on($("clearPair"), "click", () => {
-    mobilePair = [];
-    renderMobileComparison();
-  });
+  on($("pairFrom"), "change", renderMobileComparison);
+  on($("pairTo"), "change", renderMobileComparison);
 }
 
 function renderMobileComparison() {
   if (!$("comparePanel") || $("comparePanel").hidden) return;
-  const saved = snapshotTimeline(snapshots).reverse().map(({ record, netWorth }) => ({
-    id: record.date, name: record.name, netWorth, value: record.value, assets: record.assets,
+  const saved = snapshotTimeline(snapshots).map(({ record, netWorth }) => ({
+    id: record.date, name: record.name, netWorth, value: record.value,
+    assets: record.assets, liabilities: record.liabilities,
   }));
-  const currentAssets = assets.map(asset => ({ name: asset.name, value: calculateCurrentValue(asset) }));
-  const choices = [{ id: "current", name: "Current portfolio", netWorth: calculateNetWorth(),
-    value: summarizeSnapshotAssets(currentAssets).total, assets: currentAssets }, ...saved];
-  const list = $("snapshotChoices");
-  mobilePair = mobilePair.filter(id => choices.some(item => item.id === id));
-  list.replaceChildren(...choices.map(item => {
-    const button = document.createElement("button");
-    button.className = "sheet-row";
-    button.type = "button";
-    const selected = mobilePair.includes(item.id);
-    button.setAttribute("aria-pressed", String(selected));
-    const check = document.createElement("i");
-    check.className = selected ? "fa-solid fa-circle-check gain" : "fa-regular fa-circle";
-    check.setAttribute("aria-hidden", "true");
-    const name = document.createElement("span");
-    name.className = "flex-1";
-    name.textContent = item.name;
-    const date = document.createElement("small");
-    date.textContent = (item.id === "current" ? "Today" : fmtDate(new Date(item.id))) +
-      (item.netWorth == null ? " · Assets" : " · Net worth");
-    name.append(date);
-    const value = document.createElement("strong");
-    value.textContent = fmtCurrency(item.netWorth ?? item.value);
-    button.append(check, name, value);
-    button.onclick = () => {
-      mobilePair = selected ? mobilePair.filter(id => id !== item.id) : [...mobilePair.slice(-1), item.id];
-      const scroll = list.scrollTop;
-      renderMobileComparison();
-      list.scrollTop = scroll;
-      list.children[choices.indexOf(item)]?.focus({ preventScroll: true });
-    };
-    return button;
+  if (!saved.length) return;
+  const currentAssets = assets.map(asset => ({
+    name: asset.name, value: calculateCurrentValue(asset), portfolioIcon: asset.portfolioIcon,
   }));
+  const choices = [...saved, {
+    id: "current", name: "Current portfolio", netWorth: calculateNetWorth(),
+    value: summarizeSnapshotAssets(currentAssets).total, assets: currentAssets,
+    liabilities: liabilities.map(loan => ({
+      name: loan.name, value: calculateCurrentLiability(loan), portfolioIcon: loan.portfolioIcon,
+    })),
+  }];
+  const from = $("pairFrom");
+  const to = $("pairTo");
+  const date = item => item.id === "current" ? "Today" : fmtDate(new Date(item.id));
+  // Keep the pair chronological even when the later date is selected first.
+  const selected = choices.filter(item => item.id === from.value || item.id === to.value);
+  const [base, target] = selected.length === 2 ? selected : choices.slice(-2);
+  for (const select of [from, to]) {
+    select.replaceChildren(...choices.map(item => {
+      const option = new Option(item.id === "current" ? "Today" : date(item) + " · " + item.name, item.id);
+      option.disabled = item === (select === from ? target : base);
+      return option;
+    }));
+    select.value = select === from ? base.id : target.id;
+  }
   const summary = $("pairSummary");
   const details = $("pairDetails");
   details.hidden = true;
   details.open = false;
   details.querySelector("div")?.remove();
-  const [target, base] = choices.filter(item => mobilePair.includes(item.id));
-  if (!base) {
-    summary.textContent = target ? "Choose one more balance." : "Choose two snapshots or compare one with today.";
-    return;
-  }
   const net = base.netWorth != null && target.netWorth != null;
   const opening = net ? base.netWorth : base.value;
-  const delta = moneyDifference(net ? target.netWorth : target.value, opening);
-  const date = item => item.id === "current" ? "Today" : fmtDate(new Date(item.id));
+  const closing = net ? target.netWorth : target.value;
+  const delta = moneyDifference(closing, opening);
   const colour = value => value < 0 ? "loss" : value > 0 ? "gain" : "";
-  summary.textContent = (net ? "Net worth change" : "Asset change") + ` · ${date(base)} – ${date(target)}`;
+  summary.textContent = net ? "Net worth change" : "Asset change before debts";
   const total = document.createElement("div");
   total.className = "text-xl font-bold " + colour(delta);
   total.textContent = signedMoney(delta) + (opening > 0 ? " · " + fmtPercent(delta / opening * 100, { signed: true }) : "");
-  summary.append(total);
-  if (!base.assets?.length || (!target.assets?.length && target.value !== 0)) {
-    summary.append("Asset breakdown unavailable for this comparison.");
+  summary.append(total, fmtCurrency(opening) + " → " + fmtCurrency(closing));
+  if ((!base.assets?.length && base.value !== 0) || (!target.assets?.length && target.value !== 0)) {
+    summary.append(document.createElement("br"), "Asset breakdown unavailable for this comparison.");
     return;
   }
-  const before = summarizeSnapshotAssets(base.assets).map;
-  const after = summarizeSnapshotAssets(target.assets).map;
-  const changes = Array.from(new Set([...before.keys(), ...after.keys()])).map(name => ({
-    name, amount: moneyDifference(after.get(name) || 0, before.get(name) || 0),
-  })).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+  const changes = balanceChanges(base.assets, target.assets, "asset");
+  if (net && Array.isArray(base.liabilities) && Array.isArray(target.liabilities)) {
+    changes.push(...balanceChanges(base.liabilities, target.liabilities, "liability"));
+  } else if (net) {
+    // Earlier files only recorded the totals, so individual debts are unknown.
+    const debtChange = moneyDifference(moneyDifference(base.value, opening), moneyDifference(target.value, closing));
+    if (debtChange) changes.push({ name: "Combined debts", amount: debtChange, icon: "scale-balanced" });
+  }
+  changes.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
   const peak = Math.abs(changes[0]?.amount) || 1;
-  const heading = document.createElement("p");
-  heading.className = "mt-3";
-  heading.textContent = "Asset changes before debts";
+  const heading = document.createElement("h5");
+  heading.className = "mt-4 font-bold text-lg";
+  heading.textContent = changes.length ? "What changed?" : "No balance changes";
   summary.append(heading);
-  for (const { name, amount } of changes) {
+  if (net && changes.length) summary.append("Paying down debt increases net worth.");
+  for (const { name, amount, icon } of changes) {
     const row = document.createElement("div");
     row.className = "sheet-row";
+    const glyph = document.createElement("i");
+    glyph.className = "fa-solid fa-" + icon;
+    glyph.setAttribute("aria-hidden", "true");
     const label = document.createElement("span");
     label.textContent = name;
     const value = document.createElement("strong");
     value.textContent = signedMoney(amount);
     value.className = colour(amount);
-    row.append(label, value);
+    row.append(glyph, label, value);
     const track = document.createElement("div");
     track.className = "change-track";
     const bar = document.createElement("div");
@@ -549,4 +542,21 @@ function renderMobileComparison() {
   renderSnapshotComparisonResult(table, {
     baseDate: base.id, mode: target.id === "current" ? "current" : "snapshot", targetDate: target.id,
   });
+}
+
+function balanceChanges(before, after, category: "asset" | "liability") {
+  const start = summarizeSnapshotAssets(before).map;
+  const end = summarizeSnapshotAssets(after).map;
+  const icons = new Map<string, string>();
+  for (const item of [...(before || []), ...(after || [])]) {
+    if (item?.name) icons.set(item.name.trim(), item.portfolioIcon);
+  }
+  return Array.from(new Set([...start.keys(), ...end.keys()])).map(name => {
+    const amount = moneyDifference(end.get(name) || 0, start.get(name) || 0);
+    return {
+      name: category === "liability" ? name + " (debt)" : name,
+      amount: category === "liability" ? -amount : amount,
+      icon: resolvePortfolioIcon(name, icons.get(name), category)[1],
+    };
+  }).filter(change => change.amount !== 0);
 }

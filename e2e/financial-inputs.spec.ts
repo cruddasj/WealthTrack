@@ -77,6 +77,8 @@ test.describe('Financial Inputs', () => {
     await expandCard(page, 'Assets');
 
     // Add Asset
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.click('#inputAdd');
     await page.fill('#assetName', 'Savings');
     await page.fill('#assetValue', '10000');
     await page.fill('#assetReturn', '5');
@@ -84,10 +86,9 @@ test.describe('Financial Inputs', () => {
     await page.selectOption('#depositFrequency', 'monthly');
     await page.fill('#depositLimit', '12');
     await expect(page.locator('#cashAtMaturity')).toBeChecked();
-    await page.setViewportSize({ width: 360, height: 800 });
     await page.locator('#cashAtMaturity + .toggle-track').click();
     await expect(page.locator('#cashAtMaturity')).not.toBeChecked();
-    await page.click('button:has-text("Add Asset")');
+    await page.click('#assetForm button[type=submit]');
 
     const tableBody = page.locator('#assetTableBody');
     await expect(tableBody).toContainText('Savings');
