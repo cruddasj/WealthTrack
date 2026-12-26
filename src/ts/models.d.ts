@@ -66,6 +66,7 @@ interface ChartSeries {
   fill: boolean | number;
 }
 interface Profile {
+  isDemo?: boolean;
   id: number | string;
   name: string;
   assets: Asset[];

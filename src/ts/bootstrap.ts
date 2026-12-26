@@ -198,6 +198,7 @@ window.addEventListener("load", () => {
   renderProfileOptions();
   updateFireFormInputs();
   refreshFireProjection();
+  on($("leaveDemo"), "click", leaveDemo);
   on($("profileSelect"), "change", (e) =>
     switchProfile(e.target.value, { showFeedback: true }),
   );
@@ -684,44 +685,10 @@ window.addEventListener("load", () => {
             const executeImport = (raw) => {
               try {
                 const parsed = parseImportPayload(raw, password);
-                const idSet = selectedIds
-                  ? new Set(selectedIds.map((id) => String(id)))
-                  : null;
-                const filteredProfiles = idSet
-                  ? parsed.profiles.filter((p) => idSet.has(String(p.id)))
-                  : parsed.profiles;
-                const hasPickerSelection =
-                  pickerState && pickerState.optionIds.size > 0;
-                if (hasPickerSelection && (!idSet || idSet.size === 0)) {
-                  showAlert("Select at least one profile to import.");
-                  return;
-                }
-                if (filteredProfiles.length === 0) {
-                  showAlert("Select at least one profile to import.");
-                  return;
-                }
-                const nextActiveId =
-                  idSet && !idSet.has(String(parsed.activeProfileId))
-                    ? filteredProfiles[0]?.id
-                    : parsed.activeProfileId;
-                profiles = filteredProfiles;
-                switchProfile(nextActiveId ?? profiles[0].id);
-                if (fontSelect && parsed.font) {
-                  fontSelect.value = parsed.font;
-                  fontSelect.dispatchEvent(new Event("change"));
-                }
-                fi.value = "";
-                document
-                  .querySelectorAll("[data-import-filename]")
-                  .forEach((el) => (el.textContent = "No file chosen"));
-                resetProfilePicker("import");
-                importFileContent = null;
-                importFileToken = null;
-                closeAllProfilePickers();
-                showAlert("Data imported successfully", () => {
-                  navigateTo("data-entry");
-                  updateEmptyStates();
-                });
+                const chosen = parsed.profiles.filter((_, index) =>
+                  !selectedIds || selectedIds.includes(String(index)));
+                if (!chosen.length) return showAlert("Select at least one profile to import.");
+                reviewImport(chosen, parsed.activeProfileId, parsed.font);
               } catch (err) {
                 console.error(err);
                 showAlert(
@@ -807,9 +774,13 @@ window.addEventListener("load", () => {
         resetProfilePicker("import");
         return;
       }
+      $("importMode").value = "add";
+      resetProfilePicker("import");
+      importFileContent = null;
       importFileToken = getImportFileToken(file);
       const reader = new FileReader();
       reader.onload = (ev) => {
+        if (importInput.files[0] !== file) return;
         importFileContent = ev.target.result;
         attemptImportPreview();
       };

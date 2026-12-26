@@ -105,6 +105,7 @@ test('each growth scenario compares a full year with today, even after stepping 
     ['High growth', '270', '90', '180'],
   ]) {
     await page.locator('#forecastGoalsDates').getByText(scenario).click();
+    await expect(page.locator('#forecastOverview')).toContainText(`+£${total}.00 vs today`);
     await page.locator('#forecastBrowse button').click();
     for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
     await expect(page.locator('#nextMonth')).toBeDisabled();

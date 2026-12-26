@@ -410,11 +410,10 @@ function refreshFireProjection() {
 }
 
 function renderProfileOptions() {
+  if ($("demoNotice")) $("demoNotice").hidden = !activeProfile?.isDemo;
   const sel = $("profileSelect");
   if (sel) {
-    sel.innerHTML = profiles
-      .map((p) => `<option value="${p.id}">${p.name}</option>`)
-      .join("");
+    sel.replaceChildren(...profiles.map(p => new Option(p.name, String(p.id))));
     if (activeProfile) sel.value = activeProfile.id;
   }
   if (profilePickers.export) {

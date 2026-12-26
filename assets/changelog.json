@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Review backups before importing, keep existing profiles by default, exit the demo easily and see projected balances for your chosen forecast period."
+    ]
+  },
+  {
     "version": "1.2.8",
     "date": "2026-12-26",
     "changes": [
