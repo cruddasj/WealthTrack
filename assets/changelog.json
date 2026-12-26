@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.1.160",
+    "date": "2026-12-26",
     "changes": [
       "On phones, switch pages using the bottom navigation bar. More opens the full menu.",
       "Tap a forecast point on mobile to scroll through the full breakdown. Chart instructions now use the full card width.",

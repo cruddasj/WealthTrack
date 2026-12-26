@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.160 - 2026-12-26
 
 - On phones, switch pages using the bottom navigation bar. More opens the full menu.
 - Tap a forecast point on mobile to scroll through the full breakdown. Chart instructions now use the full card width.
