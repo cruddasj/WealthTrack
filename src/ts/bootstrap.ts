@@ -604,21 +604,6 @@ window.addEventListener("load", () => {
               showAlert("Select at least one profile to export.");
               return;
             }
-            const hasAny = selectedProfilesRaw.some(
-              (p) =>
-                (p.assets?.length || 0) > 0 ||
-                (p.incomes?.length || 0) > 0 ||
-                (p.expenses?.length || 0) > 0 ||
-                (p.liabilities?.length || 0) > 0 ||
-                (p.snapshots?.length || 0) > 0 ||
-                (p.simEvents?.length || 0) > 0,
-            );
-            if (!hasAny) {
-              showAlert(
-                "No data to export yet. Add assets, liabilities, events, or snapshots first.",
-              );
-              return;
-            }
             const passwordInput = getLatestById("exportPassword");
             const password = passwordInput ? passwordInput.value : "";
             const activeId =
@@ -646,6 +631,7 @@ window.addEventListener("load", () => {
             }));
             const dataToExport = {
               profiles: exportProfiles,
+              font: fontSelect?.value,
               activeProfileId: activeId,
             };
             let payload = JSON.stringify(dataToExport);
@@ -707,127 +693,12 @@ window.addEventListener("load", () => {
                   idSet && !idSet.has(String(parsed.activeProfileId))
                     ? filteredProfiles[0]?.id
                     : parsed.activeProfileId;
-                profiles = filteredProfiles.map((profile) => ({ ...profile }));
-                profiles.forEach((profile) => {
-                  if (!profile || typeof profile !== "object") return;
-                  if (
-                    Object.prototype.hasOwnProperty.call(
-                      profile,
-                      "firstTimeContentHidden",
-                    )
-                  ) {
-                    profile.firstTimeContentHidden =
-                      !!profile.firstTimeContentHidden;
-                  } else {
-                    profile.firstTimeContentHidden = getStoredFirstTimeHidden();
-                  }
-                  if (
-                    Object.prototype.hasOwnProperty.call(
-                      profile,
-                      "mobileNavSticky",
-                    )
-                  ) {
-                    profile.mobileNavSticky = sanitizeMobileNavSticky(
-                      profile.mobileNavSticky,
-                      readStoredMobileNavSticky(),
-                    );
-                  } else {
-                    profile.mobileNavSticky = readStoredMobileNavSticky();
-                  }
-                });
-                activeProfile =
-                  profiles.find((p) => p.id == nextActiveId) || profiles[0];
-                assets = activeProfile.assets || [];
-                incomes = activeProfile.incomes || [];
-                expenses = activeProfile.expenses || [];
-                liabilities = activeProfile.liabilities || [];
-                snapshots = activeProfile.snapshots || [];
-                simEvents = activeProfile.simEvents || [];
-                goalValue = activeProfile.goalValue || 0;
-                goalTargetDate = activeProfile.goalTargetDate || null;
-                inflationRate =
-                  activeProfile.inflationRate != null
-                    ? activeProfile.inflationRate
-                    : 2.5;
-                fireExpenses =
-                  activeProfile.fireExpenses != null
-                    ? activeProfile.fireExpenses
-                    : 0;
-                fireExpensesFrequency =
-                  activeProfile.fireExpensesFrequency === "monthly"
-                    ? "monthly"
-                    : "annual";
-                fireWithdrawalRate =
-                  activeProfile.fireWithdrawalRate > 0
-                    ? activeProfile.fireWithdrawalRate
-                    : 4;
-                fireProjectionYears =
-                  activeProfile.fireProjectionYears &&
-                  activeProfile.fireProjectionYears > 0
-                    ? activeProfile.fireProjectionYears
-                    : 30;
-                fireLastInputs =
-                  fireExpenses > 0 && fireWithdrawalRate > 0
-                    ? {
-                        annualExpenses: fireExpenses,
-                        withdrawalRate: fireWithdrawalRate,
-                      }
-                    : null;
-                fireForecastCosts =
-                  activeProfile.fireForecastCosts != null
-                    ? activeProfile.fireForecastCosts
-                    : 0;
-                fireForecastFrequency =
-                  activeProfile.fireForecastFrequency === "monthly"
-                    ? "monthly"
-                    : "annual";
-                fireForecastInflation =
-                  activeProfile.fireForecastInflation >= 0
-                    ? activeProfile.fireForecastInflation
-                    : 2.5;
-                fireForecastRetireDate =
-                  activeProfile.fireForecastRetireDate &&
-                  isFinite(activeProfile.fireForecastRetireDate)
-                    ? activeProfile.fireForecastRetireDate
-                    : null;
-                activeProfile.fireForecastCosts = fireForecastCosts;
-                activeProfile.fireForecastFrequency = fireForecastFrequency;
-                activeProfile.fireForecastInflation = fireForecastInflation;
-                activeProfile.fireForecastRetireDate = fireForecastRetireDate;
-                taxSettings = normalizeTaxSettings(activeProfile.taxSettings);
-                activeProfile.taxSettings = taxSettings;
-                invalidateTaxCache();
-                updateTaxSettingsUI();
-                applyProfilePreferences(activeProfile);
-                applyFirstTimeContentHidden(
-                  isFirstTimeContentHidden(activeProfile),
-                  { persistProfile: false },
-                );
-                const inflEl = $("inflationRate");
-                if (inflEl) inflEl.value = inflationRate;
-                $("goalValue").value = goalValue || "";
-                $("goalYear").value = goalTargetDate
-                  ? new Date(goalTargetDate).getFullYear()
-                  : "";
-                updateFireFormInputs();
-                updateFireForecastInputs();
-                updateGoalButton();
-                normalizeData();
-                renderAssets();
-                renderIncomes();
-                renderExpenses();
-                renderLiabilities();
-                renderEvents();
-                renderSnapshots();
-                updateWealthChart();
-                updateSnapshotChart();
-                renderAssetBreakdownChart();
-                updatePassiveIncome();
-                updateEmptyStates();
-                refreshFireProjection();
-                updateFireForecastCard();
-                persist();
-                renderProfileOptions();
+                profiles = filteredProfiles;
+                switchProfile(nextActiveId ?? profiles[0].id);
+                if (fontSelect && parsed.font) {
+                  fontSelect.value = parsed.font;
+                  fontSelect.dispatchEvent(new Event("change"));
+                }
                 fi.value = "";
                 document
                   .querySelectorAll("[data-import-filename]")

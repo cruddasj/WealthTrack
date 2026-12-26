@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Backups now include your font and work with empty profiles. Restoring a profile keeps its passive income selection and scenario settings.
+
 ## 1.1.163 - 2026-12-26
 
 - On mobile, the Passive Income badge sits below the asset name, growth rates have more space and forecast details slide down when dismissed.
