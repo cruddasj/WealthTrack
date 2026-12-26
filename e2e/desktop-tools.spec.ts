@@ -1,0 +1,142 @@
+import { test, expect } from '@playwright/test';
+import { setupE2ETest, expandCard } from './test-helpers';
+
+test.use({ viewport: { width: 1280, height: 800 } });
+test.beforeEach(async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('wealthtrack:assets', JSON.stringify(['Pension', 'Savings'].map((name, i) => ({
+      name, value: (i + 1) * 1000, dateAdded: Date.now(), return: 5, lowGrowth: 1, highGrowth: 9,
+    }))));
+  });
+  await page.goto('/');
+});
+
+test('shortcuts focus a form or search and retain the full category total', async ({ page }) => {
+  const shortcuts = page.locator('#inputShortcuts');
+  await shortcuts.getByText('Income').click();
+  await expect(page.locator('#incomeName')).toBeFocused();
+  const assets = shortcuts.getByRole('button', { name: /Assets/ });
+  await expect(assets).toContainText('£3,000.00');
+  await assets.click();
+  const search = page.getByRole('searchbox', { name: 'Search assets' });
+  await expect(search).toBeFocused();
+  await search.fill('PENS');
+  await expect(page.locator('#assetTableBody tr:visible')).toHaveText([/Pension/]);
+  await expect(page.locator('.selected-input .input-tools strong')).toHaveText('£1,000.00');
+  await expect(assets).toContainText('£3,000.00');
+  await search.clear();
+  await expect(page.locator('#assetTableBody tr:visible')).toHaveCount(2);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(shortcuts).toBeHidden();
+});
+
+test('browse a forecast by keyboard or point and dismiss it', async ({ page }) => {
+  await page.click('nav [data-target="forecasts"]');
+  await expandCard(page, 'Future Wealth');
+  await page.locator('.forecast-ranges').getByText('1Y').click();
+  const explore = page.getByRole('button', { name: 'Explore months' });
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await explore.press('Enter');
+  const sheet = page.locator('#forecastSheet');
+  await expect(sheet).toBeVisible();
+  await expect(page.locator('#prevMonth')).toBeDisabled();
+  await expect(page.locator('#sheetDelta')).toHaveText('£0.00 vs today');
+  const chart = page.locator('#wealthChart');
+  await expect.poll(() => chart.evaluate(el => {
+    const y = el.getBoundingClientRect().top + (window as any).Chart.getChart(el).getDatasetMeta(1).data[0].y;
+    return y >= 0 && y <= window.innerHeight;
+  })).toBe(true);
+  const date = page.locator('#sheetDate');
+  const start = await date.innerText();
+  await page.keyboard.press('ArrowRight');
+  await expect(date).not.toHaveText(start);
+  await page.keyboard.press('ArrowLeft');
+  await expect(date).toHaveText(start);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(explore).toBeFocused();
+  await chart.scrollIntoViewIfNeeded();
+  const point = await chart.evaluate(el => {
+    const chart = (window as any).Chart.getChart(el);
+    chart.stop();
+    chart.update('none');
+    const { x, y } = chart.getDatasetMeta(1).data[9];
+    return { x, y };
+  });
+  await chart.click({ position: point });
+  await expect(sheet).toBeVisible();
+  await expect(page.locator('#sheetRows')).toContainText('Savings');
+  const bounds = (await sheet.boundingBox())!;
+  expect(bounds.x + bounds.width).toBeLessThan((await chart.boundingBox())!.x + point.x);
+  await page.mouse.click(980, 300);
+  await expect(sheet).toBeHidden();
+});
+
+test('allocation rows sit beside the chart and highlight the matching segment', async ({ page }) => {
+  await page.click('nav [data-target="portfolio-analysis"]');
+  await expandCard(page, 'Portfolio Allocation');
+  const ring = page.locator('#assetBreakdownChart');
+  const rows = page.locator('#assetBreakdownLegend button');
+  const active = () => ring.evaluate(el => (window as any).Chart.getChart(el).getActiveElements().map((p: { index: number }) => p.index));
+  const bounds = (await ring.boundingBox())!;
+  expect((await rows.first().boundingBox())!.x).toBeGreaterThan(bounds.x + bounds.width);
+  await rows.first().hover();
+  await expect.poll(active).toEqual([0]);
+  await page.mouse.move(0, 0);
+  await expect.poll(active).toEqual([]);
+  await rows.last().focus();
+  await expect.poll(active).toEqual([1]);
+  await page.keyboard.press('Enter');
+  await expect(rows.last()).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('each growth scenario compares a full year with today, even after stepping back', async ({ page }) => {
+  await page.click('nav [data-target="forecasts"]');
+  await expandCard(page, 'Future Wealth');
+  await page.locator('.forecast-ranges').getByText('1Y').click();
+  for (const [scenario, total, pension, savings] of [
+    ['Expected', '150', '50', '100'],
+    ['Low growth', '30', '10', '20'],
+    ['High growth', '270', '90', '180'],
+  ]) {
+    await page.locator('#forecastBrowse button').click();
+    for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#nextMonth')).toBeDisabled();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#sheetDelta')).toHaveText(`+£${total}.00 vs today`);
+    await expect(page.locator('#sheetRows small')).toHaveText([`+£${pension}.00`, `+£${savings}.00`]);
+    await page.keyboard.press('Escape');
+    await page.locator('#forecastGoalsDates').getByText(scenario).click();
+  }
+  await expect(page.locator('#forecastBrowse button')).toBeDisabled();
+});
+
+test('today excludes simulated shocks and transferring a saver to cash is not a gain', async ({ page }) => {
+  await page.evaluate(() => {
+    const profiles = JSON.parse(localStorage.getItem('wealthtrack:profiles')!);
+    const past = new Date(2020, 0, 1).getTime();
+    profiles[0].assets = [{
+      name: 'Saver', dateAdded: past, startDate: past, value: 1000, return: 0,
+      frequency: 'monthly', originalDeposit: 100, depositLimit: 12, cashAtMaturity: true,
+    }];
+    profiles[0].simEvents = [{ name: 'Shock', amount: -50, date: past }];
+    profiles[0].liabilities = [{
+      name: 'Loan', dateAdded: Date.now(), value: 500, interest: 0, frequency: 'monthly', originalPayment: 20,
+    }];
+    localStorage.setItem('wealthtrack:profiles', JSON.stringify(profiles));
+  });
+  await page.reload();
+  await page.click('nav [data-target="forecasts"]');
+  await expandCard(page, 'Future Wealth');
+  await page.locator('#forecastBrowse button').click();
+  await expect(page.locator('#sheetDelta')).toHaveText('-£50.00 vs today');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  const row = (name: string) => page.locator('#sheetRows .sheet-row').filter({ hasText: name }).locator('small');
+  await expect(row('Cash from matured accounts')).toHaveText('£0.00');
+  await expect(row('One-off events')).toHaveText('-£50.00');
+  await expect(row('Loan')).toHaveText('+£40.00');
+  await expect(page.locator('#sheetDelta')).toHaveText('-£10.00 vs today');
+});

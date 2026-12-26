@@ -22,6 +22,7 @@ let sheetPoint: { datasetIndex: number; index: number; step: (offset: number) =>
 const GoalMarkers = {
   id: "goalMarkers",
   beforeTooltipDraw(_chart, { tooltip }) {
+    if (sheetPoint) return false;
     // Keep ordinary desktop tooltips and mobile goal/baseline labels.
     if (window.innerWidth < 768 && tooltip.dataPoints?.[0]?.datasetIndex < 3) return false;
   },
@@ -96,6 +97,11 @@ const GoalMarkers = {
   },
 };
 
+function visibleForecastSeries() {
+  // Prefer expected growth, then the first visible alternative.
+  return [1, 0, 2].find(i => wealthChart.isDatasetVisible?.(i) ?? true);
+}
+
 function renderForecastControls(labels, hits, current, showRange: (years: number) => void) {
   const overview = $("forecastOverview");
   if (!overview) return;
@@ -147,6 +153,8 @@ function renderForecastControls(labels, hits, current, showRange: (years: number
     button.onclick = () => {
       const visible = !wealthChart.isDatasetVisible(i);
       wealthChart.setDatasetVisibility(i, visible);
+      const explore = $("forecastBrowse")?.querySelector("button");
+      if (explore) explore.disabled = visibleForecastSeries() == null;
       button.setAttribute("aria-pressed", String(visible));
       wealthChart.update();
     };
@@ -158,6 +166,7 @@ function updateWealthChart() {
   const hasData =
     assets.length > 0 || liabilities.length > 0 || incomes.length > 0;
   $("wealthChart").hidden = !hasData;
+  if ($("forecastBrowse")) $("forecastBrowse").hidden = !hasData;
   $("wealthChartMessage").hidden = hasData;
   if (!hasData) {
     $("forecastGoalLabel").hidden = true;
@@ -200,7 +209,7 @@ function setupForecastSheet() {
   let closing: Animation | null = null;
   const dismiss = () => {
     if (!sheet.open || closing) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !sheet.animate) {
+    if (window.innerWidth >= 768 || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !sheet.animate) {
       sheet.close();
       return;
     }
@@ -232,8 +241,16 @@ function setupForecastSheet() {
     if (dy > 48 && dy > Math.abs(e.changedTouches[0].clientX - origin.clientX)) dismiss();
   });
   on($("closeSheet"), "click", dismiss);
+  on(sheet, "keydown", e => {
+    if (window.innerWidth < 768 || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    sheetPoint?.step(e.key === "ArrowLeft" ? -1 : 1);
+  });
   on(sheet, "click", e => {
-    if (e.clientY < sheet.getBoundingClientRect().top) dismiss();
+    if (e.target !== sheet) return;
+    const rect = sheet.getBoundingClientRect();
+    if (e.clientY < rect.top || e.clientY > rect.bottom || e.clientX < rect.left || e.clientX > rect.right) dismiss();
   });
   on(sheet, "cancel", e => {
     e.preventDefault();
@@ -246,12 +263,12 @@ function setupForecastSheet() {
     wealthChart?.setActiveElements([]);
     if (wealthChart) clearChartTooltip(wealthChart);
   });
-  on(window, "resize", () => {
-    if (sheet.open && window.innerWidth >= 768) sheet.close();
+  matchMedia("(min-width: 768px)").addEventListener("change", () => {
+    if (sheet.open) sheet.close();
   });
 }
 
-function showForecastSheet(chart, hit, rows) {
+function showForecastSheet(chart, hit, rows, currentBaseline: number) {
   const { index, datasetIndex } = hit;
   const dataset = chart.data.datasets[datasetIndex];
   const point = dataset.data[index];
@@ -262,15 +279,14 @@ function showForecastSheet(chart, hit, rows) {
   $("sheetTotal").textContent = fmtCurrency(point.y);
   $("sheetGoal").textContent = dataset.goalIndex === index
     ? `Goal ${fmtCurrency(goalValue)} · Above goal ${fmtCurrency(moneyDifference(point.y, goalValue))}` : "";
-  const previous = dataset.data[index - 1];
   const delta = $("sheetDelta");
-  delta.textContent = "";
-  if (previous) {
-    const change = moneyDifference(point.y, previous.y);
-    delta.className = change > 0 ? "gain" : change < 0 ? "loss" : "";
-    delta.textContent = signedMoney(change) + " vs " +
-      new Date(previous.x).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
-  }
+  const change = moneyDifference(point.y, currentBaseline);
+  delta.className = change > 0 ? "gain" : change < 0 ? "loss" : "";
+  delta.textContent = signedMoney(change) + " vs today";
+  // Compare the transferred cash with the same accounts held today. Moving
+  // their principal into cash is not itself a gain.
+  const movedToday = rows.reduce((sum, row) =>
+    index >= (row.cashFrom ?? Infinity) ? sum + row.today : sum, 0);
   const available = (i: number) => {
     const date = dataset.data[i]?.x;
     return date != null && +date >= chart.scales.x.min && +date <= chart.scales.x.max;
@@ -280,15 +296,15 @@ function showForecastSheet(chart, hit, rows) {
   const list = $("sheetRows");
   list.replaceChildren();
   for (const row of rows) {
-    if (row.isMaturedCash && !row[key][index]) continue;
+    if (row.isMaturedCash && !row[key][index] && !movedToday) continue;
     const line = document.createElement("div");
     line.className = "sheet-row";
     const name = document.createElement("span");
     name.textContent = row.name;
     const value = document.createElement("strong");
     value.textContent = index >= (row.cashFrom ?? Infinity) ? "Moved to cash" : fmtCurrency(row[key][index]);
-    if (previous && index < (row.cashFrom ?? Infinity)) {
-      const diff = moneyDifference(row[key][index], row[key][index - 1]);
+    if (index < (row.cashFrom ?? Infinity)) {
+      const diff = moneyDifference(row[key][index], row.isMaturedCash ? movedToday : row.today);
       const change = document.createElement("small");
       change.className = diff > 0 ? "gain" : diff < 0 ? "loss" : "";
       change.textContent = signedMoney(diff);
@@ -298,16 +314,30 @@ function showForecastSheet(chart, hit, rows) {
     list.append(line);
   }
   const sheet = $("forecastSheet");
-  if (!sheet.open) sheet.showModal();
+  const desktop = window.innerWidth >= 768;
+  if (!sheet.open) {
+    if (desktop) chart.canvas.scrollIntoView({ block: "center" });
+    chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
+    sheet.showModal();
+  }
   list.scrollTop = 0;
   sheetPoint = { datasetIndex, index, step(offset) {
     const next = index + offset;
-    if (sheet.open && available(next)) showForecastSheet(chart, { datasetIndex, index: next }, rows);
+    if (sheet.open && available(next)) showForecastSheet(chart, { datasetIndex, index: next }, rows, currentBaseline);
   } };
   chart.setActiveElements([]);
   chart.draw();
+  const bounds = chart.canvas.getBoundingClientRect();
+  const marker = chart.getDatasetMeta(datasetIndex).data[index];
+  const y = bounds.top + marker.y;
+  if (desktop) {
+    // Leave the point visible, including on short laptop screens.
+    const x = bounds.left + marker.x;
+    sheet.classList.toggle("align-left", x > window.innerWidth / 2);
+    if (y < 20 || y > window.innerHeight - 20) window.scrollBy(0, y - window.innerHeight / 2);
+    return;
+  }
   // Keep the selection above the sheet, even when the chart is low on screen.
-  const y = chart.canvas.getBoundingClientRect().top + chart.getDatasetMeta(datasetIndex).data[index].y;
   // The animated dialog starts below the viewport. Measure its final height.
   const bottom = window.innerHeight - sheet.offsetHeight;
   const top = Math.max(0, $("mobileHeader").getBoundingClientRect().bottom);
@@ -319,9 +349,14 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
   const { labels, base, low, high, currentBaseline, assetDetails } = data;
   // The breakdown starts with one row per asset. Keep events, loans and cash
   // at the end without changing the shared forecast data.
-  const tooltipRows = assetDetails.slice(0, assets.length).sort((a, b) =>
+  // The first projected point can already include hypothetical events.
+  // Use actual balances for assets, signed opening debts and zero for future flows.
+  const balances = assetDetails.map((row, i) => ({
+    ...row, today: i < assets.length ? calculateCurrentValue(assets[i]) : row.isLiability ? row.base[0] : 0,
+  }));
+  const tooltipRows = balances.slice(0, assets.length).sort((a, b) =>
     (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }),
-  ).concat(assetDetails.slice(assets.length));
+  ).concat(balances.slice(assets.length));
 
   const series = [low, base, high];
   const { hits } = goalWindow(series);
@@ -371,10 +406,10 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
     options: {
       ...baseLineOpts,
       onClick(event, _active, chart) {
-        if (window.innerWidth >= 768 || $("forecastSheet").open) return;
+        if ($("forecastSheet").open) return;
         const hits = chart.getElementsAtEventForMode(event, "nearest", { intersect: true }, true);
         const hit = hits.find(item => item.datasetIndex === 1) || hits.find(item => item.datasetIndex < 3);
-        if (hit) showForecastSheet(chart, hit, tooltipRows);
+        if (hit) showForecastSheet(chart, hit, tooltipRows, currentBaseline);
       },
       layout: { padding: { top: 10, right: 8 } },
       scales: {
@@ -456,6 +491,16 @@ function drawForecast(data: ReturnType<typeof buildForecastScenarios>, end: numb
     $("wealthChart").getContext("2d"),
     config,
   );
+  const explore = $("forecastBrowse")?.querySelector("button");
+  if (explore) explore.disabled = visibleForecastSeries() == null;
+  if (explore) explore.onclick = () => {
+    const chart = wealthChart;
+    const datasetIndex = visibleForecastSeries();
+    if (datasetIndex == null) return;
+    const { min, max } = chart.scales.x;
+    const index = chart.data.datasets[datasetIndex].data.findIndex(p => +p.x >= min && +p.x <= max);
+    if (index >= 0) showForecastSheet(chart, { datasetIndex, index }, tooltipRows, currentBaseline);
+  };
   adaptChartToZoom(wealthChart);
   updateChartTheme();
   attachMobileTooltipDismiss(wealthChart, $("wealthChart"));

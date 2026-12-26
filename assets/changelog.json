@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "On desktop, jump to searchable financial entries, browse forecasts with the arrow keys and highlight holdings beside the allocation chart. Forecast changes on all screens now compare each month with today’s balances."
+    ]
+  },
+  {
     "version": "1.2.0",
     "release": "minor",
     "date": "2026-12-26",
