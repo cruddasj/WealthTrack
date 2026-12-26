@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.5",
+    "date": "2026-12-26",
     "changes": [
       "Add historic snapshots, search and sort allocation comparisons, and check new forecasts against all three scenarios. Updated calculator groups, chart totals, card styling and guidance."
     ]
