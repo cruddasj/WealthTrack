@@ -29,32 +29,7 @@ function renderAssetBreakdownChart() {
     centre.innerHTML = `Total<strong>${fmtCurrency(total)}</strong>${rows.length} ${rows.length === 1 ? "asset" : "assets"}`;
   }
 
-  if (legend) {
-    legend.replaceChildren();
-    rows.forEach((row, i) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.style.setProperty("--slice", colours[i]);
-      button.innerHTML = `<i class="fa-solid fa-${row.icon}" aria-hidden="true"></i>
-        <span></span><strong>${fmtCurrency(row.value)}
-        <small>${total ? +(100 * row.value / total).toFixed(2) : 0}%</small></strong>`;
-      button.querySelector("span").textContent = row.name;
-      const highlight = (active: boolean) => {
-        if (window.innerWidth < 768 || !assetBreakdownChart) return;
-        const visible = active && assetBreakdownChart.getDataVisibility(i);
-        assetBreakdownChart.setActiveElements(visible ? [{ datasetIndex: 0, index: i }] : []);
-        assetBreakdownChart.draw();
-      };
-      button.onmouseenter = button.onfocus = () => highlight(true);
-      button.onmouseleave = button.onblur = () => highlight(false);
-      button.onclick = () => {
-        highlight(false);
-        assetBreakdownChart.toggleDataVisibility(i);
-        assetBreakdownChart.update();
-      };
-      legend.appendChild(button);
-    });
-  }
+  renderBalanceLegend(legend, rows.map((row, i) => ({ ...row, colour: colours[i] })), () => assetBreakdownChart);
 
   const cfg = {
     type: "doughnut",
@@ -175,10 +150,16 @@ function updateFuturePortfolioCard() {
     return;
   }
 
-  const rawRows = assetDetails.map((detail) => {
+  const ranks = allocationRanks();
+  let extra = ranks.size;
+  const rawRows = assetDetails.map((detail, i) => {
+    const asset = assets[i];
+    const icon = asset ? resolvePortfolioIcon(asset.name, asset.portfolioIcon)[1]
+      : detail.isGlobalEvent ? "calendar-days" : "wallet";
     const values = detail[scenarioKey] || detail.base || [];
     return {
       name: detail.name || "Asset",
+      icon, colour: portfolioColour(ranks.get(asset) ?? extra++),
       value: values[index] ?? 0,
     };
   });
@@ -216,12 +197,18 @@ function updateFuturePortfolioCard() {
   }
   $("futurePortfolioChart").parentElement.hidden = !chartRows.length;
   if (chartRows.length) {
+    renderBalanceLegend($("futurePortfolioLegend"), chartRows, () => futurePortfolioChart);
+    // Hidden slice indices must not transfer to another projected holding.
+    futurePortfolioChart?.data.datasets[0]?.data.forEach((_, i) => {
+      if (!futurePortfolioChart.getDataVisibility(i)) futurePortfolioChart.toggleDataVisibility(i);
+    });
     const data = {
       labels: chartRows.map((row) => row.name),
       datasets: [
         {
           data: chartRows.map((row) => row.value),
-          backgroundColor: chartRows.map((_, i) => portfolioColour(i)),
+          backgroundColor: chartRows.map(row => row.colour),
+          spacing: 3, borderWidth: 0, hoverOffset: 8,
         },
       ],
     };

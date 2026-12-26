@@ -1,5 +1,5 @@
 // Charts: helpers
-const growthColours = ["#9ba9bc", "#41e2ac", "#62c6ff"];
+const growthColours = ["#9ba9bc", portfolioColour(0), portfolioColour(2)];
 const compactPounds = new Intl.NumberFormat("en-GB", {
   style: "currency", currency: "GBP", notation: "compact", maximumSignificantDigits: 4,
 });
@@ -92,65 +92,65 @@ function setupIconPicker(category: IconCategory, field, input, selected = "Auto"
   preview();
 }
 
-const getOrCreateLegendList = (chart, id) => {
-  const legendContainer = document.getElementById(id);
-  if (!legendContainer) return null;
+// Colour by current allocation rank, independently of table sort, projected
+// growth or the order of the bars in snapshot history.
+function allocationRanks() {
+  const ranked = assets.map(asset => ({ asset, value: calculateCurrentValue(asset) }))
+    .sort((a, b) => b.value - a.value);
+  return new Map(ranked.map(({ asset }, index) => [asset, index]));
+}
 
-  let listContainer = legendContainer.querySelector("ul");
-  if (!listContainer) {
-    listContainer = document.createElement("ul");
-    listContainer.className = "chart-html-legend-list";
-    legendContainer.appendChild(listContainer);
+type LegendRow = { name: string; value: number; icon: string; colour: string };
+
+function renderBalanceLegend(container, rows: LegendRow[], getChart, caption = "") {
+  if (!container) return;
+  container.replaceChildren();
+  if (caption) {
+    const note = document.createElement("p");
+    note.className = "text-sm mb-3";
+    note.textContent = caption;
+    container.append(note);
   }
+  const total = rows.reduce((sum, row) => sum + row.value, 0);
+  rows.forEach((row, i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.style.setProperty("--slice", row.colour);
+    button.innerHTML = `<i class="fa-solid fa-${row.icon}" aria-hidden="true"></i>
+      <span></span><strong>${fmtCurrency(row.value)}
+      <small>${total ? +(100 * row.value / total).toFixed(2) : 0}%</small></strong>`;
+    button.querySelector("span").textContent = row.name;
+    const highlight = (active: boolean) => {
+      const chart = getChart();
+      if (window.innerWidth < 768 || !chart) return;
+      const visible = active && button.getAttribute("aria-pressed") === "true";
+      const points = chart.config.type === "bar"
+        ? chart.data.labels.map((_, index) => ({ datasetIndex: i, index }))
+        : [{ datasetIndex: 0, index: i }];
+      chart.setActiveElements(visible ? points : []);
+      chart.draw();
+    };
+    button.onmouseenter = button.onfocus = () => highlight(true);
+    button.onmouseleave = button.onblur = () => highlight(false);
+    button.onclick = () => {
+      const chart = getChart();
+      highlight(false);
+      if (chart.config.type === "bar") chart.setDatasetVisibility(i, !chart.isDatasetVisible(i));
+      else chart.toggleDataVisibility(i);
+      chart.update();
+    };
+    container.append(button);
+  });
+}
 
-  return listContainer;
-};
-
+// Keep keyboard focus on the same button when toggling visibility.
 const HtmlLegend = {
   id: "htmlLegend",
   afterUpdate(chart, _args, options) {
-    if (options.containerID === "assetBreakdownLegend") {
-      document.querySelectorAll("#assetBreakdownLegend button").forEach((button, i) => {
-        button.setAttribute("aria-pressed", String(chart.getDataVisibility(i)));
-      });
-      return;
-    }
-    const listContainer = getOrCreateLegendList(chart, options.containerID);
-    if (!listContainer) return;
-    while (listContainer.firstChild) {
-      listContainer.firstChild.remove();
-    }
-
-    const items = chart.options.plugins.legend.labels.generateLabels(chart);
-    items.forEach((item) => {
-      const listItem = document.createElement("li");
-      listItem.className = "chart-html-legend-item";
-      listItem.onclick = () => {
-        if (chart.config.type === "pie" || chart.config.type === "doughnut") {
-          chart.toggleDataVisibility(item.index);
-        } else {
-          chart.setDatasetVisibility(
-            item.datasetIndex,
-            !chart.isDatasetVisible(item.datasetIndex),
-          );
-        }
-        chart.update();
-      };
-
-      const colorBox = document.createElement("span");
-      colorBox.className = "chart-html-legend-swatch";
-      colorBox.style.background = item.fillStyle;
-      colorBox.style.borderColor = item.strokeStyle;
-      colorBox.style.borderWidth = `${item.lineWidth}px`;
-
-      const textContainer = document.createElement("span");
-      textContainer.className = "chart-html-legend-label";
-      if (item.hidden) textContainer.classList.add("is-hidden");
-      textContainer.appendChild(document.createTextNode(item.text));
-
-      listItem.appendChild(colorBox);
-      listItem.appendChild(textContainer);
-      listContainer.appendChild(listItem);
+    if (!options.containerID) return;
+    $(options.containerID)?.querySelectorAll("button").forEach((button, i) => {
+      const visible = chart.config.type === "bar" ? chart.isDatasetVisible(i) : chart.getDataVisibility(i);
+      button.setAttribute("aria-pressed", String(visible));
     });
   },
 };

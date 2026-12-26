@@ -22,10 +22,30 @@ function updateSnapshotChart() {
     for (const { name, value } of entries) totals.set(name, (totals.get(name) || 0) + value);
   }
   const names = [...totals.keys()].sort((a, b) => totals.get(b) - totals.get(a));
-  const datasets = names.map((name, i) => ({
+  const ranks = allocationRanks();
+  const current = new Map(assets.map(asset => [asset.name.trim(), asset]));
+  const savedIcons = new Map<string, string>();
+  for (const snapshot of snapshotHistory) {
+    for (const asset of snapshot.assets || []) {
+      if (asset?.name && asset.portfolioIcon) savedIcons.set(asset.name.trim(), asset.portfolioIcon);
+    }
+  }
+  let extra = ranks.size;
+  const rows = names.map(name => {
+    const asset = current.get(name);
+    return {
+      name,
+      icon: resolvePortfolioIcon(name, savedIcons.get(name) ?? asset?.portfolioIcon)[1],
+      value: summaries.at(-1).map.get(name) || 0,
+      colour: portfolioColour(ranks.get(asset) ?? extra++),
+    };
+  });
+  renderBalanceLegend($("snapshotHistoryLegend"), rows, () => snapshotChart,
+    "Amounts and shares at the latest snapshot shown (" + labels.at(-1) + ")");
+  const datasets = rows.map(({ name, colour }) => ({
     label: name,
     data: summaries.map(summary => summary.map.get(name) || 0),
-    backgroundColor: `hsl(${(i * 57) % 360},70%,60%)`,
+    backgroundColor: colour,
   }));
 
   const cfg = {
