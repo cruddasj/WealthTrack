@@ -197,16 +197,36 @@ function updateWealthChart() {
 function setupForecastSheet() {
   const sheet = $("forecastSheet");
   const handle = $("sheetHandle");
+  let closing: Animation | null = null;
+  const dismiss = () => {
+    if (!sheet.open || closing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !sheet.animate) {
+      sheet.close();
+      return;
+    }
+    // Keep the dialog modal until the slide has finished.
+    closing = sheet.animate(
+      [{ transform: getComputedStyle(sheet).transform }, { transform: "translateY(100%)" }],
+      { duration: 170, easing: "ease-in", fill: "forwards" },
+    );
+    closing.onfinish = () => sheet.close();
+  };
   let startY = 0;
   on(handle, "touchstart", e => { startY = e.touches[0].clientY; });
   on(handle, "touchend", e => {
-    if (e.changedTouches[0].clientY - startY > 48) sheet.close();
+    if (e.changedTouches[0].clientY - startY > 48) dismiss();
   });
-  on($("closeSheet"), "click", () => sheet.close());
+  on($("closeSheet"), "click", dismiss);
   on(sheet, "click", e => {
-    if (e.clientY < sheet.getBoundingClientRect().top) sheet.close();
+    if (e.clientY < sheet.getBoundingClientRect().top) dismiss();
+  });
+  on(sheet, "cancel", e => {
+    e.preventDefault();
+    dismiss();
   });
   on(sheet, "close", () => {
+    closing?.cancel();
+    closing = null;
     sheetPoint = null;
     wealthChart?.setActiveElements([]);
     if (wealthChart) clearChartTooltip(wealthChart);

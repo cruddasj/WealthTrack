@@ -40,7 +40,7 @@ function renderAssets() {
       }
       const passiveBadge =
         asset.includeInPassive !== false
-          ? '<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" title="Included in Current Passive Income Estimates">Passive Income</span>'
+          ? '<span class="passive-badge ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" title="Included in Current Passive Income Estimates">Passive Income</span>'
           : "";
       const detail = taxDetails.get(asset.dateAdded);
       const lowGross = getGrossRate(asset, "low");
