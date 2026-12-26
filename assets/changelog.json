@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.4",
+    "date": "2026-12-26",
     "changes": [
       "On desktop, the sidebar stays visible and highlights the current page. Jump straight to a card or search calculators by name."
     ]
