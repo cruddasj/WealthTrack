@@ -330,9 +330,12 @@ test('net worth bars include sparse snapshots and every April capture on mobile'
   await expect(bars).toHaveText(['1 Jan', '8 Apr', '10 Apr', '17 Apr', '24 Dec']);
   await expect(page.locator('#changeTotal')).toHaveText('+£70.00');
   const more = page.locator('#snapshotSeeMore');
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  await expect(more).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(page.locator('#snapshotUl li')).toHaveCount(5);
   await more.click();
   await expect(more).toHaveText('Show less');
+  await expect(more).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(page.locator('#snapshotUl li')).toHaveCount(8);
   const oldest = page.locator('#snapshotUl li').last();
   await expect(oldest).toContainText('2025-12-02');
