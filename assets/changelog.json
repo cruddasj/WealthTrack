@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.10",
+    "date": "2026-12-26",
     "changes": [
       "Open your active profile from Overview, search calculators on mobile and use today’s date as a snapshot name."
     ]
