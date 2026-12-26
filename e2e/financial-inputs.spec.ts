@@ -15,6 +15,7 @@ test.describe('Financial Inputs', () => {
     await expandCard(page, 'Income');
 
     // Add Income
+    await page.locator('#incomeIcon label').filter({ hasText: 'Bank' }).click();
     await page.fill('#incomeName', 'Salary');
     await page.fill('#incomeAmount', '5000');
     await page.selectOption('#incomeFrequency', 'monthly');
@@ -24,20 +25,28 @@ test.describe('Financial Inputs', () => {
     await expect(tableBody).toContainText('Salary');
     await expect(tableBody).toContainText('£5,000.00');
 
+    await expect(tableBody.locator('.fa-building-columns')).toHaveCount(1);
+    await expect(page.locator('#incomeIcon :checked')).toHaveValue('Auto');
+
     // Edit Income
     await page.click('[data-action="edit-income"]');
+    await expect(page.locator('#editIncomeIcon :checked')).toHaveValue('Bank');
+    await page.locator('#editIncomeIcon label').filter({ hasText: 'Bills' }).click();
     await page.fill('#editIncomeName', 'New Salary');
     await page.fill('#editIncomeAmount', '6000');
     await page.click('button:has-text("Save Changes")');
 
     await expect(tableBody).toContainText('New Salary');
     await expect(tableBody).toContainText('£6,000.00');
+    await page.reload();
+    await expect(tableBody.locator('.fa-receipt')).toHaveCount(1);
   });
 
   test('Add and edit Expense', async ({ page }) => {
     await expandCard(page, 'Expenses');
 
     // Add Expense
+    await page.locator('#expenseIcon label').filter({ hasText: 'Bank' }).click();
     await page.fill('#expenseName', 'Rent');
     await page.fill('#expenseAmount', '1500');
     await page.selectOption('#expenseFrequency', 'monthly');
@@ -47,14 +56,21 @@ test.describe('Financial Inputs', () => {
     await expect(tableBody).toContainText('Rent');
     await expect(tableBody).toContainText('£1,500.00');
 
+    await expect(tableBody.locator('.fa-building-columns')).toHaveCount(1);
+    await expect(page.locator('#expenseIcon :checked')).toHaveValue('Auto');
+
     // Edit Expense
     await page.click('[data-action="edit-expense"]');
+    await expect(page.locator('#editExpenseIcon :checked')).toHaveValue('Bank');
+    await page.locator('#editExpenseIcon label').filter({ hasText: 'Bills' }).click();
     await page.fill('#editExpenseName', 'New Rent');
     await page.fill('#editExpenseAmount', '1600');
     await page.click('button:has-text("Save Changes")');
 
     await expect(tableBody).toContainText('New Rent');
     await expect(tableBody).toContainText('£1,600.00');
+    await page.reload();
+    await expect(tableBody.locator('.fa-receipt')).toHaveCount(1);
   });
 
   test('Add and edit Asset', async ({ page }) => {
@@ -99,6 +115,7 @@ test.describe('Financial Inputs', () => {
     await expandCard(page, 'Liabilities');
 
     // Add Liability
+    await page.locator('#liabilityIcon label').filter({ hasText: 'Bank' }).click();
     await page.fill('#liabilityName', 'Car Loan');
     await page.fill('#liabilityValue', '8000');
     await page.click('button:has-text("Add Liability")');
@@ -107,14 +124,21 @@ test.describe('Financial Inputs', () => {
     await expect(tableBody).toContainText('Car Loan');
     await expect(tableBody).toContainText('£8,000.00');
 
+    await expect(tableBody.locator('.fa-building-columns')).toHaveCount(1);
+    await expect(page.locator('#liabilityIcon :checked')).toHaveValue('Auto');
+
     // Edit Liability
     await page.click('[data-action="edit-liability"]');
+    await expect(page.locator('#editLiabilityIcon :checked')).toHaveValue('Bank');
+    await page.locator('#editLiabilityIcon label').filter({ hasText: 'Bills' }).click();
     await page.fill('#editLiabilityName', 'New Car Loan');
     await page.fill('#editLiabilityValue', '7000');
     await page.click('button:has-text("Save Changes")');
 
     await expect(tableBody).toContainText('New Car Loan');
     await expect(tableBody).toContainText('£7,000.00');
+    await page.reload();
+    await expect(tableBody.locator('.fa-receipt')).toHaveCount(1);
   });
 
   test('Set Goal', async ({ page }) => {

@@ -162,6 +162,7 @@ function showEditIncome(index) {
   const tpl = document.importNode($("tpl-edit-income").content, true);
   tpl.querySelector("#editIncomeIndex").value = index;
   tpl.querySelector("#editIncomeName").value = income.name;
+  setupIconPicker(tpl.querySelector("#editIncomeIcon"), tpl.querySelector("#editIncomeName"), income.portfolioIcon);
   tpl.querySelector("#editIncomeAmount").value = income.amount;
   const freqSel = tpl.querySelector("#editIncomeFrequency");
   if (freqSel) freqSel.value = income.frequency || "monthly";
@@ -176,6 +177,7 @@ function showEditIncome(index) {
     const inc = incomes[i];
     if (!inc) return;
     inc.name = f.querySelector("#editIncomeName").value;
+    inc.portfolioIcon = f.querySelector("[name=portfolioIcon]:checked").value;
     inc.amount = parseFloat(f.querySelector("#editIncomeAmount").value) || 0;
     inc.frequency = f.querySelector("#editIncomeFrequency").value;
     const explicitInput = f.querySelector("#editIncomeStartDate")?.value;
@@ -196,6 +198,7 @@ function showEditExpense(index) {
   const tpl = document.importNode($("tpl-edit-expense").content, true);
   tpl.querySelector("#editExpenseIndex").value = index;
   tpl.querySelector("#editExpenseName").value = expense.name;
+  setupIconPicker(tpl.querySelector("#editExpenseIcon"), tpl.querySelector("#editExpenseName"), expense.portfolioIcon);
   tpl.querySelector("#editExpenseAmount").value = expense.amount;
   const freqSel = tpl.querySelector("#editExpenseFrequency");
   if (freqSel) freqSel.value = expense.frequency || "monthly";
@@ -210,6 +213,7 @@ function showEditExpense(index) {
     const exp = expenses[i];
     if (!exp) return;
     exp.name = f.querySelector("#editExpenseName").value;
+    exp.portfolioIcon = f.querySelector("[name=portfolioIcon]:checked").value;
     exp.amount = parseFloat(f.querySelector("#editExpenseAmount").value) || 0;
     exp.frequency = f.querySelector("#editExpenseFrequency").value;
     const explicitInput = f.querySelector("#editExpenseStartDate")?.value;
@@ -230,6 +234,7 @@ function showEditLiability(index) {
   const tpl = document.importNode($("tpl-edit-liability").content, true);
   tpl.querySelector("#editLiabilityIndex").value = index;
   tpl.querySelector("#editLiabilityName").value = liab.name;
+  setupIconPicker(tpl.querySelector("#editLiabilityIcon"), tpl.querySelector("#editLiabilityName"), liab.portfolioIcon);
   tpl.querySelector("#editLiabilityValue").value = liab.value;
   tpl.querySelector("#editLiabilityInterest").value = liab.interest || 0;
   tpl.querySelector("#editLiabilityPaymentAmount").value = liab.originalPayment;
@@ -245,6 +250,7 @@ function showEditLiability(index) {
     const l = liabilities[i];
     if (!l) return;
     l.name = f.querySelector("#editLiabilityName").value;
+    l.portfolioIcon = f.querySelector("[name=portfolioIcon]:checked").value;
     l.value = parseFloat(f.querySelector("#editLiabilityValue").value) || 0;
     l.interest =
       parseFloat(f.querySelector("#editLiabilityInterest").value) || 0;

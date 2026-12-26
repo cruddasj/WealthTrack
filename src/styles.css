@@ -1059,7 +1059,8 @@ html:has(#forecastSheet[open]) { overflow: hidden; }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 #sheetHandle { touch-action: none; padding: .55rem 0; border-bottom: 1px solid var(--view-edge); }
 #sheetHandle::before { content: ""; display: block; margin: auto; width: 42px; height: 4px; background: var(--view-edge); border-radius: 5px; }
-#closeSheet { width: 44px; height: 44px; font-size: 24px; }
+#closeSheet { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+#sheetRows { margin-inline-end: -.5rem; padding-inline-end: .5rem; }
 #sheetScenario::before { content: ""; display: inline-block; background: var(--scenario); width: .6rem; height: .6rem; border-radius: 50%; margin-right: .4rem; }
 #sheetRows, #snapshotChoices { overflow-y: auto; overscroll-behavior: contain; padding-block: .5rem; }
 .sheet-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; overflow-wrap: anywhere; }
@@ -1078,7 +1079,11 @@ html:has(#forecastSheet[open]) { overflow: hidden; }
 .change-track div { background: currentColor; height: 5px; border-radius: inherit; }
 
 /* Retain the same table cells when switching between phone and desktop. */
-table :is(.row-toggle, .row-sort, .row-icon, .row-action-label) {
+@media (min-width: 768px) {
+  .row-icon { color: var(--slice); margin-inline-end: .5rem; }
+}
+
+table :is(.row-toggle, .row-sort, .row-action-label) {
   display: none;
 }
 
@@ -1101,7 +1106,7 @@ table :is(.row-toggle, .row-sort, .row-icon, .row-action-label) {
     align-items: center;
     gap: .5rem;
     font-size: .875rem;
-    padding-bottom: .5rem;
+    padding: .5rem .25rem;
   }
   .row-sort select, .row-sort button {
     min-width: 0;

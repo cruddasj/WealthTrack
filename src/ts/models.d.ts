@@ -1,4 +1,5 @@
 interface ScheduledItem {
+  portfolioIcon?: string;
   name: string;
   dateAdded: number;
   frequency: string;
@@ -7,7 +8,6 @@ interface ScheduledItem {
 }
 interface Asset extends ScheduledItem {
   value: number;
-  portfolioIcon?: string;
   originalDeposit: number;
   monthlyDeposit?: number;
   depositLimit?: number | null;

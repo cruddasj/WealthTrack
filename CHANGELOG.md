@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Choose icons for income, expenses and liabilities, enter monthly pension contributions in UK Take Home Pay and enjoy more space in mobile forms and forecast details.
+
 ## 1.1.164 - 2026-12-26
 
 - Backups now include your font and work with empty profiles. Restoring a profile keeps its passive income selection and scenario settings.

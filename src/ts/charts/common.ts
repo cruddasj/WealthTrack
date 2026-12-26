@@ -13,6 +13,10 @@ const portfolioIcons: [string, string, RegExp?][] = [
   ["Property", "house", /property|house|flat|home/i],
   ["Savings", "piggy-bank", /saving|saver|isa\b|deposit/i],
   ["Cash", "wallet", /cash|current account/i],
+  ["Salary", "briefcase", /salary|wages|payroll/i],
+  ["Bills", "receipt", /rent|utilities|electricity|bills|insurance/i],
+  ["Shopping", "cart-shopping", /groceries|shopping|food/i],
+  ["Debt", "credit-card", /loan|mortgage|credit card/i],
   ["Bank", "building-columns"],
 ];
 
