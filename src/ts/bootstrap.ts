@@ -82,10 +82,10 @@ window.addEventListener("load", () => {
     : "";
   updateGoalButton();
 
-  setupIconPicker($("incomeIcon"), $("incomeName"));
-  setupIconPicker($("expenseIcon"), $("expenseName"));
-  setupIconPicker($("liabilityIcon"), $("liabilityName"));
-  setupIconPicker($("assetIcon"), $("assetName"));
+  setupIconPicker("income", $("incomeIcon"), $("incomeName"));
+  setupIconPicker("expense", $("expenseIcon"), $("expenseName"));
+  setupIconPicker("liability", $("liabilityIcon"), $("liabilityName"));
+  setupIconPicker("asset", $("assetIcon"), $("assetName"));
   Chart.register(ChartZoom);
   Chart.register(ChartPixelScale);
   document.querySelectorAll(".chart-container canvas").forEach((canvas) => {
