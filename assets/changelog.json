@@ -1,8 +1,8 @@
 [
   {
-    "version": "[NEXT_VERSION]",
+    "version": "1.2.0",
     "release": "minor",
-    "date": "[NEXT_DATE]",
+    "date": "2026-12-26",
     "changes": [
       "On mobile, search financial inputs by category, step through monthly forecast changes and compare snapshots with a ranked breakdown of assets and debts."
     ]
