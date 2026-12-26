@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.1.159 - 2026-12-26
 
 - Future Wealth guides now connect to the first monthly point that meets or exceeds your goal, without extra markers.
 - See more and Show less in Snapshot History now appear in white in dark mode.
