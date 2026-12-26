@@ -82,3 +82,24 @@ test.describe('Demo Data and Application Accessibility', () => {
     }
   });
 });
+
+test('demo preserves income-only profiles and can be exited after reloading', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.evaluate(() => {
+    const profiles = JSON.parse(localStorage.getItem('wealthtrack:profiles')!);
+    profiles[0].incomes = [{ name: 'My salary', amount: 2000, frequency: 'monthly', dateAdded: Date.now() }];
+    localStorage.setItem('wealthtrack:profiles', JSON.stringify(profiles));
+    localStorage.setItem('wealthtrack:forecastTipSeen', '1');
+  });
+  await page.reload();
+  await page.click('[data-action="load-demo"]');
+  await page.click('#modal [data-ok]');
+  await expect(page.locator('#demoNotice')).toBeVisible();
+  await page.reload();
+  await page.click('#leaveDemo');
+  await expect(page.locator('#demoNotice')).toBeHidden();
+  await expect(page.locator('#overviewCards')).toContainText('£2,000.00 in');
+  await expect(page.locator('#incomeTableBody')).toContainText('My salary');
+  await expect(page.locator('#assetTableBody tr')).toHaveCount(0);
+});

@@ -144,26 +144,33 @@ function loadDemoData() {
     persist();
 
     showAlert(
-      "Demo data loaded into the Demo profile. Only High growth meets the goal by your target year.",
+      "Demo data loaded. Only High growth meets the goal by your target year.",
       () => {
         navigateTo("forecasts");
       },
     );
   };
 
-  const demo = (profiles || []).find(
-    (p) => (p.name || "").toLowerCase() === "demo",
-  );
-
-  if (demo) {
-    showConfirm('Replace data in the "Demo" profile?', () => {
-      switchProfile(demo.id);
-      seedIntoActive();
-    });
-  } else {
-    // Create a fresh Demo profile and seed it
-    addProfile("Demo");
-    // addProfile switches to the new profile
-    seedIntoActive();
+  if (activeProfile && !activeProfile.isDemo) {
+    localStorage.setItem(storageKey("beforeDemo"), String(activeProfile.id));
   }
+  const demo = profiles.find(p => p.isDemo);
+  if (demo) {
+    switchProfile(demo.id);
+    navigateTo("forecasts");
+    return;
+  }
+  addProfile(uniqueProfileName("Demo", profiles), true);
+  seedIntoActive();
+}
+
+function leaveDemo() {
+  const previous = getLocalStorageItem(storageKey("beforeDemo"));
+  const personal = profiles.filter(p => !p.isDemo);
+  const destination = personal.find(p => String(p.id) === previous) || personal[0];
+  if (destination) switchProfile(destination.id);
+  else addProfile("Personal");
+  localStorage.removeItem(storageKey("beforeDemo"));
+  navigateTo(homeView());
+  window.scrollTo(0, 0);
 }

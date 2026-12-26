@@ -275,9 +275,13 @@ test('short goal deadlines do not truncate fixed forecast ranges', async ({ page
     expect(data.months).toBe(years * 12);
     expect(data.end).toBe(data.last);
     expect(data.value).toBeCloseTo(10000 * 1.05 ** years, 2);
+    const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
+    await expect(page.locator('#forecastOverview .wealth-headline')).toHaveText(money.format(data.value));
+    await expect(page.locator('#forecastOverview')).toContainText('+' + money.format(data.value - 10000) + ' vs today');
   }
   await range.getByText('Goal', { exact: true }).click();
   expect(await read()).toEqual(goal);
+  await expect(page.locator('#forecastOverview .wealth-headline')).toHaveText('Not reached');
 });
 
 test('history shows every snapshot in the selected year, ordered by date', async ({ page }) => {

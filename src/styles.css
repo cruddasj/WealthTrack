@@ -1402,3 +1402,16 @@ table tbody tr.comparison-hidden { display: none; }
 @media (max-width: 767px) {
   .content-section .card { scroll-margin-top: calc(var(--mobile-header-offset, 0px) + .75rem); }
 }
+
+#demoNotice:not([hidden]) {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .5rem; margin-bottom: 1rem; padding: .3rem .75rem;
+  background: rgb(49 215 162 / .12); border-radius: 1rem; font-size: .875rem;
+}
+#leaveDemo { min-height: 44px; flex-shrink: 0; font-weight: 700; text-decoration: underline; }
+.import-review { text-align: left; margin-bottom: 1rem; overflow-wrap: anywhere; }
+.import-review strong { font-size: 1.25rem; }
+.import-review p { margin-block: .6rem; }
+.import-review ul { max-height: 35dvh; overflow-y: auto; }
+.import-review li { border-top: 1px solid var(--view-edge); padding: .65rem 0; font-weight: 600; }
+.import-review small { display: block; font-weight: 400; opacity: .85; }

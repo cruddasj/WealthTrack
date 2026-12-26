@@ -239,6 +239,10 @@
     ></div>
 
     <main class="flex-1 p-4 md:p-8 overflow-y-auto md:overflow-y-visible overflow-x-hidden">
+      <div id="demoNotice" hidden>
+        <span><strong>Demo profile</strong> · Sample data</span>
+        <button type="button" id="leaveDemo">Exit demo</button>
+      </div>
       <div id="welcome" class="content-section">
         <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6">
           Welcome to WealthTrack
@@ -2626,7 +2630,7 @@
           </h3>
           <div class="card-body flex flex-col">
             <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
-              Import previously saved data to restore your information.
+              Add selected profiles from a backup. You can review the changes before importing.
             </p>
             <div>
               <label for="importFile" class="form-label">Select File</label>
@@ -2701,6 +2705,11 @@
               </p>
             </div>
             <div class="mt-4">
+              <label class="form-label" for="importMode">How to import</label>
+              <select id="importMode" class="input-field mb-4">
+                <option value="add">Keep existing profiles and add copies</option>
+                <option value="replace">Replace all profiles on this device</option>
+              </select>
               <button
                 data-action="import-data"
                 class="btn btn-block btn-blue flex items-center justify-center"
@@ -2714,7 +2723,7 @@
                     d="M19 15h-4v4h-2v-4h-4v-2h4v-4h2v4h4v2zM5 19V5h14v8h2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h8v-2H5z"
                   />
                 </svg>
-                Import Data
+                Review import
               </button>
             </div>
           </div>

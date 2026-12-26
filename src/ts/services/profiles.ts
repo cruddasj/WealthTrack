@@ -87,9 +87,11 @@ function switchProfile(id, { showFeedback = false } = {}) {
   }
 }
 
-function addProfile(name) {
-  const id = Date.now();
+function addProfile(name, isDemo = false) {
+  let id = Date.now();
+  while (profiles.some(p => p.id == id)) id++;
   profiles.push({
+    isDemo,
     id,
     name: name || `Profile ${profiles.length + 1}`,
     assets: [],
@@ -118,7 +120,8 @@ function addProfile(name) {
     scenarioEventsEnabled: true,
   });
   if (
-    profiles.length === 2 &&
+    !isDemo && profiles.length === 2 &&
+    !profiles[0].incomes.length && !profiles[0].expenses.length &&
     profiles[0].name === "Default" &&
     !profiles[0].assets.length &&
     !profiles[0].liabilities.length &&

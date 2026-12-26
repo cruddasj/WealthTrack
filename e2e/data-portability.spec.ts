@@ -83,7 +83,9 @@ test.describe('Data portability', () => {
     await expect(page.locator('#importProfileOptions')).toContainText('Default');
     await expect(page.locator('#importProfileOptions')).not.toContainText('Travel Fund');
 
+    await page.selectOption('#importMode', 'replace');
     await page.click('button[data-action="import-data"]');
+    await page.click('#modal [data-confirm]');
     await page.click('button[data-ok]');
 
     await expect(page.locator('#data-entry')).toHaveClass(/active/);
@@ -130,7 +132,9 @@ test.describe('Data portability', () => {
       name: 'backup.json', mimeType: 'application/json', buffer: fs.readFileSync(file),
     });
     await expect(page.locator('#importProfileOptions')).toContainText('Saver');
+    await page.selectOption('#importMode', 'replace');
     await page.click('button[data-action="import-data"]');
+    await page.click('#modal [data-confirm]');
     await page.click('button[data-ok]');
     await page.reload();
     await expect(page.locator('#fontSelect')).toHaveValue('Lato');
@@ -151,4 +155,52 @@ test.describe('Data portability', () => {
       font: 'Roboto', profiles: [{ assets: [] }],
     });
   });
+});
+
+test('review can cancel replacement and keep local data when importing a matching profile', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  await page.click('nav [data-target="settings"]');
+  await expandCard(page, 'Import Data');
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('wealthtrack:profiles')!));
+  const before = await read();
+  const incoming = { ...before[0], assets: [{ name: 'Imported cash', value: 123 }] };
+  await page.setInputFiles('#importFile', {
+    name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(incoming)),
+  });
+  await expect(page.locator('#importProfileOptions')).toContainText('Default');
+  await expect(page.locator('#importMode')).toHaveValue('add');
+  await page.selectOption('#importMode', 'replace');
+  await page.click('[data-action="import-data"]');
+  await expect(page.locator('#modal')).toContainText('Replace all local profiles?');
+  await page.click('#modal [data-cancel]');
+  expect(await read()).toEqual(before);
+  await page.selectOption('#importMode', 'add');
+  await page.click('[data-action="import-data"]');
+  await expect(page.locator('#modal')).toContainText('Default (2)');
+  await page.click('#modal [data-confirm]');
+  await page.click('#modal [data-ok]');
+  const after = await read();
+  expect(after).toHaveLength(2);
+  expect(after[0]).toEqual(before[0]);
+  expect(after[1].id).not.toEqual(before[0].id);
+  await expect(page.locator('#assetTableBody')).toContainText('Imported cash');
+});
+
+test('legacy profiles without IDs keep the reviewed selection', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  await page.click('nav [data-target="settings"]');
+  await expandCard(page, 'Import Data');
+  await page.setInputFiles('#importFile', {
+    name: 'legacy.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ profiles: [{ name: 'Skip', assets: [] }, { name: 'Keep', assets: [] }] })),
+  });
+  await expect(page.locator('#importProfileOptions')).toContainText('Keep');
+  await page.click('#importProfileToggle');
+  await page.locator('#importProfileOptions label').filter({ hasText: 'Skip' }).click();
+  await page.click('#importProfileToggle');
+  await page.click('[data-action="import-data"]');
+  await expect(page.locator('.import-review li')).toHaveCount(1);
+  await expect(page.locator('.import-review li')).toContainText('Keep');
 });
