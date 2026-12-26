@@ -48,6 +48,9 @@ function renderSetupSteps() {
 }
 
 function renderOverview() {
+  const profile = $("overviewProfile");
+  profile.querySelector("span").textContent = "Profile · " + (activeProfile?.name || "Manage profiles");
+  profile.onclick = () => openSectionCard("settings", "profileSelect");
   const grid = $("overviewCards");
   grid.replaceChildren();
   const card = (icon: string, title: string, value: string, caption: string, view: string, target: string) => {

@@ -12,6 +12,12 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
+test('overview links the active profile to its settings', async ({ page }) => {
+  await expect(page.locator('#overviewProfile')).toContainText('Default');
+  await page.click('#overviewProfile');
+  await expect(page.locator('#profileSelect')).toBeInViewport();
+});
+
 test('shortcuts focus a form or search and retain the full category total', async ({ page }) => {
   await page.click('nav [data-target="data-entry"]');
   const shortcuts = page.locator('#inputShortcuts');
@@ -167,7 +173,7 @@ test('desktop sidebar stays visible and jumps into a collapsed card', async ({ p
   expect(await preference()).toBe('1');
 });
 
-test('calculator search filters jump links and leaves mobile cards available', async ({ page }) => {
+test('calculator search keeps the filter on mobile and clears back to all cards', async ({ page }) => {
   await page.click('nav [data-target="calculators"]');
   const search = page.getByRole('searchbox', { name: 'Search calculators' });
   await search.fill('take-home');
@@ -180,7 +186,11 @@ test('calculator search filters jump links and leaves mobile cards available', a
   await expect(page.locator('#calculators .card:visible')).toHaveCount(9);
   await search.fill('compound');
   await page.setViewportSize({ width: 360, height: 800 });
-  await expect(search).toBeHidden();
+  await expect(search).toBeVisible();
+  await expect(page.locator('#calculators .card:visible')).toHaveCount(1);
+  await search.fill('missing');
+  await expect(page.locator('#calculatorTools [role=status]')).toHaveText('No matching calculators.');
+  await search.clear();
   await expect(page.locator('#cardJump')).toBeHidden();
   await expect(page.locator('#calculators .card:visible')).toHaveCount(9);
 });

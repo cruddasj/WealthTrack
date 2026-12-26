@@ -24,6 +24,8 @@ test.describe('Snapshots', () => {
   test('Take and manage snapshots', async ({ page }) => {
     await expandCard(page, 'Save Snapshot');
 
+    await page.click('#nameByDate');
+    await expect(page.locator('#snapshotName')).toHaveValue(await page.evaluate(() => new Date().toLocaleDateString('en-GB')));
     // Take Snapshot
     await page.fill('#snapshotName', 'Initial Snapshot');
     await page.click('#snapshotBtn');

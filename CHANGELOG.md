@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Open your active profile from Overview, search calculators on mobile and use today’s date as a snapshot name.
+
 ## 1.2.9 - 2026-12-26
 
 - Review backups before importing, keep existing profiles by default, exit the demo easily and see projected balances for your chosen forecast period.
