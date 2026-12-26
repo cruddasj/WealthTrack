@@ -47,6 +47,7 @@ test('automatic icon responds to the name and an edit persists after reload', as
   const row = page.locator('#assetBreakdownLegend button').first();
   await expect(row.locator('.fa-house')).toHaveCount(1);
   await expect(row).toContainText('100%');
+  await expect(page.locator('#allocationCentre')).toHaveText(/^Total£.*1 asset$/);
   await page.setViewportSize({ width: 360, height: 800 });
   await expect.poll(() => page.locator('#assetBreakdownChart').evaluate(canvas => {
     const chart = (window as any).Chart.getChart(canvas);

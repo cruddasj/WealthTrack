@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- The Portfolio Allocation chart now shows Total above the balance and the number of assets below it. Future Portfolio now uses the same colours as Portfolio Allocation.
+
 ## 1.1.160 - 2026-12-26
 
 - On phones, switch pages using the bottom navigation bar. More opens the full menu.

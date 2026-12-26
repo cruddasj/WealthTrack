@@ -73,4 +73,19 @@ test('compare snapshots in either order and return to history', async ({ page })
   await expect(page.locator('#snapshotUl')).toBeVisible();
   await page.locator('[data-view="portfolio-analysis"]').tap();
   await expect(page.locator('#portfolio-analysis')).toHaveClass(/active/);
+  await expect(page.locator('#allocationCentre')).toHaveText(/^Total£.*22 assets$/);
+});
+
+test('future and current portfolios share the full doughnut palette', async ({ page }) => {
+  const colours = (id: string) => page.locator(id).evaluate(canvas =>
+    (window as any).Chart.getChart(canvas).data.datasets[0].backgroundColor);
+  await page.locator('[data-view="portfolio-analysis"]').tap();
+  await expandCard(page, 'Portfolio Allocation');
+  const current = await colours('#assetBreakdownChart');
+  expect(current).toHaveLength(22);
+  await page.locator('[data-view="forecasts"]').tap();
+  await expandCard(page, 'Future Portfolio');
+  await page.fill('#futurePortfolioDate', `${new Date().getFullYear() + 1}-01-01`);
+  await expect(page.locator('#futurePortfolioChart')).toBeVisible();
+  expect(await colours('#futurePortfolioChart')).toEqual(current);
 });

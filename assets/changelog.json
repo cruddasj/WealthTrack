@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "The Portfolio Allocation chart now shows Total above the balance and the number of assets below it. Future Portfolio now uses the same colours as Portfolio Allocation."
+    ]
+  },
+  {
     "version": "1.1.160",
     "date": "2026-12-26",
     "changes": [
