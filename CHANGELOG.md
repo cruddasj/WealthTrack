@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.2.1 - 2026-12-26
 
 - On desktop, jump to searchable financial entries, browse forecasts with the arrow keys and highlight holdings beside the allocation chart. Forecast changes on all screens now compare each month with today’s balances.
 
