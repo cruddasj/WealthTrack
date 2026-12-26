@@ -896,8 +896,8 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
 }
 .progress-caption, .scenario-keys span, .snapshot-row small { font-size: .78rem; opacity: .85; }
 .forecast-ranges, .scenario-keys { display: flex; margin-top: 1rem; }
-.forecast-ranges { padding: 4px; border-radius: 14px; background: var(--view-tint); }
-.forecast-ranges button, .scenario-keys button {
+.forecast-ranges, #historyTabs { padding: 4px; border-radius: 14px; background: var(--view-tint); }
+.forecast-ranges button, #historyTabs button, .scenario-keys button {
   min-width: 0;
   flex: 1;
   font-size: .85rem;
@@ -905,7 +905,7 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
   border-radius: 10px;
   cursor: pointer;
 }
-.forecast-ranges [aria-pressed=true] { background: var(--view-edge); font-weight: 700; }
+:is(.forecast-ranges, #historyTabs) [aria-pressed=true] { background: var(--view-edge); font-weight: 700; }
 .forecast-plot { position: relative; margin-top: 1.5rem; height: clamp(260px, 68vw, 440px); }
 .scenario-keys, .net-total { border-top: 1px solid var(--view-edge); padding-top: .8rem; }
 .scenario-keys button span::before, #forecastExtras span::before {
@@ -922,7 +922,9 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
   opacity: .55;
   text-decoration: line-through;
 }
-.view-tools { margin-top: 1rem; align-items: baseline; }
+.view-tools { margin-top: 1rem; position: relative; display: block; }
+.view-tools summary { padding-right: 6rem; }
+#wealthChartReset { position: absolute; right: 0; top: 0; }
 .view-tools details { flex: 1; }
 .view-tools summary, .view-tools button { cursor: pointer; padding: .55rem 0; }
 .view-tools p { margin-top: .5rem; }
@@ -1011,3 +1013,66 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
   .snapshot-delta { overflow-wrap: anywhere; }
   #assetBreakdownLegend button { grid-template-columns: 38px minmax(0,1fr) minmax(0,auto); }
 }
+
+@media (max-width: 767px) {
+  main { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  html, main { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  #mobileDock {
+    position: fixed; inset: auto 0 0; z-index: 25;
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--view-edge);
+    background: white; color: #475569;
+  }
+  .dark #mobileDock, .dark #forecastSheet { background: #141414; color: #eee; }
+  #mobileDock button {
+    display: grid; justify-items: center; align-content: center; gap: 5px;
+    font-size: 11px; font-weight: 600; min-height: 54px; padding: 0;
+  }
+  #mobileDock i { font-size: 18px; }
+  #mobileDock #menu-toggle { display: grid; }
+  #clearPair, #pairDetails summary { padding-block: .7rem; }
+  #mobileDock [aria-current], #mobileDock [aria-expanded=true] { color: var(--view-gain); }
+  #snapshotComparisonCard { display: none; }
+  #historyTabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 1rem; }
+  #historyTabs button { min-height: 44px; }
+}
+@media (min-width: 768px) {
+  #historyTabs, #comparePanel { display: none; }
+}
+#forecastSheet {
+  position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 100%;
+  max-height: 48dvh; border-radius: 22px 22px 0 0; border: 1px solid var(--view-edge);
+  background: white; color: #111827; padding: 0 1rem env(safe-area-inset-bottom);
+  box-shadow: 0 -6px 30px #0003; overflow: hidden;
+}
+#forecastSheet[open] { display: flex; flex-direction: column; }
+@media (max-height: 440px) {
+  #forecastSheet { max-height: 62dvh; }
+  #sheetHandle { padding: 0; }
+}
+#forecastSheet::backdrop { background: transparent; }
+html:has(#forecastSheet[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  #forecastSheet[open] { animation: sheet-up .2s ease-out; }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } }
+#sheetHandle { touch-action: none; padding: .55rem 0; border-bottom: 1px solid var(--view-edge); }
+#sheetHandle::before { content: ""; display: block; margin: auto; width: 42px; height: 4px; background: var(--view-edge); border-radius: 5px; }
+#closeSheet { width: 44px; height: 44px; font-size: 24px; }
+#sheetScenario::before { content: ""; display: inline-block; background: var(--scenario); width: .6rem; height: .6rem; border-radius: 50%; margin-right: .4rem; }
+#sheetRows, #snapshotChoices { overflow-y: auto; overscroll-behavior: contain; padding-block: .5rem; }
+.sheet-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; overflow-wrap: anywhere; }
+.sheet-row strong { text-align: right; }
+#sheetRows .sheet-row { padding-block: .4rem; font-size: .875rem; }
+#snapshotChoices { max-height: 34dvh; }
+#snapshotChoices button {
+  width: 100%; border-radius: 12px; border: 1px solid var(--view-edge);
+  text-align: left; padding: .7rem; margin: .25rem 0; font-size: .875rem;
+}
+#snapshotChoices button[aria-pressed=true] { border-color: var(--view-gain); background: color-mix(in srgb,var(--view-gain) 10%,transparent); }
+#snapshotChoices small { display: block; }
+#pairSummary { border-top: 1px solid var(--view-edge); padding: .9rem 0; font-size: .875rem; }
+#pairSummary .sheet-row { margin-top: .6rem; }
+#pairSummary .change-track { margin-top: .3rem; border-radius: 4px; background: var(--view-tint); }
+.change-track div { background: currentColor; height: 5px; border-radius: inherit; }

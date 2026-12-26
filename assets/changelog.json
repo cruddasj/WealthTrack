@@ -1,5 +1,14 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "On phones, switch pages using the bottom navigation bar. More opens the full menu.",
+      "Tap a forecast point on mobile to scroll through the full breakdown. Chart instructions now use the full card width.",
+      "Compare two saved snapshots or check one against today from Snapshot History on mobile. See the total change and the largest asset gains and losses."
+    ]
+  },
+  {
     "version": "1.1.159",
     "date": "2026-12-26",
     "changes": [

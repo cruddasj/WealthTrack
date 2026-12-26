@@ -1,0 +1,76 @@
+import { test, expect } from '@playwright/test';
+import { setupE2ETest, expandCard } from './test-helpers';
+
+test.use({ viewport: { width: 360, height: 800 }, hasTouch: true });
+
+test.beforeEach(async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    const assets = Array.from({ length: 22 }, (_, i) => ({
+      name: 'Fund ' + String(22 - i).padStart(2, '0'), dateAdded: Date.now() - i,
+      value: 100, return: 5, lowGrowth: 2, highGrowth: 8,
+    }));
+    localStorage.setItem('wealthtrack:assets', JSON.stringify(assets));
+    localStorage.setItem('wealthtrack:snapshots', JSON.stringify([
+      { name: 'Later', date: '2026-12-24', netWorth: 120, value: 140, assets: [{ name: 'Fund', value: 140 }] },
+      { name: 'Earlier', date: '2025-12-24', netWorth: 100, value: 130,
+        assets: [{ name: 'Cash', value: 30 }, { name: 'Fund', value: 100 }] },
+    ]));
+  });
+  await page.goto('/');
+});
+
+test('dock and scrollable forecast breakdown on touch screens', async ({ page }) => {
+  await page.locator('[data-view="forecasts"]').tap();
+  await expect(page.locator('[data-view="forecasts"]')).toHaveAttribute('aria-current', 'page');
+  await expandCard(page, 'Future Wealth');
+  await page.locator('.forecast-ranges').getByText('1Y').tap();
+  const chart = page.locator('#wealthChart');
+  await chart.scrollIntoViewIfNeeded();
+  const point = await chart.evaluate(el => {
+    const chart = (window as any).Chart.getChart(el);
+    chart.stop();
+    chart.update('none');
+    const {x, y} = chart.getDatasetMeta(1).data[7];
+    return {x, y};
+  });
+  await chart.tap({ position: point });
+  await expect(page.locator('#forecastSheet')).toBeVisible();
+  await expect(page.locator('#sheetScenario')).toHaveText('Expected Growth');
+  const list = page.locator('#sheetRows');
+  await expect(list).toContainText('Fund 01');
+  await expect(list).toContainText('Fund 22');
+  expect(await list.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  expect((await page.locator('#forecastSheet').boundingBox())!.height).toBeLessThan(400);
+  await page.locator('#forecastSheet').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+  const selectedY = (await chart.boundingBox())!.y + point.y;
+  expect(selectedY).toBeLessThan((await page.locator('#forecastSheet').boundingBox())!.y);
+  expect(selectedY).toBeGreaterThan((await page.locator('#mobileHeader').boundingBox())!.height);
+  await page.locator('#closeSheet').tap();
+  await page.locator('.view-tools summary').tap();
+  const tools = page.locator('.view-tools');
+  expect((await tools.locator('p').first().boundingBox())!.width).toBeGreaterThan((await tools.boundingBox())!.width - 2);
+});
+
+test('compare snapshots in either order and return to history', async ({ page }) => {
+  await page.locator('[data-view="snapshots"]').tap();
+  await expandCard(page, 'Snapshot History');
+  await page.locator('#historyTabs').getByText('Compare').tap();
+  const choices = page.locator('#snapshotChoices');
+  await choices.getByText('Later').tap();
+  await choices.getByText('Earlier').tap();
+  const summary = page.locator('#pairSummary');
+  await expect(summary).toContainText('+£20.00');
+  await expect(summary).toContainText('20%');
+  await expect(summary.locator('strong.gain')).toHaveText('+£40.00');
+  await expect(summary.locator('strong.loss')).toHaveText('-£30.00');
+  await page.locator('#clearPair').tap();
+  await expect(choices.locator('[aria-pressed=true]')).toHaveCount(0);
+  await choices.getByText('Earlier').tap();
+  await choices.getByText('Current portfolio').tap();
+  await expect(summary).toContainText('+£2,100.00');
+  await page.locator('#historyTabs').getByText('History').tap();
+  await expect(page.locator('#snapshotUl')).toBeVisible();
+  await page.locator('[data-view="portfolio-analysis"]').tap();
+  await expect(page.locator('#portfolio-analysis')).toHaveClass(/active/);
+});

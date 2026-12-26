@@ -172,8 +172,7 @@ function updateSnapshotComparisonCard() {
   renderSnapshotComparisonResult();
 }
 
-function renderSnapshotComparisonResult() {
-  const result = $("snapshotComparisonResult");
+function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), selection = snapshotComparisonState) {
   if (!result) return;
 
   if (!snapshots.length) {
@@ -182,7 +181,7 @@ function renderSnapshotComparisonResult() {
   }
 
   const baseSnapshot =
-    snapshots.find((s) => s.date === snapshotComparisonState.baseDate) ||
+    snapshots.find((s) => s.date === selection.baseDate) ||
     snapshots[snapshots.length - 1];
 
   if (!baseSnapshot) {
@@ -195,11 +194,11 @@ function renderSnapshotComparisonResult() {
   let comparisonSummary;
   let comparisonLabel;
   let comparisonDateLabel;
-  let comparisonSource = snapshotComparisonState.mode;
+  let comparisonSource = selection.mode;
 
-  if (snapshotComparisonState.mode === "snapshot") {
+  if (selection.mode === "snapshot") {
     const targetSnapshot = snapshots.find(
-      (s) => s.date === snapshotComparisonState.targetDate,
+      (s) => s.date === selection.targetDate,
     );
     if (targetSnapshot) {
       comparisonSummary = summarizeSnapshotAssets(targetSnapshot.assets);
@@ -342,7 +341,7 @@ function renderSnapshotComparisonResult() {
       : {};
   const comparedGoalDates =
     comparisonSource === "snapshot"
-      ? snapshots.find((s) => s.date === snapshotComparisonState.targetDate)
+      ? snapshots.find((s) => s.date === selection.targetDate)
           ?.goalAchievementDates || {}
       : getCurrentGoalAchievementDates();
 
@@ -427,4 +426,127 @@ function renderSnapshotComparisonResult() {
       <p class="text-xs text-gray-500 dark:text-gray-400">${comparisonNote}</p>
     </div>
   `;
+}
+
+// Keep mobile selections independent of the desktop comparison form.
+let mobilePair: string[] = [];
+
+function setupMobileComparison() {
+  const tabs = $("historyTabs");
+  const showComparison = (compare: boolean) => {
+    $("historyPanel").hidden = compare;
+    $("comparePanel").hidden = !compare;
+    for (const button of tabs.children)
+      button.setAttribute("aria-pressed", String(button.getAttribute("aria-controls") === (compare ? "comparePanel" : "historyPanel")));
+    if (compare) renderMobileComparison();
+    else updateSnapshotChart();
+  };
+  on(tabs, "click", e => {
+    const button = e.target.closest("button");
+    if (button) showComparison(button.getAttribute("aria-controls") === "comparePanel");
+  });
+  on(window, "resize", () => {
+    if (window.innerWidth >= 768 && !$("comparePanel").hidden) showComparison(false);
+  });
+  on($("clearPair"), "click", () => {
+    mobilePair = [];
+    renderMobileComparison();
+  });
+}
+
+function renderMobileComparison() {
+  if (!$("comparePanel") || $("comparePanel").hidden) return;
+  const saved = snapshotTimeline(snapshots).reverse().map(({ record, netWorth }) => ({
+    id: record.date, name: record.name, netWorth, value: record.value, assets: record.assets,
+  }));
+  const currentAssets = assets.map(asset => ({ name: asset.name, value: calculateCurrentValue(asset) }));
+  const choices = [{ id: "current", name: "Current portfolio", netWorth: calculateNetWorth(),
+    value: summarizeSnapshotAssets(currentAssets).total, assets: currentAssets }, ...saved];
+  const list = $("snapshotChoices");
+  mobilePair = mobilePair.filter(id => choices.some(item => item.id === id));
+  list.replaceChildren(...choices.map(item => {
+    const button = document.createElement("button");
+    button.className = "sheet-row";
+    button.type = "button";
+    const selected = mobilePair.includes(item.id);
+    button.setAttribute("aria-pressed", String(selected));
+    const check = document.createElement("i");
+    check.className = selected ? "fa-solid fa-circle-check gain" : "fa-regular fa-circle";
+    check.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.className = "flex-1";
+    name.textContent = item.name;
+    const date = document.createElement("small");
+    date.textContent = (item.id === "current" ? "Today" : fmtDate(new Date(item.id))) +
+      (item.netWorth == null ? " · Assets" : " · Net worth");
+    name.append(date);
+    const value = document.createElement("strong");
+    value.textContent = fmtCurrency(item.netWorth ?? item.value);
+    button.append(check, name, value);
+    button.onclick = () => {
+      mobilePair = selected ? mobilePair.filter(id => id !== item.id) : [...mobilePair.slice(-1), item.id];
+      const scroll = list.scrollTop;
+      renderMobileComparison();
+      list.scrollTop = scroll;
+      list.children[choices.indexOf(item)]?.focus({ preventScroll: true });
+    };
+    return button;
+  }));
+  const summary = $("pairSummary");
+  const details = $("pairDetails");
+  details.hidden = true;
+  details.open = false;
+  details.querySelector("div")?.remove();
+  const [target, base] = choices.filter(item => mobilePair.includes(item.id));
+  if (!base) {
+    summary.textContent = target ? "Choose one more balance." : "Choose two snapshots or compare one with today.";
+    return;
+  }
+  const net = base.netWorth != null && target.netWorth != null;
+  const opening = net ? base.netWorth : base.value;
+  const delta = moneyDifference(net ? target.netWorth : target.value, opening);
+  const date = item => item.id === "current" ? "Today" : fmtDate(new Date(item.id));
+  const colour = value => value < 0 ? "loss" : value > 0 ? "gain" : "";
+  summary.textContent = (net ? "Net worth change" : "Asset change") + ` · ${date(base)} – ${date(target)}`;
+  const total = document.createElement("div");
+  total.className = "text-xl font-bold " + colour(delta);
+  total.textContent = signedMoney(delta) + (opening > 0 ? " · " + fmtPercent(delta / opening * 100, { signed: true }) : "");
+  summary.append(total);
+  if (!base.assets?.length || (!target.assets?.length && target.value !== 0)) {
+    summary.append("Asset breakdown unavailable for this comparison.");
+    return;
+  }
+  const before = summarizeSnapshotAssets(base.assets).map;
+  const after = summarizeSnapshotAssets(target.assets).map;
+  const changes = Array.from(new Set([...before.keys(), ...after.keys()])).map(name => ({
+    name, amount: moneyDifference(after.get(name) || 0, before.get(name) || 0),
+  })).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+  const peak = Math.abs(changes[0]?.amount) || 1;
+  const heading = document.createElement("p");
+  heading.className = "mt-3";
+  heading.textContent = "Asset changes before debts";
+  summary.append(heading);
+  for (const { name, amount } of changes) {
+    const row = document.createElement("div");
+    row.className = "sheet-row";
+    const label = document.createElement("span");
+    label.textContent = name;
+    const value = document.createElement("strong");
+    value.textContent = signedMoney(amount);
+    value.className = colour(amount);
+    row.append(label, value);
+    const track = document.createElement("div");
+    track.className = "change-track";
+    const bar = document.createElement("div");
+    bar.className = colour(amount);
+    bar.style.width = Math.abs(amount) / peak * 100 + "%";
+    track.append(bar);
+    summary.append(row, track);
+  }
+  const table = document.createElement("div");
+  details.append(table);
+  details.hidden = false;
+  renderSnapshotComparisonResult(table, {
+    baseDate: base.id, mode: target.id === "current" ? "current" : "snapshot", targetDate: target.id,
+  });
 }

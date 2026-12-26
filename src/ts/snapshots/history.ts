@@ -172,6 +172,7 @@ function renderSnapshots() {
   updateSnapshotChart();
   renderProgressCheck();
   updateSnapshotComparisonCard();
+  renderMobileComparison();
 }
 function closeSnapshotActionMenus() {
   document

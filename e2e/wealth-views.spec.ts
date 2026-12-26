@@ -142,8 +142,9 @@ test('mobile forecast fits the selected period and labels the goal line', async 
       fullLabel: labels.includes('£1.5m goal'),
       guides, halos, min: y.min, max: y.max, gap: plot.top - tabs.bottom,
       offset: Math.abs(badgeY - y.getPixelForValue(1500000)),
-      breakdownOnTop: labels.indexOf('£1.5m') >= 0 &&
-        labels.indexOf('Forecast breakdown:') > labels.indexOf('£1.5m'),
+      breakdown: labels.includes('Forecast breakdown:'),
+      breakdownOnTop: labels.indexOf('£1.5m goal') >= 0 &&
+        labels.indexOf('Forecast breakdown:') > labels.indexOf('£1.5m goal'),
     };
   });
   await expect.poll(async () => (await check()).fullLabel).toBe(true);
@@ -163,12 +164,17 @@ test('mobile forecast fits the selected period and labels the goal line', async 
   expect(goal.min).toBeGreaterThanOrEqual(1300000);
   expect(goal.min).toBeLessThanOrEqual(1315000);
   expect(goal.gap).toBeGreaterThanOrEqual(24);
-  await page.locator('#wealthChart').evaluate(canvas => {
+  const activateTooltip = () => page.locator('#wealthChart').evaluate(canvas => {
     const chart = (window as any).Chart.getChart(canvas);
     chart.tooltip.setActiveElements([{ datasetIndex: 1, index: 5 }], { x: 0, y: 0 });
     chart.update('none');
   });
+  await activateTooltip();
+  expect((await check()).breakdown).toBe(false);
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await activateTooltip();
   await expect.poll(async () => (await check()).breakdownOnTop).toBe(true);
+  await page.setViewportSize({ width: 360, height: 800 });
   await page.locator('.forecast-ranges').getByText('3Y').click();
   await expect.poll(guides).toEqual([0, 1, 2]);
   expect(await page.locator('#wealthChart').evaluate(canvas => {

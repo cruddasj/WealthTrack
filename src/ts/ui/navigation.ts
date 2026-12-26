@@ -34,6 +34,14 @@ function navigateTo(viewId, options: { expandCards?: boolean } = {}) {
   const section = $(viewId);
   if (!section) return;
   section.classList.add("active");
+  const dock = $("mobileDock");
+  if (dock) {
+    const active = dock.querySelector(`[data-view="${viewId}"]`) || $("menu-toggle");
+    dock.querySelectorAll("button").forEach(button => {
+      if (button === active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
+  }
   try {
     localStorage.setItem(LS.view, viewId);
   } catch (_) {}
