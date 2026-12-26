@@ -143,3 +143,40 @@ test('today excludes simulated shocks and transferring a saver to cash is not a 
   await expect(row('Loan')).toHaveText('+£40.00');
   await expect(page.locator('#sheetDelta')).toHaveText('-£10.00 vs today');
 });
+
+test('desktop sidebar stays visible and jumps into a collapsed card', async ({ page }) => {
+  await page.evaluate(() => window.scrollTo(0, 900));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  expect((await page.locator('#sidebar').boundingBox())!.y).toBe(0);
+  await page.click('nav [data-target="calculators"]');
+  await expect(page.locator('nav [aria-current="page"]')).toContainText('Calculators');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const card = await expandCard(page, 'Compound Interest');
+  await card.locator('h3').click();
+  await expect(card).toHaveClass(/collapsed/);
+  const preference = () => card.evaluate(el => localStorage.getItem(el.dataset.collapseKey!));
+  expect(await preference()).toBe('1');
+  await page.click('#cardJump summary');
+  await page.locator('#cardJump button').filter({ hasText: 'Compound Interest' }).click();
+  await expect(card.locator('h3')).toBeFocused();
+  await expect(card).not.toHaveClass(/collapsed/);
+  expect(await preference()).toBe('1');
+});
+
+test('calculator search filters jump links and leaves mobile cards available', async ({ page }) => {
+  await page.click('nav [data-target="calculators"]');
+  const search = page.getByRole('searchbox', { name: 'Search calculators' });
+  await search.fill('take-home');
+  await expect(page.locator('#calculators .card:visible')).toHaveCount(1);
+  await page.click('#cardJump summary');
+  await expect(page.locator('#cardJump button')).toHaveText(['UK Take Home Pay']);
+  await search.fill('missing');
+  await expect(page.locator('#calculatorTools [role=status]')).toHaveText('No matching calculators.');
+  await search.clear();
+  await expect(page.locator('#calculators .card:visible')).toHaveCount(9);
+  await search.fill('compound');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(search).toBeHidden();
+  await expect(page.locator('#cardJump')).toBeHidden();
+  await expect(page.locator('#calculators .card:visible')).toHaveCount(9);
+});

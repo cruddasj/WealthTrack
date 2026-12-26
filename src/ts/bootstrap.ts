@@ -337,6 +337,7 @@ window.addEventListener("load", () => {
         navigateTo("data-entry");
       }
       if (window.innerWidth < 768) toggleMenu();
+      else window.scrollTo(0, 0);
     });
 
 
@@ -420,6 +421,7 @@ window.addEventListener("load", () => {
     if (navBtn) {
       navigateTo(navBtn.dataset.target);
       if (window.innerWidth < 768) toggleMenu();
+      else window.scrollTo(0, 0);
     }
 
     const tabBtn = e.target.closest(".tab-btn[data-tab-target]");
@@ -851,6 +853,7 @@ window.addEventListener("load", () => {
   // Enable collapsible cards
   setupCardCollapsing();
   setupInputTools();
+  setupDesktopNavigation();
 
   // Remove stray leading whitespace from card headings for consistent layout
   normalizeCardHeadings();

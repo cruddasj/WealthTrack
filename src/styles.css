@@ -1290,3 +1290,30 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   #assetBreakdownTableContainer { max-height: max(19rem, 52vh); overflow-y: auto; padding-right: .75rem; }
   .balance-legend button { padding: .8rem .5rem; }
 }
+
+#cardJump, #calculatorTools { display: none; }
+@media (min-width: 768px) {
+  #sidebar {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #sidebar > * { flex-shrink: 0; }
+  #sidebar .nav-btn[aria-current="page"] {
+    background-color: color-mix(in srgb, var(--view-gain) 13%, transparent);
+    box-shadow: inset 3px 0 var(--view-gain);
+    font-weight: 600;
+    color: inherit;
+  }
+  #sidebar .nav-btn[aria-current="page"] i { color: var(--view-gain); }
+  #cardJump:not([hidden]) { display: block; border-top: 1px solid var(--view-edge); margin-top: .75rem; }
+  #cardJump summary { cursor: pointer; font-weight: 600; padding: 1rem .5rem; }
+  #cardJump button { display: block; text-align: left; width: 100%; padding: .6rem .75rem; border-radius: .6rem; font-size: .9rem; }
+  #cardJump button:is(:hover,:focus-visible) { background: var(--view-tint); }
+  .content-section .card { scroll-margin-top: 1.5rem; }
+  #calculatorTools { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+  #calculatorSearch { max-width: 24rem; }
+  #calculators .calculator-filtered { display: none; }
+}

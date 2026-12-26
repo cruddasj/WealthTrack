@@ -23,11 +23,20 @@ function navigateTo(viewId, options: { expandCards?: boolean } = {}) {
   }
   document
     .querySelectorAll("nav button")
-    .forEach((b) => b.classList.remove("active-nav-button"));
+    .forEach((b) => {
+      b.classList.remove("active-nav-button");
+      b.removeAttribute("aria-current");
+    });
   const navButton = document.querySelector(
     `nav button[data-target="${viewId}"]`,
   );
   if (navButton) navButton.classList.add("active-nav-button");
+  navButton?.setAttribute("aria-current", "page");
+  const jump = $("cardJump");
+  if (jump) {
+    jump.open = false;
+    jump.hidden = viewId === "welcome";
+  }
   document
     .querySelectorAll(".content-section")
     .forEach((s) => s.classList.remove("active"));
@@ -356,3 +365,48 @@ function sizeBrandLogo() {
 
 let controllerAppVersionCache = null;
 let controllerAppVersionRequest = null;
+
+function setupDesktopNavigation() {
+  const jump = $("cardJump");
+  const list = jump.querySelector("div");
+  const search = $("calculatorSearch");
+  const status = $("calculatorTools").querySelector("[role=status]");
+  const title = (card: Element) => card.querySelector("h3, h4")?.textContent.trim() || "";
+  const refreshLinks = () => {
+    if (!jump.open) return;
+    list.replaceChildren();
+    document.querySelectorAll<CollapsibleCard>(".content-section.active .card.is-collapsible").forEach(card => {
+      if (!card.getClientRects().length || !title(card)) return;
+      const link = document.createElement("button");
+      link.type = "button";
+      link.textContent = title(card);
+      link.onclick = () => {
+        jump.open = false;
+        card._wtExpandWithoutPersist?.();
+        card.querySelector<HTMLElement>("h3, h4")?.focus({ preventScroll: true });
+        card.scrollIntoView({ block: "start" });
+      };
+      list.append(link);
+    });
+    if (!list.childElementCount) list.textContent = "No visible cards.";
+  };
+  on(jump, "toggle", refreshLinks);
+  on(jump, "keydown", event => {
+    if (event.key === "Escape") {
+      jump.open = false;
+      jump.querySelector("summary").focus();
+    }
+  });
+  on(search, "input", () => {
+    const words = search.value.toLowerCase().match(/[a-z0-9]+/g) || [];
+    let count = 0;
+    document.querySelectorAll("#calculators > .card").forEach(card => {
+      const name = title(card).toLowerCase();
+      const matches = words.every(word => name.includes(word));
+      card.classList.toggle("calculator-filtered", !matches);
+      if (matches) count++;
+    });
+    status.textContent = !words.length ? "" : count ? count + " found" : "No matching calculators.";
+    refreshLinks();
+  });
+}
