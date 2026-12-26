@@ -1,0 +1,93 @@
+import { test, expect, type Locator } from '@playwright/test';
+import { setupE2ETest, expandCard } from './test-helpers';
+
+test.use({ viewport: { width: 320, height: 740 }, hasTouch: true });
+
+test.beforeEach(async ({ page }) => {
+  await setupE2ETest(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('wealthtrack:assets', JSON.stringify([
+      { name: 'Pension', dateAdded: Date.now(), value: 100, return: 5 },
+      { name: 'AnUnusuallyLongInvestmentName', dateAdded: Date.now() - 1,
+        value: 1234567, return: 5, lowGrowth: 2, highGrowth: 8 },
+    ]));
+  });
+  await page.goto('/');
+});
+
+async function checkWidth(body: Locator) {
+  expect(await body.evaluate(el => {
+    const wrapper = el.closest('table')!.parentElement!;
+    return wrapper.scrollWidth <= wrapper.clientWidth;
+  })).toBe(true);
+}
+
+test('asset rows expand, sort and return to desktop columns', async ({ page }) => {
+  await page.locator('[data-view="data-entry"]').tap();
+  await expandCard(page, /^Assets$/);
+  const body = page.locator('#assetTableBody');
+  const row = body.locator('tr').first();
+  const edit = row.locator('[data-action="edit-asset"]');
+  await expect(row.locator('.row-amount')).toContainText('£1,234,567.00');
+  await expect(edit).toBeHidden();
+  await checkWidth(body);
+  await row.locator('.row-name').tap();
+  await expect(row.locator('.row-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(edit).toBeVisible();
+  await expect(row.locator('[data-field="Growth Rates"]')).toBeVisible();
+  await checkWidth(body);
+  await row.locator('.row-toggle').tap();
+  await expect(edit).toBeHidden();
+  await page.locator('.row-sort:visible select').selectOption('value');
+  await expect(row).toContainText('Pension');
+  await page.locator('.row-sort:visible button').tap();
+  await expect(row).toContainText('AnUnusually');
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect(row.locator('.row-toggle')).toBeHidden();
+  await expect(edit).toBeVisible();
+  await expect(page.locator('#assetTableHeader')).toBeVisible();
+});
+
+test('generated forecast rows reveal the portfolio share', async ({ page }) => {
+  await page.locator('[data-view="forecasts"]').tap();
+  await expandCard(page, 'Future Portfolio');
+  await page.fill('#futurePortfolioDate', (new Date().getFullYear() + 1) + '-01-01');
+  const body = page.locator('#futurePortfolioTableBody');
+  const row = body.locator('tr').first();
+  await row.locator('.row-toggle').tap();
+  await expect(row.locator('[data-field="Share of positive balances"]')).toBeVisible();
+  await checkWidth(body);
+});
+
+test('editing a sorted asset opens the correct record', async ({ page }) => {
+  await page.locator('[data-view="data-entry"]').tap();
+  await expandCard(page, /^Assets$/);
+  const row = page.locator('#assetTableBody tr').first();
+  await row.locator('.row-toggle').press('Enter');
+  await row.getByText('Edit', { exact: true }).tap();
+  await expect(page.locator('#editAssetName')).toHaveValue('AnUnusuallyLongInvestmentName');
+});
+
+test('calculator results expand only when they have extra fields', async ({ page }) => {
+  await page.locator('#menu-toggle').tap();
+  await page.locator('[data-target="calculators"]').tap();
+  await expandCard(page, 'UK Take Home Pay');
+  await page.fill('#take-home-income', '50000');
+  await page.selectOption('#take-home-frequency', 'annual');
+  await page.fill('#take-home-bonus', '5000');
+  await page.locator('#takeHomePayForm button[type="submit"]').tap();
+  const pay = page.locator('#takeHomeResult tbody');
+  const row = pay.locator('tr').filter({ hasText: 'Gross income' });
+  await expect(row.locator('.row-amount')).toContainText('£55,000.00');
+  await row.locator('.row-toggle').tap();
+  await expect(row.locator('[data-field="Bonus month"]')).toBeVisible();
+  await checkWidth(pay);
+  await expandCard(page, 'Passive Income Target');
+  await page.fill('#passive-income-amount', '1000');
+  await page.fill('#passive-income-return', '4');
+  await page.locator('#passiveIncomeTargetForm button[type="submit"]').tap();
+  const target = page.locator('#passiveIncomeTargetResult tbody');
+  await expect(target.locator('td').first()).toBeVisible();
+  await expect(target.locator('.row-toggle')).toHaveCount(0);
+  await checkWidth(target);
+});

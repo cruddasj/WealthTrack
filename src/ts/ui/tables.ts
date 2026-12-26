@@ -56,8 +56,9 @@ function renderAssets() {
         `<span><span class="text-xs text-gray-500 dark:text-gray-400">High:</span> ${formatGrossNetRate(highGross, highNet)}</span>` +
         "</span>";
       const taxInfo = describeAssetTax(asset);
+      const icon = resolvePortfolioIcon(asset.name, asset.portfolioIcon)[1];
       return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-asset" data-index="${originalIndex}">
-    <td class="px-6 py-3 whitespace-nowrap align-middle">${asset.name}${passiveBadge}</td>
+    <td class="px-6 py-3 whitespace-nowrap align-middle"><i class="row-icon fa-solid fa-${icon}" aria-hidden="true" style="--slice:${portfolioColour(originalIndex)}"></i><span>${asset.name}${passiveBadge}</span></td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${startCell}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle font-semibold">${fmtCurrency(currentValue)}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${depositText}</td>

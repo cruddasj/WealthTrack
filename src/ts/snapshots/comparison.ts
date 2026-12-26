@@ -296,7 +296,7 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
 
   const tableSection = rows.length
     ? `<div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left">
+        <table data-summary-column="6" class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left">
           <thead class="bg-gray-200 dark:bg-gray-700">
             <tr>
               <th class="table-header">Asset</th>
@@ -376,7 +376,7 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
         <h5 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Goal date impact</h5>
         <p class="text-xs text-gray-500 dark:text-gray-400">Shows how projected goal achievement timelines changed versus the selected snapshot baseline.</p>
         <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left">
+          <table data-summary-column="3" class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left">
             <thead class="bg-gray-200 dark:bg-gray-700">
               <tr>
                 <th class="table-header">Scenario</th>
