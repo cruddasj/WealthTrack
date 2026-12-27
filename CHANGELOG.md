@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Asset forms now check that low, expected and high growth rates are in order. Use one annual rate for all three scenarios if they are the same.
+
 ## 1.2.14 - 2026-12-27
 
 - Larger mobile page headings leave room for the Add button on Financial Inputs, even on narrow screens.

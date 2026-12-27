@@ -14,6 +14,7 @@ function setupInputTools() {
   let selected: Category = "asset";
   const panels = (Object.keys(categories) as Category[]).map(key => {
     const form = $(key + "Form");
+    if (key === "asset") setupGrowthRates(form);
     setupEntryOptions(form);
     const card = form.closest(".card");
     const body = $(key + "TableBody");

@@ -98,6 +98,7 @@ function showEditAsset(index) {
   tpl.querySelector("#editAssetReturn").value = asset.return;
   tpl.querySelector("#editLowGrowth").value = asset.lowGrowth;
   tpl.querySelector("#editHighGrowth").value = asset.highGrowth;
+  setupGrowthRates(tpl.querySelector("#editAssetFormModal"));
   const editAssetFee = tpl.querySelector("#editAssetAnnualFeeRate");
   if (editAssetFee) editAssetFee.value = getAnnualAssetFeeRate(asset);
   const editAssetFeeCap = tpl.querySelector("#editAssetAnnualFeeCap");
