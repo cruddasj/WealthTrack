@@ -33,7 +33,8 @@ test.describe('Financial Inputs', () => {
     // Edit Income
     await page.click('[data-action="edit-income"]');
     await expect(page.locator('#editIncomeIcon :checked')).toHaveValue('Bonus');
-    await page.locator('#editIncomeIcon label').filter({ hasText: 'Freelance' }).click();
+    await expect(page.locator('#editIncomeIcon')).not.toContainText('Freelance');
+    await page.locator('#editIncomeIcon label').filter({ hasText: 'Salary' }).click();
     await page.fill('#editIncomeName', 'New Salary');
     await page.fill('#editIncomeAmount', '6000');
     await page.click('button:has-text("Save Changes")');
@@ -41,7 +42,7 @@ test.describe('Financial Inputs', () => {
     await expect(tableBody).toContainText('New Salary');
     await expect(tableBody).toContainText('£6,000.00');
     await page.reload();
-    await expect(tableBody.locator('.fa-laptop-file')).toHaveCount(1);
+    await expect(tableBody.locator('.fa-briefcase')).toHaveCount(1);
   });
 
   test('Add and edit Expense', async ({ page }) => {
@@ -64,6 +65,7 @@ test.describe('Financial Inputs', () => {
 
     // Edit Expense
     await page.click('[data-action="edit-expense"]');
+    await expect(page.locator('#editExpenseIcon')).not.toContainText('Mortgage');
     await expect(page.locator('#editExpenseIcon :checked')).toHaveValue('Rent');
     await page.locator('#editExpenseIcon label').filter({ hasText: 'Bills' }).click();
     await page.fill('#editExpenseName', 'New Rent');
