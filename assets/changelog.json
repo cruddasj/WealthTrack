@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.14",
+    "date": "2026-12-27",
     "changes": [
       "Larger mobile page headings leave room for the Add button on Financial Inputs, even on narrow screens."
     ]

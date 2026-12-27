@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.2.14 - 2026-12-27
 
 - Larger mobile page headings leave room for the Add button on Financial Inputs, even on narrow screens.
 
