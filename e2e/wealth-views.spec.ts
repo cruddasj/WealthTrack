@@ -1,3 +1,4 @@
+import { fillGrowth } from './test-helpers';
 import { test, expect } from '@playwright/test';
 import { setupE2ETest, expandCard } from './test-helpers';
 
@@ -37,6 +38,7 @@ test('automatic icon responds to the name and an edit persists after reload', as
   await page.fill('#assetName', 'SIPP');
   await expect(page.locator('#assetIcon .icon-preview')).toContainText('Pension');
   await page.fill('#assetValue', '10000');
+  await fillGrowth(page, 0);
   await page.click('button:has-text("Add Asset")');
   await page.click('button[data-action="edit-asset"]');
   await page.locator('#editAssetIcon label').filter({ hasText: 'Property' }).click();
@@ -251,8 +253,7 @@ test('short goal deadlines do not truncate fixed forecast ranges', async ({ page
   await expandCard(page, /^Assets$/);
   await page.fill('#assetName', 'Fund');
   await page.fill('#assetValue', '10000');
-  await page.click('#returns summary');
-  await page.fill('#assetReturn', '5');
+  await fillGrowth(page, 5);
   await page.click('button:has-text("Add Asset")');
   await expandCard(page, /^Goal$/);
   await page.fill('#goalValue', '20000');

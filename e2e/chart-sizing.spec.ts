@@ -1,3 +1,4 @@
+import { fillGrowth } from './test-helpers';
 import { test, expect } from '@playwright/test';
 import { expandCard, setupE2ETest } from './test-helpers';
 
@@ -16,6 +17,7 @@ for (const [section, title, id] of [
     await page.click('#inputAdd');
     await page.fill('#assetName', 'Savings');
     await page.fill('#assetValue', '1234567');
+    await fillGrowth(page, 0);
     await page.click('button:has-text("Add Asset")');
     await page.click('#menu-toggle');
     await page.click(`nav button[data-target="${section}"]`);

@@ -1,3 +1,4 @@
+import { fillGrowth } from './test-helpers';
 import { test, expect } from '@playwright/test';
 import { setupE2ETest, expandCard } from './test-helpers';
 
@@ -150,6 +151,7 @@ test.describe('Settings & Data', () => {
     await page.locator('nav').locator('button', { hasText: 'Financial Inputs' }).click();
     await page.fill('#assetName', 'Temp Asset');
     await page.fill('#assetValue', '1000');
+    await fillGrowth(page, 0);
     await page.click('button:has-text("Add Asset")');
 
     await page.locator('nav').locator('button', { hasText: 'Settings & Data' }).click();

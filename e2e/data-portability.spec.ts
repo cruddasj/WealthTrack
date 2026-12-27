@@ -1,3 +1,4 @@
+import { fillGrowth } from './test-helpers';
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
@@ -26,6 +27,7 @@ test.describe('Data portability', () => {
     await expandCard(page, 'Assets');
     await page.fill('#assetName', name);
     await page.fill('#assetValue', value);
+    await fillGrowth(page, 0);
     await page.click('button:has-text("Add Asset")');
     await expect(page.locator('#assetTableBody')).toContainText(name);
   }

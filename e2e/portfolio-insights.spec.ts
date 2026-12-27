@@ -1,3 +1,4 @@
+import { fillGrowth } from './test-helpers';
 import { test, expect } from '@playwright/test';
 import { setupE2ETest, expandCard } from './test-helpers';
 
@@ -13,8 +14,7 @@ test.describe('Portfolio Insights', () => {
     await expandCard(page, /^Assets$/);
     await page.fill('#assetName', 'Savings');
     await page.fill('#assetValue', '10000');
-    await page.click('#returns summary');
-    await page.fill('#assetReturn', '5');
+    await fillGrowth(page, 5);
     await page.click('button:has-text("Add Asset")');
 
     // Add Income
