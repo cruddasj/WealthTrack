@@ -169,3 +169,35 @@ test.describe('Financial Inputs', () => {
     await expect(page.locator('#goalYear')).toHaveValue('2050');
   });
 });
+
+test('asset scenarios enforce order and can share a negative or zero rate', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  await expandCard(page, /^Assets$/);
+  await page.fill('#assetName', 'Fund');
+  await page.fill('#assetValue', '1000');
+  await page.fill('#lowGrowth', '6');
+  await page.fill('#assetReturn', '4');
+  await page.fill('#highGrowth', '2');
+  await page.click('#assetForm button[type=submit]');
+  await expect(page.locator('#lowGrowthError')).toBeVisible();
+  await expect(page.locator('#highGrowthError')).toBeVisible();
+  await expect(page.locator('#assetTableBody tr')).toHaveCount(0);
+  await page.click('#assetForm [data-single-rate] + span');
+  await page.fill('#assetReturn', '-2');
+  await expect(page.locator('#lowGrowth')).toBeHidden();
+  await page.click('#assetForm button[type=submit]');
+  await expect(page.locator('#lowGrowth')).toBeVisible();
+  await page.click('[data-action="edit-asset"]');
+  for (const id of ['editLowGrowth', 'editAssetReturn', 'editHighGrowth']) {
+    await expect(page.locator('#' + id)).toHaveValue('-2');
+  }
+  await page.fill('#editAssetReturn', '0');
+  await page.click('#modal button[type=submit]');
+  await expect(page.locator('#editHighGrowthError')).toBeVisible();
+  await page.click('#modal [data-single-rate] + span');
+  await page.click('#modal button[type=submit]');
+  await page.click('[data-action="edit-asset"]');
+  await expect(page.locator('#editLowGrowth')).toHaveValue('0');
+  await expect(page.locator('#editHighGrowth')).toHaveValue('0');
+});
