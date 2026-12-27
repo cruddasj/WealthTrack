@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Removed Freelance from income icons and kept Mortgage under Liabilities only. The Expenses guide now explains where to record subscriptions and mortgage repayments.
+
 ## 1.2.12 - 2026-12-27
 
 - Mobile page headings now match the size of Financial Inputs.

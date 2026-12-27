@@ -15,7 +15,6 @@ type EntryIcon = [label: string, icon: string, match?: RegExp];
 const autoIcon: EntryIcon = ["Auto", "wand-magic-sparkles"];
 const pensionIcon: EntryIcon = ["Pension", "umbrella", /\b(pension|sipp|retirement|annuity)\b/i];
 const rentIcon: EntryIcon = ["Rent", "key", /\b(rent|rental|lodger)\b/i];
-const mortgageIcon: EntryIcon = ["Mortgage", "house", /\bmortgage\b/i];
 
 // First matching rule wins. The last choice is the category's fallback.
 const entryIcons: Record<IconCategory, EntryIcon[]> = {
@@ -35,7 +34,6 @@ const entryIcons: Record<IconCategory, EntryIcon[]> = {
     autoIcon,
     ["Bonus", "trophy", /\b(bonus|commission|overtime)\b/i],
     ["Salary", "briefcase", /\b(salary|wages?|payroll|paycheque|pay)\b/i],
-    ["Freelance", "laptop-file", /\b(freelance|contracting|consulting|side hustle|self[ -]employed)\b/i],
     pensionIcon,
     rentIcon,
     ["Interest", "percent", /\binterest\b/i],
@@ -47,7 +45,6 @@ const entryIcons: Record<IconCategory, EntryIcon[]> = {
   expense: [
     autoIcon,
     rentIcon,
-    mortgageIcon,
     ["Insurance", "shield-heart", /\binsurance\b/i],
     ["Debt", "credit-card", /\b(loans?|debt|credit card|repayment)\b/i],
     ["Food", "basket-shopping", /\b(food|groceries|grocery|supermarket|dining|restaurants?|takeaway)\b/i],
@@ -60,7 +57,7 @@ const entryIcons: Record<IconCategory, EntryIcon[]> = {
   ],
   liability: [
     autoIcon,
-    mortgageIcon,
+    ["Mortgage", "house", /\bmortgage\b/i],
     ["Credit card", "credit-card", /\b(credit card|amex|visa|mastercard)\b/i],
     ["Student loan", "graduation-cap", /\b(student|tuition|postgraduate)\b/i],
     ["Overdraft", "circle-minus", /\boverdraft\b/i],

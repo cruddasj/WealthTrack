@@ -125,8 +125,8 @@ test('expanded asset badge starts below the name and growth figures have space',
 test('mobile icon choices are specific to the entry and fit the picker', async ({ page }) => {
   await page.locator('[data-view="data-entry"]').tap();
   for (const [card, id, included, excluded] of [
-    ['Income', 'income', ['Salary', 'Dividends', 'Pension'], ['Bills', 'Loan', 'Sales']],
-    ['Expenses', 'expense', ['Food', 'Shopping', 'Bills'], ['Salary', 'Bonds']],
+    ['Income', 'income', ['Salary', 'Dividends', 'Pension'], ['Bills', 'Loan', 'Sales', 'Freelance']],
+    ['Expenses', 'expense', ['Food', 'Shopping', 'Bills'], ['Salary', 'Bonds', 'Mortgage']],
     ['Assets', 'asset', ['Savings', 'Property', 'Pension'], ['Shopping', 'Bills', 'Debt', 'Vehicle', 'Business']],
     ['Liabilities', 'liability', ['Mortgage', 'Credit card', 'Student loan'], ['Salary', 'Savings', 'Car finance']],
   ] as const) {

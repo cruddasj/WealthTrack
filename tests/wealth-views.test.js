@@ -90,7 +90,8 @@ test.each([
   ['income', 'Quarterly dividends', 'Dividends'],
   ['income', 'State pension', 'Pension'],
   ['income', 'Overtime pay', 'Bonus'],
-  ['expense', 'Mortgage payment', 'Mortgage'],
+  ['income', 'Freelance', 'Other'],
+  ['expense', 'Mortgage payment', 'Bills'],
   ['liability', 'Mortgage', 'Mortgage'],
   ['liability', 'Student loan', 'Student loan'],
   ['liability', 'HMRC', 'Tax'],
@@ -100,6 +101,8 @@ test.each([
 });
 
 test('manual overrides are restricted to the relevant category', () => {
+  expect(app.resolvePortfolioIcon('Salary', 'Freelance', 'income')[0]).toBe('Salary');
+  expect(app.resolvePortfolioIcon('Rent', 'Mortgage', 'expense')[0]).toBe('Rent');
   expect(app.resolvePortfolioIcon('SIPP', 'Shopping', 'asset')[0]).toBe('Pension');
   expect(app.resolvePortfolioIcon('SIPP', 'Bills', 'asset')[0]).toBe('Pension');
   expect(app.resolvePortfolioIcon('SIPP', 'Cash', 'asset')[0]).toBe('Cash');
