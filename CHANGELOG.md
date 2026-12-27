@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- The Expenses introduction now explains why a Netflix subscription is an expense and where to enter a mortgage.
+
 ## 1.2.16 - 2026-12-27
 
 - On desktop, sort income, expenses and liabilities by name or value and jump from each list to its entry form. Wider screens show growth assumptions side by side.

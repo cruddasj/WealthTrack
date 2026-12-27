@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "The Expenses introduction now explains why a Netflix subscription is an expense and where to enter a mortgage."
+    ]
+  },
+  {
     "version": "1.2.16",
     "date": "2026-12-27",
     "changes": [
