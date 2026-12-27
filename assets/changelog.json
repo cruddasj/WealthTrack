@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.13",
+    "date": "2026-12-27",
     "changes": [
       "Removed Freelance from income icons and kept Mortgage under Liabilities only. The Expenses guide now explains where to record subscriptions and mortgage repayments."
     ]
