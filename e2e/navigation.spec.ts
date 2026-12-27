@@ -155,11 +155,22 @@ test('phone navigation and profile dialogs fit a narrow screen', async ({ page }
 test('page headings match Financial Inputs across viewport sizes', async ({ page }) => {
   await setupE2ETest(page);
   await page.goto('/');
-  for (const width of [320, 390, 767, 768, 1280]) {
+  for (const width of [320, 360, 375, 390, 430, 767, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     const reference = await page.locator('#data-entry > h2').evaluate(el => getComputedStyle(el).fontSize);
     const sizes = await page.locator('.content-section > h2').evaluateAll(headings =>
       headings.map(el => getComputedStyle(el).fontSize));
     expect(new Set(sizes)).toEqual(new Set([reference]));
+    if (width >= 768) continue;
+    expect(parseFloat(reference)).toBeGreaterThanOrEqual(24);
+    for (const tab of await page.locator('#inputTabs button').all()) {
+      await tab.click();
+      const title = (await page.locator('#data-entry > h2').boundingBox())!;
+      const add = (await page.locator('#inputAdd').boundingBox())!;
+      expect(title.height).toBeLessThan(parseFloat(reference) * 1.3);
+      expect(add.x + add.width).toBeLessThanOrEqual(width);
+      expect(add.height).toBeGreaterThanOrEqual(44);
+      expect(add.x >= title.x + title.width || add.y >= title.y + title.height).toBe(true);
+    }
   }
 });

@@ -764,7 +764,7 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
   }
 
   .content-section > h2 {
-    font-size: clamp(1.1rem, 5.4vw, 1.5rem);
+    font-size: clamp(1.5rem, 6.5vw, 1.875rem);
     line-height: 1.2;
     margin-bottom: 1rem;
   }
@@ -1172,16 +1172,25 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
 
 #inputTabs, #inputAdd, .input-tools { display: none; }
 @media (max-width: 767px) {
-  #data-entry > h2 { margin: 0; }
   #data-entry.active {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     align-content: start;
-    column-gap: .25rem;
+    column-gap: .75rem;
   }
-  #data-entry > :not(h2, #inputAdd) { grid-column: 1 / -1; min-width: 0; }
-  #inputAdd { display: block; min-height: 44px; padding: .5rem .75rem; font-size: .875rem; }
+  #data-entry > h2 { margin: 0; flex: 1 0 max-content; max-width: 100%; }
+  #data-entry > :not(h2, #inputAdd) { flex: 0 0 100%; min-width: 0; }
+  #inputAdd {
+    display: block;
+    flex: none;
+    min-height: 44px;
+    padding: .5rem .75rem;
+    font-size: .875rem;
+  }
+  @media (max-width: 23rem) {
+    #inputAdd { width: 100%; margin-top: .75rem; }
+  }
   #inputTabs {
     display: grid;
     grid-template-columns: repeat(4, minmax(0,1fr));
