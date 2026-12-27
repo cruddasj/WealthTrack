@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "On desktop, sort income, expenses and liabilities by name or value and jump from each list to its entry form. Wider screens show growth assumptions side by side."
+    ]
+  },
+  {
     "version": "1.2.15",
     "date": "2026-12-27",
     "changes": [
