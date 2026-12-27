@@ -150,8 +150,9 @@ function setupEntryOptions(form: HTMLFormElement) {
       ($("depositLimit").value ? " · " + $("depositLimit").value + " deposits" +
         ($("cashAtMaturity").checked ? ", then cash" : "") : ""),
     returns: () => {
-      const rate = +$("assetReturn").value || 0;
-      const rates = [scenarioReturn($("lowGrowth").value, rate), rate, scenarioReturn($("highGrowth").value, rate)];
+      const fields = [$("lowGrowth"), $("assetReturn"), $("highGrowth")];
+      if (fields.some(field => !field.value)) return "Enter all three annual rates. Use 0 for no growth.";
+      const rates = fields.map(field => field.valueAsNumber);
       return rates.some(Boolean) ? rates.map(n => n + "%").join(" / ") + " per year" : "No growth assumed";
     },
     charges: () => $("assetTaxTreatment").selectedOptions[0].text + " · " +
@@ -169,7 +170,7 @@ function setupEntryOptions(form: HTMLFormElement) {
     if (section) section.open = true;
   }, true);
   form.addEventListener("reset", () => {
-    sections.forEach(section => section.open = false);
+    sections.forEach(section => section.open = section.id === "returns");
     queueMicrotask(update);
   });
   update();

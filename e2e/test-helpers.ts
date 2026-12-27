@@ -19,3 +19,9 @@ export async function expandCard(page: Page, title: string | RegExp) {
   }
   return card;
 }
+
+export async function fillGrowth(page: Page, rate: number) {
+  for (const id of ['lowGrowth', 'assetReturn', 'highGrowth']) {
+    await page.fill('#' + id, String(rate));
+  }
+}

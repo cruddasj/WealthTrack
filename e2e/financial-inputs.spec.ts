@@ -1,3 +1,4 @@
+import { fillGrowth } from './test-helpers';
 import { test, expect } from '@playwright/test';
 import { setupE2ETest, expandCard } from './test-helpers';
 
@@ -83,8 +84,7 @@ test.describe('Financial Inputs', () => {
     await page.click('#inputAdd');
     await page.fill('#assetName', 'Savings');
     await page.fill('#assetValue', '10000');
-    await page.click('#returns summary');
-    await page.fill('#assetReturn', '5');
+    await fillGrowth(page, 5);
     await page.click('#contributions summary');
     await page.fill('#depositAmount', '25');
     await page.selectOption('#depositFrequency', 'monthly');
@@ -102,6 +102,10 @@ test.describe('Financial Inputs', () => {
     // Edit Asset
     await tableBody.locator('.row-toggle').click();
     await page.click('[data-action="edit-asset"]');
+    await page.fill('#editHighGrowth', '');
+    await page.click('button:has-text("Save Changes")');
+    await expect(page.locator('#editHighGrowth')).toBeFocused();
+    await page.fill('#editHighGrowth', '5');
     await page.fill('#editAssetName', 'Total Savings');
     await page.fill('#editAssetValue', '12000');
     await expect(page.locator('#editDepositLimit')).toHaveValue('12');

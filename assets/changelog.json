@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Enter low, expected and high annual returns when adding or editing an asset. Growth assumptions appear before contributions. Enter 0 for no growth."
+    ]
+  },
+  {
     "version": "1.2.10",
     "date": "2026-12-26",
     "changes": [

@@ -69,11 +69,15 @@ test('mobile first balance opens directly and unlocks a forecast without a goal'
   await expect(page.locator('#setupSteps')).toContainText('0/3');
   await page.fill('#assetName', 'Savings');
   await page.fill('#assetValue', '8000');
-  await expect(page.locator('#assetReturn')).toBeHidden();
-  await expect(page.locator('#returns summary')).toContainText('No growth assumed');
+  await expect(page.locator('#assetForm details').first()).toHaveAttribute('id', 'returns');
   await page.click('#returns summary');
+  await page.click('#assetForm button[type=submit]');
+  await expect(page.locator('#lowGrowth')).toBeVisible();
+  await expect(page.locator('#assetTableBody tr')).toHaveCount(0);
+  await page.fill('#lowGrowth', '-2');
+  await page.fill('#highGrowth', '6');
   await page.fill('#assetReturn', '4');
-  await expect(page.locator('#returns summary')).toContainText('4% / 4% / 4%');
+  await expect(page.locator('#returns summary')).toContainText('-2% / 4% / 6%');
   const form = await page.locator('#assetForm').boundingBox();
   const goal = await page.locator('#data-entry .card').last().boundingBox();
   expect(form!.y + form!.height).toBeLessThan(goal!.y);

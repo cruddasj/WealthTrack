@@ -480,6 +480,80 @@
                 required
               />
             </div>
+            <details class="entry-options" id="returns" open>
+              <summary>Growth assumptions<small></small></summary>
+              <div class="grid gap-4 mt-4">
+                  <div>
+                    <label for="lowGrowth" class="form-label required-label">
+                      Low Growth Annual Return (%)
+                      <span
+                        class="relative group inline-block align-middle ml-1 cursor-help"
+                      >
+                        <span class="text-gray-400">?</span>
+                        <span
+                          class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
+                        >
+                          Used for conservative future forecasts (lower
+                          expected returns).
+                        </span>
+                      </span>
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      id="lowGrowth" required
+                      placeholder="e.g. 1"
+                      class="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label for="assetReturn" class="form-label required-label">
+                      Expected Annual Return (%)
+                      <span
+                        class="relative group inline-block align-middle ml-1 cursor-help"
+                      >
+                        <span class="text-gray-400">?</span>
+                        <span
+                          class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
+                        >
+                          Used for future forecasts and estimated passive
+                          income. Enter 0 for no growth.
+                        </span>
+                      </span>
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      id="assetReturn" required
+                      placeholder="e.g. 4"
+                      class="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label for="highGrowth" class="form-label required-label">
+                      High Growth Annual Return (%)
+                      <span
+                        class="relative group inline-block align-middle ml-1 cursor-help"
+                      >
+                        <span class="text-gray-400">?</span>
+                        <span
+                          class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
+                        >
+                          Used for optimistic future forecasts (higher
+                          expected returns).
+                        </span>
+                      </span>
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      id="highGrowth" required
+                      placeholder="e.g. 10"
+                      class="input-field"
+                    />
+                  </div>
+              </div>
+            </details>
             <details class="entry-options" id="contributions">
               <summary>Regular contributions<small></small></summary>
               <div class="grid gap-4 mt-4">
@@ -535,80 +609,6 @@
                     begin on the selected date.
                   </p>
                 </div>
-              </div>
-            </details>
-            <details class="entry-options" id="returns">
-              <summary>Growth assumptions<small></small></summary>
-              <div class="grid gap-4 mt-4">
-                  <div>
-                    <label for="lowGrowth" class="form-label">
-                      Low Growth Annual Return (%)
-                      <span
-                        class="relative group inline-block align-middle ml-1 cursor-help"
-                      >
-                        <span class="text-gray-400">?</span>
-                        <span
-                          class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
-                        >
-                          Optional. Used for conservative future forecasts (lower
-                          expected returns).
-                        </span>
-                      </span>
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      id="lowGrowth"
-                      placeholder="e.g. 1"
-                      class="input-field"
-                    />
-                  </div>
-                  <div>
-                    <label for="assetReturn" class="form-label">
-                      Expected Annual Return (%)
-                      <span
-                        class="relative group inline-block align-middle ml-1 cursor-help"
-                      >
-                        <span class="text-gray-400">?</span>
-                        <span
-                          class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
-                        >
-                          Optional. Used for future forecasts and estimated passive
-                          income. Leave blank for no growth.
-                        </span>
-                      </span>
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      id="assetReturn"
-                      placeholder="e.g. 4"
-                      class="input-field"
-                    />
-                  </div>
-                  <div>
-                    <label for="highGrowth" class="form-label">
-                      High Growth Annual Return (%)
-                      <span
-                        class="relative group inline-block align-middle ml-1 cursor-help"
-                      >
-                        <span class="text-gray-400">?</span>
-                        <span
-                          class="hidden group-hover:block absolute z-50 mt-2 w-64 p-3 rounded-lg shadow bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm"
-                        >
-                          Optional. Used for optimistic future forecasts (higher
-                          expected returns).
-                        </span>
-                      </span>
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      id="highGrowth"
-                      placeholder="e.g. 10"
-                      class="input-field"
-                    />
-                  </div>
               </div>
             </details>
             <details class="entry-options" id="charges">
@@ -2916,6 +2916,40 @@
               required
             />
           </div>
+          <fieldset class="sm:col-span-2 grid gap-4 sm:grid-cols-3 min-w-0">
+            <legend class="font-semibold mb-2">Growth assumptions</legend>
+            <div>
+              <label for="editLowGrowth" class="form-label required-label">Low Growth (%)</label>
+              <input
+                type="number"
+                step="any"
+                id="editLowGrowth" required
+                class="input-field"
+              />
+            </div>
+            <div>
+              <label for="editAssetReturn" class="form-label required-label"
+                >Expected Return (%)</label
+              >
+              <input
+                type="number"
+                step="any"
+                id="editAssetReturn" required
+                class="input-field"
+              />
+            </div>
+            <div>
+              <label for="editHighGrowth" class="form-label required-label"
+                >High Growth (%)</label
+              >
+              <input
+                type="number"
+                step="any"
+                id="editHighGrowth" required
+                class="input-field"
+              />
+            </div>
+          </fieldset>
           <div>
             <label for="editDepositAmount" class="form-label"
               >Deposit Amount (<span data-currency-symbol>£</span>)</label
@@ -3001,26 +3035,6 @@
             </p>
           </div>
           <div>
-            <label for="editLowGrowth" class="form-label">Low Growth (%)</label>
-            <input
-              type="number"
-              step="any"
-              id="editLowGrowth"
-              class="input-field"
-            />
-          </div>
-          <div>
-            <label for="editAssetReturn" class="form-label"
-              >Expected Return (%)</label
-            >
-            <input
-              type="number"
-              step="any"
-              id="editAssetReturn"
-              class="input-field"
-            />
-          </div>
-          <div>
             <label for="editAssetAnnualFeeRate" class="form-label"
               >Annual Platform Fee (%)</label
             >
@@ -3041,17 +3055,6 @@
               step="any"
               min="0"
               id="editAssetAnnualFeeCap"
-              class="input-field"
-            />
-          </div>
-          <div>
-            <label for="editHighGrowth" class="form-label"
-              >High Growth (%)</label
-            >
-            <input
-              type="number"
-              step="any"
-              id="editHighGrowth"
               class="input-field"
             />
           </div>
