@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.15",
+    "date": "2026-12-27",
     "changes": [
       "Asset forms now check that low, expected and high growth rates are in order. Use one annual rate for all three scenarios if they are the same."
     ]
