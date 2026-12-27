@@ -151,3 +151,15 @@ test('phone navigation and profile dialogs fit a narrow screen', async ({ page }
   await close.click();
   await expect(panel).toBeHidden();
 });
+
+test('page headings match Financial Inputs across viewport sizes', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  for (const width of [320, 390, 767, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const reference = await page.locator('#data-entry > h2').evaluate(el => getComputedStyle(el).fontSize);
+    const sizes = await page.locator('.content-section > h2').evaluateAll(headings =>
+      headings.map(el => getComputedStyle(el).fontSize));
+    expect(new Set(sizes)).toEqual(new Set([reference]));
+  }
+});
