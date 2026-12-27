@@ -764,7 +764,7 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
   }
 
   .content-section > h2 {
-    font-size: clamp(1.5rem, 6vw, 1.875rem);
+    font-size: clamp(1.1rem, 5.4vw, 1.5rem);
     line-height: 1.2;
     margin-bottom: 1rem;
   }
@@ -1172,7 +1172,7 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
 
 #inputTabs, #inputAdd, .input-tools { display: none; }
 @media (max-width: 767px) {
-  #data-entry > h2 { margin: 0; font-size: clamp(1.1rem, 5.4vw, 1.5rem); }
+  #data-entry > h2 { margin: 0; }
   #data-entry.active {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

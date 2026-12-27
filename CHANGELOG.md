@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Mobile page headings now match the size of Financial Inputs.
+
 ## 1.2.11 - 2026-12-27
 
 - Enter low, expected and high annual returns when adding or editing an asset. Growth assumptions appear before contributions. Enter 0 for no growth.
