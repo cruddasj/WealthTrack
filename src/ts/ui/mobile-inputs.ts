@@ -32,10 +32,17 @@ function setupInputTools() {
           <option value="high">Highest first</option>
           <option value="low">Lowest first</option>
         </select>`}
+        <button type="button" class="entry-jump" aria-controls="${key}Form">
+          <i class="fa-solid fa-arrow-up" aria-hidden="true"></i> New ${key}
+        </button>
       </div><small role="status"></small>`;
     body.closest(".overflow-x-auto").before(tools);
     const search = tools.querySelector("input");
     const order = tools.querySelector("select");
+    tools.querySelector("button").onclick = () => {
+      $(key + "Name").focus({ preventScroll: true });
+      form.scrollIntoView({ block: "start" });
+    };
     const shortcut = document.createElement("button");
     shortcut.type = "button";
     shortcut.innerHTML = `<span>${button.textContent} <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span><strong></strong>`;
@@ -56,7 +63,7 @@ function setupInputTools() {
       shortcut.querySelector("strong").textContent = fmtCurrency(values.reduce((sum, value) => sum + value, 0)) + suffix;
       const query = search.value.trim().toLocaleLowerCase();
       const indices = entries.map((_, i) => i);
-      if (order && mobile.matches) {
+      if (order) {
         indices.sort((a, b) => order.value === "name"
           ? String(entries[a].name ?? "").localeCompare(entries[b].name ?? "")
           : (values[a] - values[b]) * (order.value === "low" ? 1 : -1));
@@ -73,6 +80,14 @@ function setupInputTools() {
           total += values[index] || 0;
           count++;
         }
+      }
+      // Native table rows ignore CSS order. Move existing rows without changing
+      // their edit indices, and avoid triggering the observer again if sorted.
+      if (order && !mobile.matches) {
+        const rows: HTMLTableRowElement[] = [...body.rows];
+        const rank = (row: HTMLTableRowElement) => ranks.get(Number(row.dataset.index)) ?? Infinity;
+        rows.sort((a, b) => rank(a) - rank(b));
+        if (rows.some((row, i) => row !== body.rows[i])) body.append(...rows);
       }
       tools.querySelector(".entry-count").textContent = query ? count + " of " + entries.length : "Total · " + count;
       tools.querySelector("strong").textContent = fmtCurrency(total) + suffix;

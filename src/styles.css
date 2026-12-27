@@ -1206,6 +1206,7 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   .input-panel.adding :is(.input-tools, .overflow-x-auto),
   .input-panel .filtered-out, .input-tools [hidden] { display: none; }
   .input-tools { display: grid; gap: .75rem; }
+  .entry-jump { display: none; }
   .input-tools select { width: 44%; }
   .input-tools input { min-width: 0; flex: 1; }
   .input-tools small:empty { display: none; }
@@ -1250,7 +1251,7 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   #inputShortcuts span { display: flex; justify-content: space-between; align-items: center; font-size: .875rem; }
   #inputShortcuts i, #forecastBrowse button { color: var(--view-gain); }
   .input-tools, .input-panel form { scroll-margin-top: 1.5rem; }
-  .input-panel .filtered-out, .input-tools [hidden], .input-tools select, .input-tools small:empty { display: none; }
+  .input-panel .filtered-out, .input-tools [hidden], .input-tools small:empty { display: none; }
   .input-tools {
     display: flex;
     gap: .75rem;
@@ -1258,6 +1259,16 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
     flex-wrap: wrap;
     margin-block: 1.5rem .75rem;
   }
+  .input-tools .sheet-row { flex-wrap: wrap; max-width: 100%; }
+  .input-tools select { width: auto; }
+  .entry-jump {
+    padding: .65rem .9rem;
+    border-radius: .75rem;
+    background: var(--view-tint);
+    color: var(--view-gain);
+    font-weight: 600;
+  }
+  .entry-jump:is(:hover, :focus-visible) { outline: 1px solid currentColor; }
   .input-tools .sheet-row:first-child { margin-right: auto; }
   .input-tools small { flex-basis: 100%; }
   .input-tools input { max-width: 100%; width: 16rem; }
@@ -1292,6 +1303,13 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
 }
 @media (min-width: 1080px) {
   #inputShortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .input-panel .icon-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #expenseIcon .icon-choices { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #liabilityIcon .icon-choices { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .input-panel .entry-options > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(#incomeSchedule, #expenseSchedule, #liabilitySchedule) > .grid > div { grid-column: auto; }
+  #returns > .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+  #returns:has([data-single-rate]:checked) > .grid > div { grid-column: 1 / -1; }
   .allocation-layout {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);

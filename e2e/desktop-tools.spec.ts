@@ -194,3 +194,46 @@ test('calculator search keeps the filter on mobile and clears back to all cards'
   await expect(page.locator('#cardJump')).toBeHidden();
   await expect(page.locator('#calculators .card:visible')).toHaveCount(9);
 });
+
+test('sort income without changing the entry opened for editing', async ({ page }) => {
+  await page.click('nav [data-target="data-entry"]');
+  await expandCard(page, 'Income');
+  for (const [name, amount] of [['Bonus', '200'], ['Salary', '3000']]) {
+    await page.fill('#incomeName', name);
+    await page.fill('#incomeAmount', amount);
+    await page.click('#incomeForm button[type="submit"]');
+  }
+  const sort = page.getByLabel('Sort income');
+  const rows = page.locator('#incomeTableBody tr');
+  await sort.selectOption('high');
+  await expect(rows).toHaveText([/Salary/, /Bonus/]);
+  await sort.selectOption('low');
+  await expect(rows).toHaveText([/Bonus/, /Salary/]);
+  await sort.selectOption('high');
+  await rows.first().locator('[data-action="edit-income"]').click();
+  await expect(page.locator('#editIncomeName')).toHaveValue('Salary');
+});
+
+test('jump from a filtered asset list without clearing work', async ({ page }) => {
+  await page.click('nav [data-target="data-entry"]');
+  await page.locator('#inputShortcuts').getByText('Assets').click();
+  await page.fill('#assetName', 'Draft');
+  await page.getByLabel('Search assets').fill('Pens');
+  const jump = page.locator('.entry-jump[aria-controls="assetForm"]');
+  await jump.click();
+  await expect(page.locator('#assetName')).toBeFocused();
+  await expect(page.locator('#assetName')).toHaveValue('Draft');
+  await expect(page.locator('#assetTableBody tr:visible')).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(jump).toBeHidden();
+});
+
+test('compare all three growth assumptions in one row on wide screens', async ({ page }) => {
+  await page.click('nav [data-target="data-entry"]');
+  await expandCard(page, 'Assets');
+  const rates = page.locator('#returns input[type="number"]');
+  await expect(rates).toHaveCount(3);
+  await expect(rates.first()).toBeVisible();
+  const tops = await rates.evaluateAll(fields => fields.map(field => field.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBe(1);
+});

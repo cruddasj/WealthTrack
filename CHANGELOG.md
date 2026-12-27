@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- On desktop, sort income, expenses and liabilities by name or value and jump from each list to its entry form. Wider screens show growth assumptions side by side.
+
 ## 1.2.15 - 2026-12-27
 
 - Asset forms now check that low, expected and high growth rates are in order. Use one annual rate for all three scenarios if they are the same.
