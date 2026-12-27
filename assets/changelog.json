@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.12",
+    "date": "2026-12-27",
     "changes": [
       "Mobile page headings now match the size of Financial Inputs."
     ]
