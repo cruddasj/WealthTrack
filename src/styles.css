@@ -1398,7 +1398,15 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   #sidebar.is-compact .nav-btn span { font-size: 0; }
   #sidebar.is-compact .nav-btn i { font-size: 1rem; margin: 0; }
   #sidebar.is-compact .sidebar-theme i { margin: 0; }
-  #sidebar.is-compact .sidebar-theme label:focus-within { outline: 2px solid currentColor; }
+  #sidebar.is-compact .sidebar-theme label {
+    padding: 0;
+    justify-content: center;
+  }
+  #sidebar.is-compact .sidebar-theme label:has(input:focus-visible) i {
+    outline: 2px solid currentColor;
+    outline-offset: 5px;
+    border-radius: 50%;
+  }
   #sidebar .nav-btn[aria-current="page"] {
     background-color: rgb(128 128 128 / 15%);
     font-weight: 600;

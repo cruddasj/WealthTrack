@@ -352,3 +352,24 @@ test('the WealthTrack name and logo toggle the sidebar without leaving the page'
   await expect(page.locator('#sidebar')).toHaveCSS('width', '254px');
   await expect(page.locator('#settings')).toHaveClass(/active/);
 });
+
+test('compact theme icon is centred and shows focus only for keyboard navigation', async ({ page }) => {
+  await page.click('#sidebarToggle');
+  await expect(page.locator('#sidebar')).toHaveCSS('width', '82px');
+  const label = page.locator('.sidebar-theme label');
+  const moon = label.locator('i');
+  const control = (await label.boundingBox())!;
+  const icon = (await moon.boundingBox())!;
+  expect(Math.abs(icon.x + icon.width / 2 - control.x - control.width / 2)).toBeLessThan(1);
+  expect(Math.abs(icon.y + icon.height / 2 - control.y - control.height / 2)).toBeLessThan(1);
+  const toggle = page.locator('#themeToggle');
+  const checked = await toggle.isChecked();
+  await moon.click();
+  await expect(toggle).toBeChecked({ checked: !checked });
+  await expect(label).toHaveCSS('outline-style', 'none');
+  await expect(moon).toHaveCSS('outline-style', 'none');
+  await page.locator('#sidebarToggle').focus();
+  await page.keyboard.press('Tab');
+  await expect(toggle).toBeFocused();
+  await expect(moon).toHaveCSS('outline-style', 'solid');
+});
