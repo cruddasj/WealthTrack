@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.18",
+    "date": "2026-12-28",
     "changes": [
       "Collapse the desktop sidebar to give your charts and tables more room. Your browser remembers your choice. In dark mode, the active desktop sidebar item and the Net worth card now share a charcoal gradient and white accents."
     ]

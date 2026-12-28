@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.2.18 - 2026-12-28
 
 - Collapse the desktop sidebar to give your charts and tables more room. Your browser remembers your choice. In dark mode, the active desktop sidebar item and the Net worth card now share a charcoal gradient and white accents.
 
