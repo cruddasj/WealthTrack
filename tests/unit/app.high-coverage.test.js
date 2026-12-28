@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
 
 function bootApp() {
   jest.resetModules();
@@ -69,7 +69,7 @@ function bootApp() {
   global.confirm = jest.fn(() => true);
   global.prompt = jest.fn(() => 'High Coverage Profile');
 
-  const app = require('../src/js/app.js');
+  const app = require('../../src/js/app.js');
   document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
   window.dispatchEvent(new Event('load'));
   return app;

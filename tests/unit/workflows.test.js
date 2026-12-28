@@ -24,7 +24,7 @@ test.each(readdirSync('.github/workflows').filter(file => /\.ya?ml$/.test(file))
 
 const { build, deploy } = workflow('static.yml').jobs;
 const version = build.steps.find(step => step.id === 'determine_version').run;
-const current = require('../package.json').version;
+const current = require('../../package.json').version;
 
 function run(script, env) {
   return spawnSync('bash', ['-e', '-c', script], {
@@ -78,7 +78,7 @@ test('deployment waits for the exact upload and refuses stale builds', () => {
 });
 
 test('Pages builds before testing and stages only the browser scripts', () => {
-  const scripts = require('../package.json').scripts;
+  const scripts = require('../../package.json').scripts;
   expect(scripts.pretest).toBe('npm run build');
   expect(scripts['pretest:e2e']).toBe('npm run build');
   const testStep = build.steps.findIndex(step => step.run?.startsWith('npm test'));

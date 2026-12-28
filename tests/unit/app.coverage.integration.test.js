@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
 
 function setValue(id, value) {
   const input = document.getElementById(id);
@@ -140,7 +140,7 @@ describe('App integration flows for coverage', () => {
   });
 
   test('exercises major interactive flows', async () => {
-    require('../src/js/app.js');
+    require('../../src/js/app.js');
 
     document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
     window.dispatchEvent(new Event('load'));

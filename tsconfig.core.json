@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "strict": true },
-  "include": ["src/ts/models.d.ts", "src/ts/forecast.ts", "src/ts/utilities.ts", "tests/contracts.ts"]
+  "include": ["src/ts/models.d.ts", "src/ts/forecast.ts", "src/ts/utilities.ts", "tests/unit/contracts.ts"]
 }

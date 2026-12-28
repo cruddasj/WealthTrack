@@ -80,7 +80,7 @@ Run `npm run typecheck` to check all sources. Forecast calculations, shared util
 | `src/worker/service-worker.ts` | Offline cache and update messages. The build reads the release version from `assets/version.json`. |
 | `src/styles.css` | Editable Tailwind styles |
 | `assets/` | Generated CSS, icons and release data |
-| `tests/forecast.test.js` | Independent checks against financial formulas |
+| `tests/unit/forecast.test.js` | Independent checks against financial formulas |
 
 ### Forecast assumptions
 
@@ -114,7 +114,10 @@ Reference figures come from HMRC's [2025/26](https://www.gov.uk/guidance/rates-a
 
 ### Testing
 
-The project uses Jest for unit testing and Playwright for end-to-end (E2E) testing. Automated tests help ensure the code remains functional and prevent regressions.
+Both suites live under `tests/`.
+
+- `tests/unit/` contains Jest tests and the compile-only TypeScript checks in `contracts.ts`, which run during `npm run typecheck`.
+- `tests/e2e/` contains Playwright browser tests and their shared helpers.
 
 **Run unit tests (Jest):**
 
