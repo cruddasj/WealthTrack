@@ -4,7 +4,7 @@ All notable changes to WealthTrack will be documented in this file. This project
 
 ## [NEXT_VERSION] - [NEXT_DATE]
 
-- The light theme now highlights Net worth in soft grey. Card shadows fade into the surrounding space without sharp edges.
+- The light theme now highlights Net worth in soft grey. Card shadows fade into the surrounding space without sharp edges. Suggested Milestones badges stay at the top right on narrow screens.
 
 ## 1.2.20 - 2026-12-28
 

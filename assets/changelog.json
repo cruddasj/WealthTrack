@@ -3,7 +3,7 @@
     "version": "[NEXT_VERSION]",
     "date": "[NEXT_DATE]",
     "changes": [
-      "The light theme now highlights Net worth in soft grey. Card shadows fade into the surrounding space without sharp edges."
+      "The light theme now highlights Net worth in soft grey. Card shadows fade into the surrounding space without sharp edges. Suggested Milestones badges stay at the top right on narrow screens."
     ]
   },
   {
