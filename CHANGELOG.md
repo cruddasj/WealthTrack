@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Developer tests are now grouped under one folder. Test commands and app behaviour are unchanged.
+
 ## 1.2.21 - 2026-12-28
 
 - The light theme now highlights Net worth in soft grey. Card shadows fade into the surrounding space without sharp edges. Suggested Milestones badges stay at the top right on narrow screens.

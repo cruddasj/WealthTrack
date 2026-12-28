@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-const app = require('../src/js/app.js');
+const app = require('../../src/js/app.js');
 
 describe('App Core Logic', () => {
   beforeEach(() => {
@@ -742,7 +742,7 @@ describe('App Core Logic', () => {
   test('FIRE forecast source includes explicit goal-met-now label logic', () => {
     const fs = require('fs');
     const path = require('path');
-    const appSource = fs.readFileSync(path.join(__dirname, '..', 'src/js/app.js'), 'utf8');
+    const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'src/js/app.js'), 'utf8');
 
     expect(appSource).toContain('Goal met now');
     expect(appSource).toContain('if (hit.index === 0)');
@@ -857,7 +857,7 @@ describe('App Core Logic', () => {
   test('asset breakdown chart keeps spacing between donut and legend', () => {
     const fs = require('fs');
     const path = require('path');
-    const appSource = fs.readFileSync(path.join(__dirname, '..', 'src/js/app.js'), 'utf8');
+    const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'src/js/app.js'), 'utf8');
 
     expect(appSource).toContain('htmlLegend: { containerID: "assetBreakdownLegend" }');
     expect(appSource).toContain('legend: { display: false }');
@@ -867,7 +867,7 @@ describe('App Core Logic', () => {
   test('future portfolio chart matches allocation donut layout', () => {
     const fs = require('fs');
     const path = require('path');
-    const appSource = fs.readFileSync(path.join(__dirname, '..', 'src/js/app.js'), 'utf8');
+    const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'src/js/app.js'), 'utf8');
 
     expect(appSource).toContain('htmlLegend: { containerID: "futurePortfolioLegend" }');
     expect(appSource).toContain('legend: { display: false }');
@@ -876,7 +876,7 @@ describe('App Core Logic', () => {
   test('snapshot history chart uses HTML legend below chart', () => {
     const fs = require('fs');
     const path = require('path');
-    const appSource = fs.readFileSync(path.join(__dirname, '..', 'src/js/app.js'), 'utf8');
+    const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'src/js/app.js'), 'utf8');
 
     expect(appSource).toContain('htmlLegend: { containerID: "snapshotHistoryLegend" }');
     expect(appSource).toContain('legend: { display: false }');
@@ -886,7 +886,7 @@ describe('App Core Logic', () => {
   test('snapshot history legend container is outside chart container', () => {
     const fs = require('fs');
     const path = require('path');
-    const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const indexHtml = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
     const document = new DOMParser().parseFromString(indexHtml, "text/html");
     const legend = document.getElementById('snapshotHistoryLegend');
     const chartContainer = document.querySelector('#snapshotHistoryCard .chart-container');

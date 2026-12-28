@@ -1,4 +1,4 @@
-const app = require('../src/js/utilities.js');
+const app = require('../../src/js/utilities.js');
 
 describe('Utility/Tax Functions', () => {
   test('toNonNegativeNumber', () => {

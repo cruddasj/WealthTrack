@@ -1,5 +1,5 @@
-const app = require('../src/js/app.js');
-const Forecast = require('../src/js/forecast.js');
+const app = require('../../src/js/app.js');
+const Forecast = require('../../src/js/forecast.js');
 
 const jan = new Date(2024, 0, 1).getTime();
 const holding = { name: 'Fund', value: 10000, return: 12, dateAdded: jan, startDate: jan };

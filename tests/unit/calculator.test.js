@@ -1,5 +1,5 @@
-const { calculateFutureValueFreq } = require('../src/js/forecast.js');
-const app = require('../src/js/utilities.js');
+const { calculateFutureValueFreq } = require('../../src/js/forecast.js');
+const app = require('../../src/js/utilities.js');
 
 describe('Calculator Functions', () => {
   test('calculatePersonalAllowance', () => {

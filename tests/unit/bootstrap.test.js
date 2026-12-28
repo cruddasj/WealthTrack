@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
 
 describe('App bootstrap and page wiring', () => {
   beforeEach(() => {
@@ -59,7 +59,7 @@ describe('App bootstrap and page wiring', () => {
   });
 
   test('initializes on DOMContentLoaded and load without runtime errors', async () => {
-    const app = require('../src/js/app.js');
+    const app = require('../../src/js/app.js');
 
     document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
     window.dispatchEvent(new Event('load'));

@@ -2,7 +2,7 @@ const {
   determineNextVersion,
   findVersionsInChangelogJson,
   findVersionsInChangelogMarkdown,
-} = require('../scripts/determine-next-version.cjs');
+} = require('../../scripts/determine-next-version.cjs');
 
 describe('determine-next-version script', () => {
   test('uses the explicit changelog version when it is ahead of tags', () => {

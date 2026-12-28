@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-const app = require('../src/js/app.js');
+const app = require('../../src/js/app.js');
 
 test('goal view uses the first qualifying month of each path and leaves six months of context', () => {
   app.setGoalValue(100);
