@@ -182,3 +182,33 @@ test('mobile calculator icons inherit heading colours and reset fills its card',
   await expect(reset).toBeVisible();
   expect(await reset.evaluate(el => el.clientWidth >= el.previousElementSibling!.clientWidth - 2)).toBe(true);
 });
+
+test('light Net worth uses grey and input cards can cast shadows into the gutters', async ({ page }) => {
+  await page.locator('html').evaluate(el => el.classList.remove('dark'));
+  const worth = page.locator('#overviewCards button').first();
+  await expect(worth).toHaveCSS('background-image', /128, 128, 128/);
+  await expect(worth.locator('i').first()).toHaveCSS('color', await worth.evaluate(el => getComputedStyle(el).color));
+  await page.click('#mobileDock [data-view="data-entry"]');
+  await expect(page.locator('#data-entry')).toHaveCSS('overflow-x', 'visible');
+  await expect(page.locator('#data-entry')).toHaveCSS('overflow-y', 'visible');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test('milestone badges stay beside the heading at the right edge', async ({ page }) => {
+  await page.tap('[data-view="forecasts"]');
+  await expandCard(page, 'Suggested Milestones');
+  const heading = page.locator('#forecastRecommendationsBody .metric-heading').last();
+  await expect(heading).toBeVisible();
+  for (const width of [360, 320, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const label of ['Conservative', 'Optimistic stretch']) {
+      const badge = heading.locator('span');
+      await badge.evaluate((el, text) => { el.textContent = text; }, label);
+      const row = (await heading.boundingBox())!;
+      const pill = (await badge.boundingBox())!;
+      expect(pill.x + pill.width).toBeCloseTo(row.x + row.width, 0);
+      expect(pill.height).toBeLessThan(25);
+      expect(pill.y + pill.height / 2).toBeCloseTo(row.y + row.height / 2, 0);
+    }
+  }
+});
