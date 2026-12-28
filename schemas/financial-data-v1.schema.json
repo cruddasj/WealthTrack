@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WealthTrack backup v1 (decrypted)",
+  "type": "object",
+  "required": ["schemaVersion", "appVersion", "exportedAt", "currency", "profiles", "activeProfileId"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "appVersion": { "type": "string", "minLength": 1 },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "currency": { "const": "GBP" },
+    "font": { "type": "string" },
+    "activeProfileId": { "$ref": "#/definitions/id" },
+    "profiles": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/profile" } }
+  },
+  "definitions": {
+    "id": { "type": ["number", "string"], "minLength": 1 },
+    "records": { "type": "array", "items": { "type": "object" } },
+    "frequency": { "enum": ["none", "monthly", "quarterly", "yearly"] },
+    "cashFlows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "amount"],
+        "properties": {
+          "name": { "type": "string" },
+          "amount": { "type": "number" },
+          "frequency": { "$ref": "#/definitions/frequency" }
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "required": ["id", "name", "assets"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "type": "string" },
+        "assets": { "type": "array", "items": { "$ref": "#/definitions/asset" } },
+        "liabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "value"],
+            "properties": {
+              "name": { "type": "string" },
+              "value": { "type": "number" },
+              "interest": { "type": "number" },
+              "originalPayment": { "type": "number" },
+              "frequency": { "$ref": "#/definitions/frequency" }
+            }
+          }
+        },
+        "expenses": { "$ref": "#/definitions/cashFlows" },
+        "incomes": { "$ref": "#/definitions/cashFlows" },
+        "snapshots": { "$ref": "#/definitions/records" },
+        "simEvents": { "$ref": "#/definitions/records" },
+        "goalValue": { "type": "number" }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "required": ["assetKey", "name", "value", "valuationDate", "dataSource"],
+      "properties": {
+        "assetKey": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" },
+        "value": { "type": "number" },
+        "valuationDate": { "type": ["string", "null"], "format": "date" },
+        "dataSource": { "enum": ["manual", "imported", "unknown"] },
+        "frequency": { "$ref": "#/definitions/frequency" },
+        "depositLimit": { "type": ["integer", "null"], "minimum": 1 },
+        "cashAtMaturity": { "type": "boolean" },
+        "portfolioIcon": { "type": "string" },
+        "originalDeposit": { "type": "number" },
+        "return": { "type": "number" },
+        "lowGrowth": { "type": "number" },
+        "highGrowth": { "type": "number" }
+      }
+    }
+  }
+}

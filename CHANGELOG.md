@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Backups now include version and currency details, stable asset identifiers and the date and source of each balance where known.
+
 ## 1.2.28 - 2026-12-28
 
 - Dark mode now uses softer card shadows on desktop and mobile.

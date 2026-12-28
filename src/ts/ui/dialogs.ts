@@ -121,7 +121,12 @@ function showEditAsset(index) {
     if (!a) return;
     a.name = f.querySelector("#editAssetName").value;
     a.portfolioIcon = f.querySelector("[name=portfolioIcon]:checked").value;
-    a.value = parseFloat(f.querySelector("#editAssetValue").value);
+    const balance = parseFloat(f.querySelector("#editAssetValue").value);
+    if (balance !== Number(a.value)) {
+      a.valuationDate = formatDateForInput(new Date());
+      a.dataSource = "manual";
+    }
+    a.value = balance;
     a.originalDeposit =
       parseFloat(f.querySelector("#editDepositAmount").value) || 0;
     a.frequency = f.querySelector("#editDepositFrequency").value;

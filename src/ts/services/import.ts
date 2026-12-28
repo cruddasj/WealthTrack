@@ -129,6 +129,65 @@ function prepareImportedProfiles(data) {
   return { font, profiles: [fallbackProfile], activeProfileId: fallbackProfile.id };
 }
 
+const BACKUP_VERSION = 1;
+
+function createAssetKey(): string {
+  // randomUUID requires a secure context, but local HTTP previews also need IDs.
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(bytes, (b, i) =>
+    ([4, 6, 8, 10].includes(i) ? "-" : "") + b.toString(16).padStart(2, "0")).join("");
+}
+
+const assetKeyPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+function prepareAssetMetadata(items: Asset[], source: "unknown" | "imported") {
+  const keys = new Set<string>();
+  for (const asset of items) {
+    if (!asset || typeof asset !== "object") continue;
+    if (!assetKeyPattern.test(asset.assetKey || "") || keys.has(asset.assetKey.toLowerCase())) {
+      asset.assetKey = createAssetKey();
+    }
+    keys.add(asset.assetKey.toLowerCase());
+    asset.valuationDate ??= null;
+    asset.dataSource ??= source;
+  }
+}
+
+class BackupFormatError extends Error {}
+
+function checkBackupMetadata(data) {
+  if (data.schemaVersion !== BACKUP_VERSION) {
+    throw new BackupFormatError("Unsupported backup version. Check for WealthTrack updates.");
+  }
+  if (data.currency !== "GBP") throw new BackupFormatError("WealthTrack only supports GBP backups.");
+  const ids = new Set<string>();
+  for (const profile of data.profiles) {
+    const keys = new Set<string>();
+    if (profile.id == null || profile.id === "" || ids.has(String(profile.id)) ||
+        typeof profile.name !== "string" || !Array.isArray(profile.assets)) {
+      throw new BackupFormatError("Invalid backup profile or duplicate profile ID.");
+    }
+    ids.add(String(profile.id));
+    for (const asset of profile.assets) {
+      const date = asset.valuationDate;
+      if (typeof asset.assetKey !== "string" || !assetKeyPattern.test(asset.assetKey) ||
+          keys.has(asset.assetKey.toLowerCase()) || typeof asset.name !== "string" ||
+          !Number.isFinite(asset.value) || !["manual", "imported", "unknown"].includes(asset.dataSource) ||
+          (date !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
+            new Date(date).toISOString().slice(0, 10) !== date))) {
+        throw new BackupFormatError("Invalid asset details or duplicate asset key in backup.");
+      }
+      keys.add(asset.assetKey.toLowerCase());
+    }
+  }
+  if (!ids.has(String(data.activeProfileId)) || typeof data.appVersion !== "string" ||
+      !data.appVersion || typeof data.exportedAt !== "string" || !Number.isFinite(Date.parse(data.exportedAt))) {
+    throw new BackupFormatError("Invalid backup metadata.");
+  }
+}
+
 function parseImportPayload(rawContent, password) {
   let json = rawContent;
   if (password) {
@@ -149,7 +208,10 @@ function parseImportPayload(rawContent, password) {
   if (!Array.isArray(entries) || !entries.length || !entries.every(validProfile)) {
     throw new Error("Invalid WealthTrack profiles");
   }
-  return prepareImportedProfiles(data);
+  if ("schemaVersion" in data) checkBackupMetadata(data);
+  const parsed = prepareImportedProfiles(data);
+  for (const profile of parsed.profiles) prepareAssetMetadata(profile.assets, "imported");
+  return parsed;
 }
 
 function attemptImportPreview() {
@@ -163,7 +225,11 @@ function attemptImportPreview() {
     const parsed = parseImportPayload(importFileContent, password);
     // Legacy files have no stable IDs. Select by file position across parses.
     populateProfilePickerOptions("import", parsed.profiles.map((p, id) => ({ id, name: p.name })));
-  } catch (_) {
+  } catch (error) {
+    if (error instanceof BackupFormatError) {
+      resetProfilePicker("import", "Cannot import backup", { hint: error.message });
+      return;
+    }
     if (password) {
       resetProfilePicker(
         "import",

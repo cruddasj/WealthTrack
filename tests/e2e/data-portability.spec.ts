@@ -1,6 +1,7 @@
 import { fillGrowth } from './test-helpers';
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
+import checkBackup from '../../scripts/validate-backup.cjs';
 import path from 'path';
 import { setupE2ETest, expandCard } from './test-helpers';
 
@@ -65,6 +66,11 @@ test.describe('Data portability', () => {
     const exportPath = path.join(testInfo.outputDir, download.suggestedFilename());
     await download.saveAs(exportPath);
     expect(fs.existsSync(exportPath)).toBeTruthy();
+    const backup = JSON.parse(fs.readFileSync(exportPath, 'utf8'));
+    expect(checkBackup(backup)).toBeNull();
+    expect(backup.profiles[0].assets[0]).toMatchObject({
+      dataSource: 'manual', valuationDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
 
     const modal = page.locator('#modal');
     if (await modal.isVisible()) {
@@ -124,6 +130,18 @@ test.describe('Data portability', () => {
     await page.click('#exportBtn');
     const file = await (await pending).path();
     const backup = JSON.parse(fs.readFileSync(file, 'utf8'));
+    expect(checkBackup(backup)).toBeNull();
+    expect(backup).toMatchObject({
+      schemaVersion: 1, currency: 'GBP', appVersion: await page.locator('[data-app-version]').textContent(),
+    });
+    const keys = backup.profiles[0].assets.map(a => a.assetKey);
+    expect(new Set(keys).size).toBe(2);
+    expect(backup.profiles[0].assets[0]).toMatchObject({ valuationDate: null, dataSource: 'unknown' });
+    await page.click("#modal [data-ok]");
+    const again = page.waitForEvent('download');
+    await page.click('#exportBtn');
+    const second = JSON.parse(fs.readFileSync(await (await again).path(), 'utf8'));
+    expect(second.profiles[0].assets.map(a => a.assetKey)).toEqual(keys);
     expect(backup).toMatchObject({ font: 'Lato', profiles: [profile], activeProfileId: 123 });
 
     await page.evaluate(() => localStorage.clear());
