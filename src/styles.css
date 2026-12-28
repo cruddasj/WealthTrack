@@ -438,7 +438,7 @@ html.dark:not(.theme-inverted):not(.theme-glass) {
   --card-bg: var(--dark-surface-1);
   --card-border: var(--dark-border-1);
   --overview-gradient: linear-gradient(110deg, #252525, #0b0b0b);
-  --card-shadow: 0 4px 16px rgb(255 255 255 / 20%);
+  --card-shadow: 0 2px 10px rgb(255 255 255 / 10%);
   --sidebar-glow: 0 0 18px #ffffff12, inset 0 1px #ffffff0d;
   background-color: var(--dark-canvas);
 }

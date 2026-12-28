@@ -260,7 +260,7 @@ test('dark sidebar selection matches the Net worth card', async ({ page }) => {
   await root.evaluate(el => el.classList.add('dark'));
   await expect(active).toHaveCSS('border-radius', '12px');
   await expect(active).toHaveCSS('box-shadow', /inset/);
-  const glow = /rgba\(255, 255, 255, 0\.2\).*4px 16px/;
+  const glow = /rgba\(255, 255, 255, 0\.1\).*2px 10px/;
   await expect(card).toHaveCSS('box-shadow', glow);
   await expect(page.locator('#overviewCards button').last()).toHaveCSS('box-shadow', glow);
   await expect(active.locator('i')).toHaveCSS('color', white);
