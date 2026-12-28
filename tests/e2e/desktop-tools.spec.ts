@@ -403,3 +403,19 @@ test('Overview shortcuts reveal the destination immediately with reduced motion'
   await expect(card.locator('h3')).toHaveAttribute('aria-expanded', 'true');
   expect(Math.round((await card.boundingBox())!.y)).toBe(24);
 });
+
+test('light theme shortcut cards share a neutral hover state', async ({ page }) => {
+  await page.locator('html').evaluate(el => el.classList.remove('dark'));
+  for (const selector of ['#overviewCards', '#inputShortcuts']) {
+    if (selector === '#inputShortcuts') await page.click('nav [data-target="data-entry"]');
+    const card = page.locator(selector + ' button').first();
+    await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(card).toHaveCSS('background-image', 'none');
+    await expect(card).toHaveCSS('border-top-color', 'rgb(229, 231, 235)');
+    await card.hover();
+    await expect(card).toHaveCSS('background-color', 'rgb(243, 244, 246)');
+    await expect(card).toHaveCSS('border-top-color', 'rgb(209, 213, 219)');
+    await page.mouse.move(0, 0);
+    await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  }
+});

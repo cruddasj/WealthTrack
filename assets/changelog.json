@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "In light mode, Overview and Financial Inputs shortcuts are white and turn soft grey on hover or keyboard focus."
+    ]
+  },
+  {
     "version": "1.2.24",
     "date": "2026-12-28",
     "changes": [
