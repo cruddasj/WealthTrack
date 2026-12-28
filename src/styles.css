@@ -417,6 +417,7 @@
 :root {
   --accent: #10b981;
   --accent-hover: #059669;
+  --card-shadow: 0 6px 16px #0f172a1f, 0 2px 5px #0f172a12;
   --card-bg: #ffffff;
   --card-border: #e5e7eb;
   --card-filter: none;
@@ -1425,7 +1426,7 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   .content-section .card { scroll-margin-top: 1.5rem; }
 }
 
-.card { box-shadow: 0 6px 16px #0f172a1f, 0 2px 5px #0f172a12; }
+.card { box-shadow: var(--card-shadow); }
 .dark .card { box-shadow: 0 6px 16px #0006, 0 0 14px #31d5a229, inset 0 1px 0 #ffffff14; }
 #netCashFlowTableBody .row-toggle { color: #374151; }
 .dark #netCashFlowTableBody .row-toggle { color: white; }
@@ -1505,14 +1506,26 @@ table tbody tr.comparison-hidden { display: none; }
   grid-column: 1 / -1;
   background-image: linear-gradient(115deg, rgb(49 215 162 / .14), transparent);
 }
-html:not(.dark, .theme-inverted, .theme-glass) #overviewCards button:first-child {
-  background-image: linear-gradient(115deg, rgb(128 128 128 / 15%), transparent);
+html:not(.dark, .theme-inverted, .theme-glass) :is(#overviewCards, #inputShortcuts) button {
+  background-image: none;
+  background-color: var(--card-bg);
+  border-color: var(--card-border);
+  transition: background-color 150ms, border-color 150ms;
 }
-html:not(.dark, .theme-inverted, .theme-glass) #overviewCards button:first-child i {
-  color: inherit;
+html:not(.dark, .theme-inverted, .theme-glass) #inputShortcuts button {
+  box-shadow: var(--card-shadow);
 }
-html:not(.dark, .theme-inverted, .theme-glass) #overviewCards button:first-child:hover {
-  border-color: #888;
+html:not(.dark, .theme-inverted, .theme-glass) #overviewCards button i {
+  color: #536070;
+}
+html:not(.dark, .theme-inverted, .theme-glass) :is(#overviewCards, #inputShortcuts) button:is(:hover, :focus-visible) {
+  --card-bg: #f3f4f6;
+  --card-border: #d1d5db;
+}
+@media (min-width: 768px) {
+  html:not(.dark, .theme-inverted, .theme-glass) #sidebar .nav-btn[aria-current="page"]:hover {
+    background-color: rgb(128 128 128 / 23%);
+  }
 }
 html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-child {
   background-image: var(--overview-gradient);
