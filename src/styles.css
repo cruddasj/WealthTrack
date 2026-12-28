@@ -438,7 +438,8 @@ html.dark:not(.theme-inverted):not(.theme-glass) {
   --card-bg: var(--dark-surface-1);
   --card-border: var(--dark-border-1);
   --overview-gradient: linear-gradient(110deg, #252525, #0b0b0b);
-  --overview-glow: 0 0 18px #ffffff12, inset 0 1px #ffffff0d;
+  --card-shadow: 0 4px 16px rgb(255 255 255 / 20%);
+  --sidebar-glow: 0 0 18px #ffffff12, inset 0 1px #ffffff0d;
   background-color: var(--dark-canvas);
 }
 html.dark:not(.theme-inverted):not(.theme-glass) body,
@@ -1416,7 +1417,7 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   #sidebar .nav-btn[aria-current="page"] i { color: inherit; }
   html.dark:not(.theme-inverted):not(.theme-glass) #sidebar .nav-btn[aria-current="page"] {
     background: var(--overview-gradient);
-    box-shadow: var(--overview-glow);
+    box-shadow: var(--sidebar-glow);
     color: white;
   }
   #cardJump:not([hidden]) { display: block; border-top: 1px solid var(--view-edge); margin-top: .75rem; }
@@ -1427,7 +1428,7 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
 }
 
 .card { box-shadow: var(--card-shadow); }
-.dark .card { box-shadow: 0 6px 16px #0006, 0 0 14px #31d5a229, inset 0 1px 0 #ffffff14; }
+.dark:is(.theme-glass, .theme-inverted) .card { box-shadow: 0 6px 16px #0006, 0 0 14px #31d5a229, inset 0 1px 0 #ffffff14; }
 #netCashFlowTableBody .row-toggle { color: #374151; }
 .dark #netCashFlowTableBody .row-toggle { color: white; }
 table tbody tr.comparison-hidden { display: none; }
@@ -1512,7 +1513,7 @@ html:not(.dark, .theme-inverted, .theme-glass) :is(#overviewCards, #inputShortcu
   border-color: var(--card-border);
   transition: background-color 150ms, border-color 150ms;
 }
-html:not(.dark, .theme-inverted, .theme-glass) #inputShortcuts button {
+html:not(.theme-inverted, .theme-glass) #inputShortcuts button {
   box-shadow: var(--card-shadow);
 }
 html:not(.dark, .theme-inverted, .theme-glass) #overviewCards button i {
@@ -1529,7 +1530,6 @@ html:not(.dark, .theme-inverted, .theme-glass) :is(#overviewCards, #inputShortcu
 }
 html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-child {
   background-image: var(--overview-gradient);
-  box-shadow: var(--overview-glow);
   border-color: #333;
 }
 html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-child:hover {
