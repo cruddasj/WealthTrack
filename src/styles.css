@@ -1398,20 +1398,15 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   #sidebar.is-compact .sidebar-theme i { margin: 0; }
   #sidebar.is-compact .sidebar-theme label:focus-within { outline: 2px solid currentColor; }
   #sidebar .nav-btn[aria-current="page"] {
-    background-color: color-mix(in srgb, var(--view-gain) 13%, transparent);
-    box-shadow: inset 3px 0 var(--view-gain);
+    background-color: rgb(128 128 128 / 15%);
     font-weight: 600;
     color: inherit;
   }
-  #sidebar .nav-btn[aria-current="page"] i { color: var(--view-gain); }
+  #sidebar .nav-btn[aria-current="page"] i { color: inherit; }
   html.dark:not(.theme-inverted):not(.theme-glass) #sidebar .nav-btn[aria-current="page"] {
-    background-image: var(--overview-gradient);
-    border-radius: 0;
-    box-shadow: inset 3px 0 white, var(--overview-glow);
+    background: var(--overview-gradient);
+    box-shadow: var(--overview-glow);
     color: white;
-  }
-  html.dark:not(.theme-inverted):not(.theme-glass) #sidebar .nav-btn[aria-current="page"] i {
-    color: inherit;
   }
   #cardJump:not([hidden]) { display: block; border-top: 1px solid var(--view-edge); margin-top: .75rem; }
   #cardJump summary { cursor: pointer; font-weight: 600; padding: 1rem .5rem; }
@@ -1473,6 +1468,7 @@ table tbody tr.comparison-hidden { display: none; }
   display: flex; flex-direction: column; gap: .6rem; text-align: left;
   margin: 0; min-width: 0; overflow-wrap: anywhere;
 }
+#overviewCards button:enabled { cursor: pointer; }
 #overviewCards button:first-child {
   grid-column: 1 / -1;
   background-image: linear-gradient(115deg, rgb(49 215 162 / .14), transparent);
@@ -1496,6 +1492,29 @@ html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-chi
 #overviewCards button:first-child strong { font-size: clamp(1.6rem, 6vw, 2.5rem); }
 #overviewCards button:hover, .entry-options[open] { border-color: #10b981; }
 #overviewCards small { font-size: .9rem; }
+
+/* Short desktop windows can share the heading row without clipping long names. */
+@media (min-width: 768px) and (max-height: 740px) {
+  main:has(#overview.active) { padding-block: clamp(1rem, 20dvh - 7rem, 2rem); }
+  #overview.active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+  }
+  #overviewProfile { margin-bottom: 0; min-width: 0; }
+  #overviewCards {
+    width: 100%;
+    min-width: 0;
+    gap: clamp(.625rem, 5dvh - 1.25rem, 1rem);
+    grid-template-columns: repeat(auto-fit, minmax(clamp(40%, 17rem, 100%), 1fr));
+  }
+  #overviewCards button {
+    padding-block: clamp(.75rem, 10dvh - 2.75rem, 1.5rem);
+    gap: clamp(.375rem, 3dvh - .75rem, .6rem);
+  }
+}
 #setupSteps[hidden] { display: none; }
 #setupSteps button { min-height: 2.75rem; }
 #setupSteps > button { display: block; width: 100%; text-align: left; }

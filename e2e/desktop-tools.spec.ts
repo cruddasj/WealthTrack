@@ -244,7 +244,8 @@ test('dark sidebar selection matches the Net worth card', async ({ page }) => {
   const card = page.locator('#overviewCards button').first();
   const white = 'rgb(255, 255, 255)';
   await root.evaluate(el => el.classList.add('dark'));
-  await expect(active).toHaveCSS('border-radius', '0px');
+  await expect(active).toHaveCSS('border-radius', '12px');
+  await expect(active).toHaveCSS('box-shadow', await card.evaluate(el => getComputedStyle(el).boxShadow));
   await expect(active.locator('i')).toHaveCSS('color', white);
   await expect(card.locator('i').first()).toHaveCSS('color', white);
   const gradient = await card.evaluate(el => getComputedStyle(el).backgroundImage);
@@ -253,6 +254,11 @@ test('dark sidebar selection matches the Net worth card', async ({ page }) => {
   await root.evaluate(el => el.classList.remove('dark'));
   await expect(card).not.toHaveCSS('background-image', gradient);
   await expect(active).not.toHaveCSS('background-image', gradient);
+  await expect(active).toHaveCSS('background-color', 'rgba(128, 128, 128, 0.15)');
+  await expect(active).toHaveCSS('box-shadow', 'none');
+  await page.click('#sidebarToggle');
+  await expect(active).toHaveCSS('border-radius', '12px');
+  await expect(active.locator('i')).toHaveCSS('color', await active.evaluate(el => getComputedStyle(el).color));
   await page.setViewportSize({ width: 390, height: 800 });
   await root.evaluate(el => el.classList.add('dark'));
   await expect(card).toHaveCSS('background-image', gradient);
@@ -300,4 +306,38 @@ test('desktop scrollbars are slim on the page and inside panels', async ({ page,
   expect(await widths()).toEqual([slim, slim, slim]);
   await page.setViewportSize({ width: 390, height: 800 });
   expect(await widths()).not.toContain(slim);
+});
+
+test('clickable Overview cards show a hand cursor', async ({ page }) => {
+  const cards = page.locator('#overviewCards button:enabled');
+  await expect(cards.first()).toBeVisible();
+  for (const card of await cards.all()) {
+    await card.hover();
+    await expect(card).toHaveCSS('cursor', 'pointer');
+  }
+});
+
+test('Overview fits a short laptop window without hiding content', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await expect(page.locator('#overviewCards button')).toHaveCount(5);
+  await expect(page.locator('#overviewCards button').last()).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(600);
+
+  await page.locator('#overviewCards button:last-child strong').evaluate(el => {
+    el.textContent = 'Long snapshot name '.repeat(30);
+  });
+  const last = page.locator('#overviewCards button:last-child small');
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
+
+test('the WealthTrack name and logo toggle the sidebar without leaving the page', async ({ page }) => {
+  await page.click('nav [data-target="settings"]');
+  await page.click('#brandTitle');
+  await expect(page.locator('#sidebar')).toHaveCSS('width', '82px');
+  await expect(page.locator('#brandHome')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#settings')).toHaveClass(/active/);
+  await page.click('#brandLogo');
+  await expect(page.locator('#sidebar')).toHaveCSS('width', '254px');
+  await expect(page.locator('#settings')).toHaveClass(/active/);
 });

@@ -327,6 +327,10 @@ window.addEventListener("load", () => {
   const brandHome = $("brandHome");
   if (brandHome)
     on(brandHome, "click", () => {
+      if (window.innerWidth >= 768) {
+        $("sidebarToggle").click();
+        return;
+      }
       const seen = localStorage.getItem(LS.welcome) === "1";
       const disabled = isFirstTimeContentHidden();
       if (!seen && !disabled) {
@@ -337,8 +341,7 @@ window.addEventListener("load", () => {
       } else {
         navigateTo(homeView());
       }
-      if (window.innerWidth < 768) toggleMenu();
-      else window.scrollTo(0, 0);
+      toggleMenu();
     });
 
 
