@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.29",
+    "date": "2026-12-28",
     "changes": [
       "Backups now include version and currency details, stable asset identifiers and the date and source of each balance where known."
     ]
