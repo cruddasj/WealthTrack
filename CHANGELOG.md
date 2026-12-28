@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.2.25 - 2026-12-28
 
 - In light mode, Overview and Financial Inputs shortcuts are white and turn soft grey on hover or keyboard focus.
 
