@@ -237,3 +237,52 @@ test('compare all three growth assumptions in one row on wide screens', async ({
   const tops = await rates.evaluateAll(fields => fields.map(field => field.getBoundingClientRect().top));
   expect(new Set(tops).size).toBe(1);
 });
+
+test('dark sidebar selection matches the Net worth card', async ({ page }) => {
+  const root = page.locator('html');
+  const active = page.locator('#sidebar [aria-current="page"]');
+  const card = page.locator('#overviewCards button').first();
+  const white = 'rgb(255, 255, 255)';
+  await root.evaluate(el => el.classList.add('dark'));
+  await expect(active).toHaveCSS('border-radius', '0px');
+  await expect(active.locator('i')).toHaveCSS('color', white);
+  await expect(card.locator('i').first()).toHaveCSS('color', white);
+  const gradient = await card.evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(gradient).toContain('linear-gradient(110deg');
+  await expect(active).toHaveCSS('background-image', gradient);
+  await root.evaluate(el => el.classList.remove('dark'));
+  await expect(card).not.toHaveCSS('background-image', gradient);
+  await expect(active).not.toHaveCSS('background-image', gradient);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await root.evaluate(el => el.classList.add('dark'));
+  await expect(card).toHaveCSS('background-image', gradient);
+  await expect(page.locator('#mobileDock [aria-current]')).not.toHaveCSS('color', white);
+});
+
+test('compact sidebar remembers desktop preference and leaves mobile navigation intact', async ({ page }) => {
+  const toggle = page.locator('#sidebarToggle');
+  const sidebar = page.locator('#sidebar');
+  const inputs = sidebar.locator('[data-target="data-entry"]');
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(sidebar).toHaveCSS('width', '82px');
+  await expect(inputs).toHaveAttribute('title', 'Financial Inputs');
+  await expect(inputs).toHaveCSS('width', '47px');
+  await expect(page.locator('#brandLogo')).toHaveCSS('width', '34px');
+  await expect(page.locator('#brandLogo')).toHaveCSS('height', '34px');
+  await inputs.click();
+  await expect(inputs).toHaveAttribute('aria-current', 'page');
+  await page.reload();
+  await expect(toggle).toHaveAccessibleName('Expand sidebar');
+  await expect(page.locator('#brandTitle')).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(toggle).toBeHidden();
+  await expect(sidebar).not.toHaveClass(/is-compact/);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(sidebar).toHaveClass(/is-compact/);
+  await toggle.click();
+  await expect(page.locator('#brandTitle')).toBeVisible();
+  await expect(sidebar).toHaveCSS('width', '254px');
+  await expect(page.locator('#cardJump')).toBeVisible();
+});

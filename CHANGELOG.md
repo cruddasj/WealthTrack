@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Collapse the desktop sidebar to give your charts and tables more room. Your browser remembers your choice. In dark mode, the active desktop sidebar item and the Net worth card now share a charcoal gradient and white accents.
+
 ## 1.2.17 - 2026-12-27
 
 - The Expenses introduction now explains why a Netflix subscription is an expense and where to enter a mortgage.
