@@ -11,6 +11,9 @@ function handleFormSubmit(e) {
   switch (form.id) {
     case "assetForm": {
       const newAsset: Asset = {
+        assetKey: createAssetKey(),
+        valuationDate: formatDateForInput(new Date()),
+        dataSource: "manual",
         name: form.assetName.value,
         portfolioIcon: form.querySelector("[name=portfolioIcon]:checked")?.value || "Auto",
         value: parseFloat(form.assetValue.value),

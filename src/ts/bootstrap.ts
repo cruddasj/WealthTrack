@@ -526,7 +526,9 @@ window.addEventListener("load", () => {
               return;
             }
             const name = input.value.trim();
+            prepareAssetMetadata(assets, "unknown");
             const detailed = assets.map((a) => ({
+              assetKey: a.assetKey,
               name: a.name,
               portfolioIcon: a.portfolioIcon,
               value: calculateCurrentValue(a),
@@ -561,7 +563,7 @@ window.addEventListener("load", () => {
 
         case "export-data":
           {
-            persist();
+            saveCurrentProfile();
             const selectedIds = profilePickers.export
               ? getProfilePickerSelection("export")
               : profiles.map((p) => String(p.id));
@@ -575,9 +577,10 @@ window.addEventListener("load", () => {
             const passwordInput = getLatestById("exportPassword");
             const password = passwordInput ? passwordInput.value : "";
             const activeId =
-              selectedProfilesRaw.find((p) => p.id == activeProfile?.id)?.id ||
-              selectedProfilesRaw[0]?.id ||
-              null;
+              selectedProfilesRaw.find((p) => p.id == activeProfile?.id)?.id ?? selectedProfilesRaw[0].id;
+            // Persist keys for inactive profiles too, so later exports match.
+            for (const profile of selectedProfilesRaw) prepareAssetMetadata(ensureArray(profile.assets), "unknown");
+            persist();
             const exportProfiles = selectedProfilesRaw.map((profile) => ({
               ...profile,
               taxSettings: normalizeTaxSettings(profile.taxSettings),
@@ -598,6 +601,10 @@ window.addEventListener("load", () => {
               expenses: ensureArray(profile.expenses),
             }));
             const dataToExport = {
+              schemaVersion: BACKUP_VERSION,
+              appVersion: RUNNING_VERSION,
+              exportedAt: new Date().toISOString(),
+              currency: "GBP",
               profiles: exportProfiles,
               font: fontSelect?.value,
               activeProfileId: activeId,
@@ -648,7 +655,7 @@ window.addEventListener("load", () => {
               } catch (err) {
                 console.error(err);
                 showAlert(
-                  "Error importing file. Check password or file format.",
+                  err instanceof BackupFormatError ? err.message : "Error importing file. Check password or file format.",
                 );
               }
             };

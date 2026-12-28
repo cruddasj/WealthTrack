@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "appVersion": "1.2.28",
+  "currency": "GBP",
+  "exportedAt": "2026-01-02T14:30:00.000Z",
+  "activeProfileId": 1,
+  "profiles": [{
+    "id": 1,
+    "name": "Example",
+    "assets": [{
+      "assetKey": "096310ea-24e4-4194-ae11-e8b3d658f350",
+      "name": "Example saver",
+      "value": 100,
+      "valuationDate": "2026-01-01",
+      "dataSource": "imported",
+      "dateAdded": 1767225600000,
+      "originalDeposit": 100,
+      "frequency": "monthly",
+      "depositLimit": 12,
+      "cashAtMaturity": true,
+      "lowGrowth": 2,
+      "return": 3,
+      "highGrowth": 4
+    }]
+  }]
+}

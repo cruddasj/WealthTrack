@@ -7,6 +7,9 @@ interface ScheduledItem {
   startDate?: number;
 }
 interface Asset extends ScheduledItem {
+  assetKey?: string;
+  valuationDate?: string | null;
+  dataSource?: "manual" | "imported" | "unknown";
   value: number;
   originalDeposit: number;
   monthlyDeposit?: number;

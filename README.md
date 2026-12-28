@@ -53,6 +53,10 @@ WealthTrack is installable as a Progressive Web App (PWA):
 
 To install the app, open it in a supporting browser (Chrome, Edge, or mobile equivalents) and use the “Install”/“Add to Home Screen” option.
 
+## Backup format
+
+See the [versioned backup guide](docs/data-interchange.md) for the JSON schema, synthetic example and local validator.
+
 ## Development Notes
 
 - Styles are built with Tailwind CSS (CLI, v4). The source stylesheet is `src/styles.css` and the compiled output is `assets/styles.css`, which the build generates locally and on GitHub Actions.
