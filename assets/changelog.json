@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Dark mode now uses softer card shadows on desktop and mobile."
+    ]
+  },
+  {
     "version": "1.2.27",
     "date": "2026-12-28",
     "changes": [

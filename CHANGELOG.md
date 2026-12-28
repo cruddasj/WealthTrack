@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Dark mode now uses softer card shadows on desktop and mobile.
+
 ## 1.2.27 - 2026-12-28
 
 - Settings now checks the published release, retries delayed updates and asks you to reload when a newer version is ready.
