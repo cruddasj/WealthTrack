@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.21",
+    "date": "2026-12-28",
     "changes": [
       "The light theme now highlights Net worth in soft grey. Card shadows fade into the surrounding space without sharp edges. Suggested Milestones badges stay at the top right on narrow screens."
     ]
