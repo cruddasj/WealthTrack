@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Desktop action buttons now fit their labels and align to the left. Related actions sit side by side where space allows.
+
 ## 1.2.23 - 2026-12-28
 
 - The dark mode icon is centred in the collapsed desktop sidebar and no longer shows a box when clicked.

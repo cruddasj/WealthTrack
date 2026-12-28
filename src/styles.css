@@ -1604,3 +1604,26 @@ html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-chi
     }
   }
 }
+
+/* Preserve the single-column form layout on phones. */
+.action-group { display: contents; }
+@media (min-width: 768px) {
+  .btn:not([data-snapshot-toggle]), #setupSteps > button.btn {
+    width: fit-content;
+    min-width: min(10rem, 100%);
+    max-width: 100%;
+    min-height: 3rem;
+    padding-inline: 1.5rem;
+    border-radius: .75rem;
+    justify-self: start;
+    justify-content: center;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .action-group, #modal-body div:has(> .btn) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: .75rem;
+  }
+}

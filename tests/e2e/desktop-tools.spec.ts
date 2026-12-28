@@ -373,3 +373,21 @@ test('compact theme icon is centred and shows focus only for keyboard navigation
   await expect(toggle).toBeFocused();
   await expect(moon).toHaveCSS('outline-style', 'solid');
 });
+
+test('desktop form actions fit their labels while mobile import stays full width', async ({ page }) => {
+  await page.click('nav [data-target="settings"]');
+  await expandCard(page, 'Import Data');
+  const review = page.locator('[data-action="import-data"]');
+  const field = page.locator('#importMode');
+  await expect(review).toBeVisible();
+  await expect(review).toHaveCSS('padding-left', '24px');
+  const button = (await review.boundingBox())!;
+  const input = (await field.boundingBox())!;
+  expect(button.x).toBeCloseTo(input.x, 0);
+  expect(button.width).toBeGreaterThanOrEqual(160);
+  expect(button.width).toBeLessThan(input.width);
+  expect(button.height).toBeGreaterThanOrEqual(48);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect.poll(async () => (await review.boundingBox())!.width)
+    .toBeCloseTo((await field.boundingBox())!.width, 0);
+});
