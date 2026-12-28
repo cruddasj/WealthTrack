@@ -330,3 +330,14 @@ test('Overview fits a short laptop window without hiding content', async ({ page
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 1 });
 });
+
+test('the WealthTrack name and logo toggle the sidebar without leaving the page', async ({ page }) => {
+  await page.click('nav [data-target="settings"]');
+  await page.click('#brandTitle');
+  await expect(page.locator('#sidebar')).toHaveCSS('width', '82px');
+  await expect(page.locator('#brandHome')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#settings')).toHaveClass(/active/);
+  await page.click('#brandLogo');
+  await expect(page.locator('#sidebar')).toHaveCSS('width', '254px');
+  await expect(page.locator('#settings')).toHaveClass(/active/);
+});

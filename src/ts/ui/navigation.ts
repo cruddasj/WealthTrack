@@ -355,6 +355,15 @@ function setupSidebarToggle() {
     toggle.setAttribute("aria-expanded", String(!compact));
     toggle.title = compact ? "Expand sidebar" : "Collapse sidebar";
     toggle.setAttribute("aria-label", toggle.title);
+    const brand = $("brandHome");
+    brand.setAttribute("aria-label", desktop.matches ? "WealthTrack, " + toggle.title : "WealthTrack");
+    if (desktop.matches) {
+      brand.setAttribute("aria-controls", "sidebarNav");
+      brand.setAttribute("aria-expanded", String(!compact));
+    } else {
+      brand.removeAttribute("aria-controls");
+      brand.removeAttribute("aria-expanded");
+    }
     sidebar.querySelectorAll(".nav-btn").forEach(button => {
       if (compact) button.title = button.textContent.trim();
       else button.removeAttribute("title");
