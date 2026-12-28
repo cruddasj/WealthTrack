@@ -400,8 +400,7 @@
 
 .content-section {
   display: none;
-  /* Guard against any child overflows producing page-level x-scroll */
-  overflow-x: hidden;
+  /* Let shadows extend into the padding. Main guards against page overflow. */
 }
 .content-section.active {
   display: block;
@@ -1472,6 +1471,15 @@ table tbody tr.comparison-hidden { display: none; }
 #overviewCards button:first-child {
   grid-column: 1 / -1;
   background-image: linear-gradient(115deg, rgb(49 215 162 / .14), transparent);
+}
+html:not(.dark, .theme-inverted, .theme-glass) #overviewCards button:first-child {
+  background-image: linear-gradient(115deg, rgb(128 128 128 / 15%), transparent);
+}
+html:not(.dark, .theme-inverted, .theme-glass) #overviewCards button:first-child i {
+  color: inherit;
+}
+html:not(.dark, .theme-inverted, .theme-glass) #overviewCards button:first-child:hover {
+  border-color: #888;
 }
 html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-child {
   background-image: var(--overview-gradient);

@@ -182,3 +182,14 @@ test('mobile calculator icons inherit heading colours and reset fills its card',
   await expect(reset).toBeVisible();
   expect(await reset.evaluate(el => el.clientWidth >= el.previousElementSibling!.clientWidth - 2)).toBe(true);
 });
+
+test('light Net worth uses grey and input cards can cast shadows into the gutters', async ({ page }) => {
+  await page.locator('html').evaluate(el => el.classList.remove('dark'));
+  const worth = page.locator('#overviewCards button').first();
+  await expect(worth).toHaveCSS('background-image', /128, 128, 128/);
+  await expect(worth.locator('i').first()).toHaveCSS('color', await worth.evaluate(el => getComputedStyle(el).color));
+  await page.click('#mobileDock [data-view="data-entry"]');
+  await expect(page.locator('#data-entry')).toHaveCSS('overflow-x', 'visible');
+  await expect(page.locator('#data-entry')).toHaveCSS('overflow-y', 'visible');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
