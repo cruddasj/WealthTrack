@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.2.24 - 2026-12-28
 
 - Desktop action buttons now fit their labels and align to the left. Related actions sit side by side where space allows. Desktop shortcuts open the relevant card and scroll to its heading.
 
