@@ -340,9 +340,6 @@ function sizeBrandLogo() {
   } catch (_) {}
 }
 
-let controllerAppVersionCache = null;
-let controllerAppVersionRequest = null;
-
 function setupSidebarToggle() {
   const sidebar = $("sidebar");
   const toggle = $("sidebarToggle");

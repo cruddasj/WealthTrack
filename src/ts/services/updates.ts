@@ -1,109 +1,96 @@
-function updateControllerAppVersionCache(value) {
-  const normalized = normalizeAppVersion(value);
-  if (!normalized) return null;
-  controllerAppVersionCache = normalized;
-  return controllerAppVersionCache;
+// Injected into the app bundle from the same release file as the worker.
+declare const RUNNING_VERSION: string;
+
+function readWorkerVersion(controller: ServiceWorker): Promise<string | null> {
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    const finish = (version: string | null) => {
+      clearTimeout(timer);
+      channel.port1.close();
+      channel.port2.close();
+      resolve(version);
+    };
+    const timer = setTimeout(() => finish(null), 2000);
+    channel.port1.onmessage = ({ data }) => {
+      finish(data?.type === "VERSION" ? normalizeAppVersion(data.version) : null);
+    };
+    try {
+      controller.postMessage({ type: "GET_VERSION" }, [channel.port2]);
+    } catch {
+      finish(null);
+    }
+  });
 }
 
-async function requestControllerAppVersion(timeoutMs = 3000) {
-  if (!("serviceWorker" in navigator)) return null;
-  const controller = navigator.serviceWorker.controller;
-  if (!controller) return null;
-  try {
-    return await new Promise((resolve) => {
-      const channel = new MessageChannel();
-      let settled = false;
-      const finalize = (value) => {
-        if (settled) return;
-        settled = true;
-        try {
-          channel.port1.onmessage = null;
-        } catch (_) {
-          /* ignore */
-        }
-        try {
-          channel.port1.close();
-        } catch (_) {
-          /* ignore */
-        }
-        try {
-          channel.port2.close();
-        } catch (_) {
-          /* ignore */
-        }
-        const cached = updateControllerAppVersionCache(value);
-        resolve(cached || null);
-      };
-      const timeoutId = setTimeout(
-        () => finalize(null),
-        Math.max(0, timeoutMs || 0),
-      );
-      channel.port1.onmessage = (event) => {
-        clearTimeout(timeoutId);
-        const { data } = event || {};
-        if (
-          data &&
-          data.type === "VERSION" &&
-          typeof data.version === "string"
-        ) {
-          finalize(data.version);
+async function publishedVersion() {
+  const response = await fetch(`assets/version.json?check=${Date.now()}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error("Version request failed");
+  const version = normalizeAppVersion((await response.json())?.version);
+  if (!version || !/^\d+\.\d+\.\d+(?:-dev)?$/.test(version)) {
+    throw new Error("Invalid release version");
+  }
+  return version;
+}
+
+const updateDelay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+async function checkRelease(setStatus: (status: string) => void, signal: AbortSignal) {
+  const service = navigator.serviceWorker;
+  let newest = RUNNING_VERSION;
+  const delays = [0, 1000, 2500];
+  for (const [attempt, delay] of delays.entries()) {
+    signal.throwIfAborted();
+    if (delay) {
+      setStatus("Retrying…");
+      await updateDelay(delay);
+    }
+    signal.throwIfAborted();
+    try {
+      const latest = await publishedVersion();
+      // A stale response on a retry cannot invalidate a newer release already seen.
+      if (compareAppVersions(latest, newest) < 0) continue;
+      newest = latest;
+      const registration = await service.getRegistration();
+      if (!registration) continue;
+      signal.throwIfAborted();
+      if (!registration.installing && !registration.waiting) await registration.update();
+      // The worker can activate automatically before update() resolves. Check
+      // the current controller rather than relying on a single updatefound event.
+      for (let poll = 0; poll < 20; poll++) {
+        signal.throwIfAborted();
+        const pending = registration.waiting || registration.installing;
+        if (pending) {
+          setStatus("Installing update…");
+          if (pending.state === "installed") pending.postMessage({ type: "SKIP_WAITING" });
         } else {
-          finalize(null);
+          const controller = service.controller;
+          if (controller && controller.state === "activated" && controller === registration.active) {
+            const installed = await readWorkerVersion(controller);
+            if (controller !== service.controller || registration.installing || registration.waiting) continue;
+            if (installed === latest) return installed;
+            if (installed && compareAppVersions(installed, newest) > 0) newest = installed;
+            break;
+          }
         }
-      };
-      try {
-        if (typeof channel.port1.start === "function") {
-          channel.port1.start();
-        }
-      } catch (_) {
-        /* ignore */
+        await updateDelay(200);
       }
-      try {
-        controller.postMessage({ type: "GET_VERSION" }, [channel.port2]);
-      } catch (_) {
-        clearTimeout(timeoutId);
-        finalize(null);
-      }
-    });
-  } catch (_) {
-    return null;
+    } catch (error) {
+      if (signal.aborted || !navigator.onLine || attempt === delays.length - 1) throw error;
+      console.warn("Could not verify the published release", error);
+    }
   }
+  return null;
 }
 
-function getControllerVersionFromServiceWorker({ refresh = false } = {}) {
-  if (!("serviceWorker" in navigator)) return Promise.resolve(null);
-  if (!refresh) {
-    if (controllerAppVersionCache)
-      return Promise.resolve(controllerAppVersionCache);
-    if (controllerAppVersionRequest) return controllerAppVersionRequest;
-  }
-  controllerAppVersionRequest = requestControllerAppVersion().then(
-    (version) => {
-      controllerAppVersionRequest = null;
-      return version ?? controllerAppVersionCache;
-    },
-  );
-  return controllerAppVersionRequest;
-}
-
-if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
-  try {
-    navigator.serviceWorker.addEventListener("message", (event) => {
-      const { data } = event || {};
-      if (data && data.type === "VERSION" && typeof data.version === "string") {
-        updateControllerAppVersionCache(data.version);
-      }
-    });
-  } catch (_) {
-    /* ignore */
-  }
-}
-
-async function fetchChangelogEntries() {
+async function fetchChangelogEntries(signal?: AbortSignal) {
   let response;
   try {
     response = await fetch("assets/changelog.json", {
       cache: "no-store",
+      signal,
     });
   } catch (error) {
     console.error("Failed to request changelog entries", error);

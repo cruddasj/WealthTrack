@@ -1,55 +1,7 @@
 window.addEventListener("load", () => {
-  const versionTargets = document.querySelectorAll("[data-app-version]");
-  if (versionTargets.length) {
-    const fallbackVersion = "0.0.0-dev";
-    const applyVersion = (value) => {
-      const normalized = normalizeAppVersion(value) || fallbackVersion;
-      versionTargets.forEach((el) => {
-        el.textContent = normalized;
-      });
-      return normalized;
-    };
-    const getDisplayedVersion = () => {
-      const first = versionTargets[0];
-      if (!first || typeof first.textContent !== "string") return null;
-      return normalizeAppVersion(first.textContent);
-    };
-
-    applyVersion(fallbackVersion);
-    let appliedControllerVersion = false;
-
-    getControllerVersionFromServiceWorker()
-      .then((version) => {
-        if (version) {
-          applyVersion(version);
-          appliedControllerVersion = true;
-        }
-      })
-      .catch(() => {
-        /* ignore */
-      });
-
-    fetch("assets/version.json", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (!data || typeof data.version !== "string") return;
-        const normalized = normalizeAppVersion(data.version);
-        if (!normalized) return;
-        if (!appliedControllerVersion) {
-          applyVersion(normalized);
-          return;
-        }
-        const current = getDisplayedVersion();
-        if (!current || compareAppVersions(normalized, current) === 1) {
-          versionTargets.forEach((el) => {
-            el.setAttribute("data-latest-version", normalized);
-          });
-        }
-      })
-      .catch(() => {
-        /* ignore */
-      });
-  }
+  document.querySelectorAll("[data-app-version]").forEach(el => {
+    el.textContent = RUNNING_VERSION;
+  });
 
   // Generate light/dark favicons from the inline #app-logo symbol
   (function generateFavicons() {
@@ -980,46 +932,6 @@ window.addEventListener("load", () => {
       button.disabled = false;
       button.removeAttribute("aria-busy");
     };
-    let updateResolved = false;
-    let timeoutId = null;
-    const cancelTimeout = () => {
-      if (timeoutId === null) return;
-      clearTimeout(timeoutId);
-      timeoutId = null;
-    };
-    const markResolved = () => {
-      if (updateResolved) return false;
-      updateResolved = true;
-      cancelTimeout();
-      return true;
-    };
-    const finishWithAlert = (message) => {
-      if (!markResolved()) return;
-      resetButtonState();
-      showAlert(message);
-    };
-    const controllerVersionPromise = getControllerVersionFromServiceWorker({
-      refresh: true,
-    });
-    const fetchLatestAppVersion = async () => {
-      try {
-        const response = await fetch("assets/version.json", {
-          cache: "no-store",
-        });
-        if (!response || !response.ok) return null;
-        const data = await response.json();
-        if (!data || typeof data.version !== "string") return null;
-        return normalizeAppVersion(data.version);
-      } catch (_) {
-        return null;
-      }
-    };
-    const getDisplayedAppVersion = () => {
-      const el = document.querySelector("[data-app-version]");
-      if (!el || typeof el.textContent !== "string") return null;
-      return normalizeAppVersion(el.textContent);
-    };
-    const initialDisplayedVersion = getDisplayedAppVersion();
     const buildUpdateSummaryContent = (summary, changesByVersion) => {
       const wrapper = document.createElement("div");
       wrapper.className = "space-y-4 text-left";
@@ -1055,262 +967,44 @@ window.addEventListener("load", () => {
       wrapper.appendChild(reloadNote);
       return wrapper;
     };
-    const notifyUpdateComplete = async () => {
-      const controllerVersion = await controllerVersionPromise;
-      if (!markResolved()) return;
-      const latestVersion = await fetchLatestAppVersion();
-      let previousVersion =
-        controllerVersion ||
-        initialDisplayedVersion ||
-        getDisplayedAppVersion();
-      if (
-        latestVersion &&
-        previousVersion &&
-        compareAppVersions(previousVersion, latestVersion) >= 0 &&
-        initialDisplayedVersion &&
-        compareAppVersions(initialDisplayedVersion, latestVersion) === -1
-      ) {
-        previousVersion = initialDisplayedVersion;
-      }
-      if (latestVersion) {
-        document.querySelectorAll("[data-app-version]").forEach((el) => {
-          el.textContent = latestVersion;
-        });
-      }
-      resetButtonState();
-      try {
-        button.focus({ preventScroll: true });
-      } catch (_) {
-        button.focus();
-      }
-      const hasVersion = typeof latestVersion === "string" && latestVersion;
-      const versionAdvanced =
-        hasVersion &&
-        (!previousVersion ||
-          compareAppVersions(previousVersion, latestVersion) === -1);
-      if (versionAdvanced) {
-        const changelogEntries = await fetchChangelogEntries();
-        const relevantChanges = filterChangelogForUpdate(
-          changelogEntries,
-          previousVersion,
-          latestVersion,
-        );
-        if (relevantChanges.length) {
-          const summaryMessage = previousVersion
-            ? `WealthTrack has been updated to version ${latestVersion}. Here's what's new since version ${previousVersion}.`
-            : `WealthTrack has been updated to version ${latestVersion}. Here's what's new.`;
-          const content = buildUpdateSummaryContent(
-            summaryMessage,
-            relevantChanges,
-          );
-          showAlert(content, () => window.location.reload());
-          return;
-        }
-      }
-      const message = hasVersion
-        ? previousVersion &&
-          hasVersion &&
-          compareAppVersions(previousVersion, latestVersion) === 0
-          ? `You're already using the latest version of WealthTrack (version ${latestVersion}).`
-          : `WealthTrack has been updated to version ${latestVersion}.`
-        : "WealthTrack has been updated to the latest version.";
-      showAlert(message, () => window.location.reload());
-    };
+    if (!navigator.onLine) {
+      showAlert("You’re offline. Connect to the internet to check for updates.");
+      return;
+    }
     if (!("serviceWorker" in navigator)) {
-      finishWithAlert(
-        "Automatic updates aren't supported in this browser. Please refresh manually to get the latest version.",
-      );
+      showAlert("Automatic updates aren't supported in this browser. Please refresh manually.");
       return;
     }
 
-    const waitForInstalled = (worker) =>
-      new Promise<void>((resolve, reject) => {
-        if (!worker) {
-          resolve();
-          return;
-        }
-        if (worker.state === "installed" || worker.state === "activated") {
-          resolve();
-          return;
-        }
-        if (worker.state === "redundant") {
-          reject(new Error("Service worker install failed"));
-          return;
-        }
-        const onStateChange = () => {
-          if (worker.state === "installed" || worker.state === "activated") {
-            worker.removeEventListener("statechange", onStateChange);
-            resolve();
-          } else if (worker.state === "redundant") {
-            worker.removeEventListener("statechange", onStateChange);
-            reject(new Error("Service worker install failed"));
-          }
-        };
-        worker.addEventListener("statechange", onStateChange);
-      });
-
-    const waitForActivation = (worker) =>
-      new Promise<void>((resolve, reject) => {
-        if (!worker) {
-          resolve();
-          return;
-        }
-        if (worker.state === "activated") {
-          resolve();
-          return;
-        }
-        if (worker.state === "redundant") {
-          reject(new Error("Service worker became redundant"));
-          return;
-        }
-        const onStateChange = () => {
-          if (worker.state === "activated") {
-            worker.removeEventListener("statechange", onStateChange);
-            resolve();
-          } else if (worker.state === "redundant") {
-            worker.removeEventListener("statechange", onStateChange);
-            reject(new Error("Service worker became redundant"));
-          }
-        };
-        worker.addEventListener("statechange", onStateChange);
-      });
-
-    const waitForControllerChange = () =>
-      new Promise<void>((resolve) => {
-        let resolved = false;
-        const finish = () => {
-          if (resolved) return;
-          resolved = true;
-          navigator.serviceWorker.removeEventListener(
-            "controllerchange",
-            finish,
-          );
-          resolve();
-        };
-        navigator.serviceWorker.addEventListener("controllerchange", finish);
-        setTimeout(finish, 5000);
-      });
-
-    const waitForRegistration = async () => {
-      try {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg) return reg;
-      } catch (_) {
-        /* ignore */
-      }
-      try {
-        return await navigator.serviceWorker.ready;
-      } catch (_) {
-        return null;
-      }
-    };
-
-    const waitForNewWorker = (registration) =>
-      new Promise((resolve) => {
-        if (registration.installing) {
-          resolve(registration.installing);
-          return;
-        }
-        const handleUpdateFound = () => {
-          const worker = registration.installing || registration.waiting;
-          if (!worker) return;
-          registration.removeEventListener("updatefound", handleUpdateFound);
-          resolve(worker);
-        };
-        registration.addEventListener("updatefound", handleUpdateFound);
-        setTimeout(() => {
-          registration.removeEventListener("updatefound", handleUpdateFound);
-          resolve(registration.installing || registration.waiting || null);
-        }, 10000);
-      });
-
-    const activateWorker = async (worker) => {
-      if (updateResolved) return true;
-      if (!worker) return false;
-      try {
-        setBusyState("Downloading update…");
-        await waitForInstalled(worker);
-        if (updateResolved) return true;
-      } catch (err) {
-        console.error("Update install failed", err);
-        finishWithAlert(
-          "We couldn't finish installing the update. Please try again later.",
-        );
-        return true;
-      }
-      setBusyState("Installing update…");
-      const controllerChange = waitForControllerChange();
-      try {
-        worker.postMessage({ type: "SKIP_WAITING" });
-      } catch (err) {
-        console.error("Failed to notify service worker", err);
-      }
-      try {
-        await waitForActivation(worker);
-        if (updateResolved) return true;
-      } catch (err) {
-        console.error("Update activation failed", err);
-        finishWithAlert(
-          "We couldn't activate the update. Please try again later.",
-        );
-        return true;
-      }
-      setBusyState("Finalizing update…");
-      await controllerChange;
-      if (updateResolved) return true;
-      await notifyUpdateComplete();
-      return true;
-    };
-
     setBusyState("Checking…");
-    cancelTimeout();
-    timeoutId = setTimeout(() => {
-      console.warn("Update request timed out after 30 seconds");
-      finishWithAlert("Checking for updates failed. Please try again later.");
-    }, 30000);
-
+    const abort = new AbortController();
+    let timeout: ReturnType<typeof setTimeout>;
+    const deadline = new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => {
+        abort.abort();
+        reject(new Error("Update check timed out"));
+      }, 30000);
+    });
     try {
-      const registration = await waitForRegistration();
-      if (updateResolved) return;
-      if (!registration) {
-        finishWithAlert(
-          "We couldn't reach the update service. Please refresh manually to check for updates.",
-        );
-        return;
+      const installed = await Promise.race([checkRelease(setBusyState, abort.signal), deadline]);
+      if (!installed) {
+        showAlert("We couldn’t verify the latest version. A release may still be publishing. Please try again shortly.");
+      } else if (installed === RUNNING_VERSION) {
+        showAlert(`You're already using the latest version of WealthTrack (version ${installed}).`);
+      } else {
+        const summary = `Version ${installed} is installed. Reload WealthTrack to switch from version ${RUNNING_VERSION}.`;
+        const entries = await fetchChangelogEntries(AbortSignal.timeout(3000)).catch(() => []);
+        const changes = filterChangelogForUpdate(entries, RUNNING_VERSION, installed);
+        showAlert(changes.length ? buildUpdateSummaryContent(summary, changes) : summary,
+          () => window.location.reload());
       }
-
-      if (registration.waiting) {
-        await activateWorker(registration.waiting);
-        return;
-      }
-
-      if (registration.installing) {
-        const applied = await activateWorker(registration.installing);
-        if (applied) return;
-      }
-
-      const newWorkerPromise = waitForNewWorker(registration);
-      try {
-        await registration.update();
-      } catch (err) {
-        console.error("Service worker update failed", err);
-      }
-      if (updateResolved) return;
-      const newWorker = await newWorkerPromise;
-      if (updateResolved) return;
-      if (newWorker) {
-        await activateWorker(newWorker);
-        return;
-      }
-
-      finishWithAlert(
-        "You're already using the latest version of WealthTrack.",
-      );
-    } catch (error) {
-      console.error("Update check failed", error);
-      finishWithAlert(
-        "We couldn't complete the update check. Please try again later.",
-      );
+    } catch {
+      showAlert(navigator.onLine
+        ? "We couldn’t check for updates. Please try again later."
+        : "You’re offline. Connect to the internet to check for updates.");
+    } finally {
+      clearTimeout(timeout);
+      resetButtonState();
     }
   }
 

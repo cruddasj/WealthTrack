@@ -31,9 +31,10 @@ const CORE_ASSETS = [
 
 worker.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(
+      CORE_ASSETS.map(path => new Request(new URL(path, worker.location.href), { cache: "reload" }))
+    )).then(() => worker.skipWaiting())
   );
-  worker.skipWaiting();
 });
 
 worker.addEventListener("message", (event) => {
@@ -63,8 +64,8 @@ worker.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
       )
+      .then(() => worker.clients.claim())
   );
-  worker.clients.claim();
 });
 
 worker.addEventListener("fetch", (event) => {
@@ -82,6 +83,8 @@ worker.addEventListener("fetch", (event) => {
     requestURL.pathname === "/" || requestURL.pathname.endsWith(".html");
   const isVersionRequest = /\/assets\/version\.json$/.test(requestURL.pathname);
 
+  // Manual checks must never fall back to an offline copy or cache unique URLs.
+  if (isVersionRequest && requestURL.searchParams.has("check")) return;
   if (isVersionRequest) {
     event.respondWith(
       fetch(event.request.clone())
