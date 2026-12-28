@@ -1497,6 +1497,29 @@ html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-chi
 #overviewCards button:first-child strong { font-size: clamp(1.6rem, 6vw, 2.5rem); }
 #overviewCards button:hover, .entry-options[open] { border-color: #10b981; }
 #overviewCards small { font-size: .9rem; }
+
+/* Short desktop windows can share the heading row without clipping long names. */
+@media (min-width: 768px) and (max-height: 740px) {
+  main:has(#overview.active) { padding-block: clamp(1rem, 20dvh - 7rem, 2rem); }
+  #overview.active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+  }
+  #overviewProfile { margin-bottom: 0; min-width: 0; }
+  #overviewCards {
+    width: 100%;
+    min-width: 0;
+    gap: clamp(.625rem, 5dvh - 1.25rem, 1rem);
+    grid-template-columns: repeat(auto-fit, minmax(clamp(40%, 17rem, 100%), 1fr));
+  }
+  #overviewCards button {
+    padding-block: clamp(.75rem, 10dvh - 2.75rem, 1.5rem);
+    gap: clamp(.375rem, 3dvh - .75rem, .6rem);
+  }
+}
 #setupSteps[hidden] { display: none; }
 #setupSteps button { min-height: 2.75rem; }
 #setupSteps > button { display: block; width: 100%; text-align: left; }

@@ -4,7 +4,7 @@ All notable changes to WealthTrack will be documented in this file. This project
 
 ## [NEXT_VERSION] - [NEXT_DATE]
 
-- Clickable Overview cards now show a hand cursor when you hover over them on desktop.
+- Clickable Overview cards now show a hand cursor when you hover over them on desktop. On shorter desktop screens, the Overview uses less vertical space to reduce scrolling.
 
 ## 1.2.19 - 2026-12-28
 

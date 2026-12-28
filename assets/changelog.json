@@ -3,7 +3,7 @@
     "version": "[NEXT_VERSION]",
     "date": "[NEXT_DATE]",
     "changes": [
-      "Clickable Overview cards now show a hand cursor when you hover over them on desktop."
+      "Clickable Overview cards now show a hand cursor when you hover over them on desktop. On shorter desktop screens, the Overview uses less vertical space to reduce scrolling."
     ]
   },
   {

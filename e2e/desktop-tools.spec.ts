@@ -310,3 +310,17 @@ test('clickable Overview cards show a hand cursor', async ({ page }) => {
     await expect(card).toHaveCSS('cursor', 'pointer');
   }
 });
+
+test('Overview fits a short laptop window without hiding content', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await expect(page.locator('#overviewCards button')).toHaveCount(5);
+  await expect(page.locator('#overviewCards button').last()).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(600);
+
+  await page.locator('#overviewCards button:last-child strong').evaluate(el => {
+    el.textContent = 'Long snapshot name '.repeat(30);
+  });
+  const last = page.locator('#overviewCards button:last-child small');
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
