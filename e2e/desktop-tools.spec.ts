@@ -286,3 +286,18 @@ test('compact sidebar remembers desktop preference and leaves mobile navigation 
   await expect(sidebar).toHaveCSS('width', '254px');
   await expect(page.locator('#cardJump')).toBeVisible();
 });
+
+test('desktop scrollbars are slim on the page and inside panels', async ({ page, browserName }) => {
+  const widths = () => page.evaluate(() =>
+    ['html', '#sidebar', '#assetBreakdownTableContainer'].map(selector => {
+      const element = document.querySelector(selector)!;
+      return CSS.supports('selector(::-webkit-scrollbar)')
+        ? getComputedStyle(element, '::-webkit-scrollbar').width
+        : getComputedStyle(element).scrollbarWidth;
+    })
+  );
+  const slim = browserName === 'firefox' ? 'thin' : '6px';
+  expect(await widths()).toEqual([slim, slim, slim]);
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await widths()).not.toContain(slim);
+});
