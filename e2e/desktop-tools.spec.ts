@@ -244,7 +244,8 @@ test('dark sidebar selection matches the Net worth card', async ({ page }) => {
   const card = page.locator('#overviewCards button').first();
   const white = 'rgb(255, 255, 255)';
   await root.evaluate(el => el.classList.add('dark'));
-  await expect(active).toHaveCSS('border-radius', '0px');
+  await expect(active).toHaveCSS('border-radius', '12px');
+  await expect(active).toHaveCSS('box-shadow', await card.evaluate(el => getComputedStyle(el).boxShadow));
   await expect(active.locator('i')).toHaveCSS('color', white);
   await expect(card.locator('i').first()).toHaveCSS('color', white);
   const gradient = await card.evaluate(el => getComputedStyle(el).backgroundImage);
@@ -253,6 +254,11 @@ test('dark sidebar selection matches the Net worth card', async ({ page }) => {
   await root.evaluate(el => el.classList.remove('dark'));
   await expect(card).not.toHaveCSS('background-image', gradient);
   await expect(active).not.toHaveCSS('background-image', gradient);
+  await expect(active).toHaveCSS('background-color', 'rgba(128, 128, 128, 0.15)');
+  await expect(active).toHaveCSS('box-shadow', 'none');
+  await page.click('#sidebarToggle');
+  await expect(active).toHaveCSS('border-radius', '12px');
+  await expect(active.locator('i')).toHaveCSS('color', await active.evaluate(el => getComputedStyle(el).color));
   await page.setViewportSize({ width: 390, height: 800 });
   await root.evaluate(el => el.classList.add('dark'));
   await expect(card).toHaveCSS('background-image', gradient);
