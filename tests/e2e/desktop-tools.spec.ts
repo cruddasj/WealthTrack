@@ -16,9 +16,10 @@ test('overview links the active profile to its settings', async ({ page }) => {
   await expect(page.locator('#overviewProfile')).toContainText('Default');
   await page.click('#overviewProfile');
   await expect(page.locator('#profileSelect')).toBeInViewport();
+  await expect(page.locator('#settings .card:has(#profileSelect) h3')).toBeFocused();
 });
 
-test('shortcuts focus a form or search and retain the full category total', async ({ page }) => {
+test('shortcuts focus card headings and retain the full category total', async ({ page }) => {
   await page.click('nav [data-target="data-entry"]');
   const shortcuts = page.locator('#inputShortcuts');
   await expect(shortcuts.locator('button .fa-chevron-right')).toHaveCount(4);
@@ -29,16 +30,18 @@ test('shortcuts focus a form or search and retain the full category total', asyn
     }
   }
   await shortcuts.getByText('Expenses').click();
-  await expect(page.locator('#expenseName')).toBeFocused();
+  await expect(page.locator('.input-panel:has(#expenseForm) h3')).toBeFocused();
   await shortcuts.getByText('Liabilities').click();
-  await expect(page.locator('#liabilityName')).toBeFocused();
+  await expect(page.locator('.input-panel:has(#liabilityForm) h3')).toBeFocused();
   await shortcuts.getByText('Income').click();
-  await expect(page.locator('#incomeName')).toBeFocused();
+  await expect(page.locator('.input-panel:has(#incomeForm) h3')).toBeFocused();
   const assets = shortcuts.getByRole('button', { name: /Assets/ });
   await expect(assets).toContainText('£3,000.00');
   await assets.click();
   const search = page.getByRole('searchbox', { name: 'Search assets' });
-  await expect(search).toBeFocused();
+  const card = page.locator('.input-panel').filter({ has: search });
+  await expect(card.locator('h3')).toBeFocused();
+  await expect.poll(async () => Math.round((await card.boundingBox())!.y)).toBe(24);
   await search.fill('PENS');
   await expect(page.locator('#assetTableBody tr:visible')).toHaveText([/Pension/]);
   await expect(page.locator('.selected-input .input-tools strong')).toHaveText('£1,000.00');
@@ -232,7 +235,7 @@ test('jump from a filtered asset list without clearing work', async ({ page }) =
   await page.getByLabel('Search assets').fill('Pens');
   const jump = page.locator('.entry-jump[aria-controls="assetForm"]');
   await jump.click();
-  await expect(page.locator('#assetName')).toBeFocused();
+  await expect(page.locator('.input-panel:has(#assetForm) h3')).toBeFocused();
   await expect(page.locator('#assetName')).toHaveValue('Draft');
   await expect(page.locator('#assetTableBody tr:visible')).toHaveCount(1);
   await page.setViewportSize({ width: 390, height: 800 });
@@ -372,4 +375,31 @@ test('compact theme icon is centred and shows focus only for keyboard navigation
   await page.keyboard.press('Tab');
   await expect(toggle).toBeFocused();
   await expect(moon).toHaveCSS('outline-style', 'solid');
+});
+
+test('desktop form actions fit their labels while mobile import stays full width', async ({ page }) => {
+  await page.click('nav [data-target="settings"]');
+  await expandCard(page, 'Import Data');
+  const review = page.locator('[data-action="import-data"]');
+  const field = page.locator('#importMode');
+  await expect(review).toBeVisible();
+  await expect(review).toHaveCSS('padding-left', '24px');
+  const button = (await review.boundingBox())!;
+  const input = (await field.boundingBox())!;
+  expect(button.x).toBeCloseTo(input.x, 0);
+  expect(button.width).toBeGreaterThanOrEqual(160);
+  expect(button.width).toBeLessThan(input.width);
+  expect(button.height).toBeGreaterThanOrEqual(48);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect.poll(async () => (await review.boundingBox())!.width)
+    .toBeCloseTo((await field.boundingBox())!.width, 0);
+});
+
+test('Overview shortcuts reveal the destination immediately with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#overviewCards button').filter({ hasText: 'Net worth' }).click();
+  const card = page.locator('.input-panel:has(#assetForm)');
+  await expect(card.locator('h3')).toBeFocused();
+  await expect(card.locator('h3')).toHaveAttribute('aria-expanded', 'true');
+  expect(Math.round((await card.boundingBox())!.y)).toBe(24);
 });

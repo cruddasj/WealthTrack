@@ -254,9 +254,11 @@
         </h2>
         <div class="card start-panel">
           <p>See what you own, what you owe and how your wealth could grow. Start with one balance. You can add a goal later.</p>
-          <button id="startNowBtn" data-action="start-now" class="btn btn-green">Build my portfolio</button>
-          <button class="btn btn-gray" data-action="load-demo">Explore with demo data</button>
-          <button class="btn btn-gray" data-action="open-import">Import existing data</button>
+          <div class="action-group">
+            <button id="startNowBtn" data-action="start-now" class="btn btn-green">Build my portfolio</button>
+            <button class="btn btn-gray" data-action="load-demo">Explore with demo data</button>
+            <button class="btn btn-gray" data-action="open-import">Import existing data</button>
+          </div>
           <p class="text-sm">Demo data uses a separate profile. Your data stays in this browser. Export a backup from Settings &amp; Data to keep a copy.</p>
         </div>
       </div>
@@ -1564,8 +1566,10 @@
               <label>Name<input class="input-field" name="titleText" required maxlength="100" pattern="[^&lt;&gt;]*" placeholder="e.g. Year end"></label>
               <label>Snapshot date<input class="input-field" name="pastDate" type="date" required></label>
               <div id="pastBalances" class="grid gap-3"></div>
-              <button type="button" id="addBalance" class="btn btn-gray">+ Add asset or debt</button>
-              <button type="submit" class="btn btn-green">Save historic snapshot</button>
+              <div class="action-group">
+                <button type="button" id="addBalance" class="btn btn-gray">+ Add asset or debt</button>
+                <button type="submit" class="btn btn-green">Save historic snapshot</button>
+              </div>
             </form>
           </details>
         </div>

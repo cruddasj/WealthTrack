@@ -1334,7 +1334,7 @@ window.addEventListener("load", () => {
         break;
       case "focus-goal":
         openSectionCard("data-entry", "goalValue");
-        $("goalValue").focus({ preventScroll: true });
+        if (window.innerWidth < 768) $("goalValue").focus({ preventScroll: true });
         break;
       case "go-assets":
         closeModal();
