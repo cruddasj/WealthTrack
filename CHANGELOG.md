@@ -4,6 +4,7 @@ All notable changes to WealthTrack will be documented in this file. This project
 
 ## [NEXT_VERSION] - [NEXT_DATE]
 
+- Desktop Financial Inputs shortcuts now show grey chevrons and a hand cursor on hover.
 - Developer tests are now grouped under one folder. Test commands and app behaviour are unchanged.
 
 ## 1.2.21 - 2026-12-28

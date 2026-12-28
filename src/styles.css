@@ -1239,6 +1239,7 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
     margin-bottom: 1.5rem;
   }
   #inputShortcuts button {
+    cursor: pointer;
     display: grid;
     gap: .4rem;
     padding: 1rem;
@@ -1250,7 +1251,9 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   }
   #inputShortcuts button:is(:hover, :focus-visible) { border-color: var(--view-gain); }
   #inputShortcuts span { display: flex; justify-content: space-between; align-items: center; font-size: .875rem; }
-  #inputShortcuts i, #forecastBrowse button { color: var(--view-gain); }
+  #inputShortcuts i { color: #536070; }
+  .dark #inputShortcuts i { color: #a1aab8; }
+  #forecastBrowse button { color: var(--view-gain); }
   .input-tools, .input-panel form { scroll-margin-top: 1.5rem; }
   .input-panel .filtered-out, .input-tools [hidden], .input-tools small:empty { display: none; }
   .input-tools {

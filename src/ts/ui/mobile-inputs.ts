@@ -45,7 +45,7 @@ function setupInputTools() {
     };
     const shortcut = document.createElement("button");
     shortcut.type = "button";
-    shortcut.innerHTML = `<span>${button.textContent} <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span><strong></strong>`;
+    shortcut.innerHTML = `<span>${button.textContent} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span><strong></strong>`;
     shortcut.onclick = () => {
       card._wtExpandWithoutPersist();
       const empty = !categories[key]().length;

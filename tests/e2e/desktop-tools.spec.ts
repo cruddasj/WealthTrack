@@ -21,6 +21,17 @@ test('overview links the active profile to its settings', async ({ page }) => {
 test('shortcuts focus a form or search and retain the full category total', async ({ page }) => {
   await page.click('nav [data-target="data-entry"]');
   const shortcuts = page.locator('#inputShortcuts');
+  await expect(shortcuts.locator('button .fa-chevron-right')).toHaveCount(4);
+  for (const button of await shortcuts.getByRole('button').all()) {
+    await button.hover();
+    for (const part of ['span', 'strong', 'i']) {
+      await expect(button.locator(part)).toHaveCSS('cursor', 'pointer');
+    }
+  }
+  await shortcuts.getByText('Expenses').click();
+  await expect(page.locator('#expenseName')).toBeFocused();
+  await shortcuts.getByText('Liabilities').click();
+  await expect(page.locator('#liabilityName')).toBeFocused();
   await shortcuts.getByText('Income').click();
   await expect(page.locator('#incomeName')).toBeFocused();
   const assets = shortcuts.getByRole('button', { name: /Assets/ });

@@ -3,6 +3,7 @@
     "version": "[NEXT_VERSION]",
     "date": "[NEXT_DATE]",
     "changes": [
+      "Desktop Financial Inputs shortcuts now show grey chevrons and a hand cursor on hover.",
       "Developer tests are now grouped under one folder. Test commands and app behaviour are unchanged."
     ]
   },
