@@ -16,10 +16,7 @@ function openSectionCard(view: string, elementId: string) {
       $("inputAdd").click();
     }
   }
-  const card = $(elementId).closest(".card");
-  card._wtExpandWithoutPersist?.();
-  card.querySelector("h3, h4")?.focus({ preventScroll: true });
-  card.scrollIntoView({ block: "start" });
+  jumpToCard($(elementId).closest(".card"));
 }
 
 function renderSetupSteps() {

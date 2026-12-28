@@ -39,20 +39,11 @@ function setupInputTools() {
     body.closest(".overflow-x-auto").before(tools);
     const search = tools.querySelector("input");
     const order = tools.querySelector("select");
-    tools.querySelector("button").onclick = () => {
-      $(key + "Name").focus({ preventScroll: true });
-      form.scrollIntoView({ block: "start" });
-    };
+    tools.querySelector("button").onclick = () => jumpToCard(card);
     const shortcut = document.createElement("button");
     shortcut.type = "button";
     shortcut.innerHTML = `<span>${button.textContent} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span><strong></strong>`;
-    shortcut.onclick = () => {
-      card._wtExpandWithoutPersist();
-      const empty = !categories[key]().length;
-      const field = empty ? $(key + "Name") : search;
-      field.focus({ preventScroll: true });
-      (empty ? form : tools).scrollIntoView({ block: "start" });
-    };
+    shortcut.onclick = () => jumpToCard(card);
     $("inputShortcuts").append(shortcut);
     const refresh = () => {
       const entries = categories[key]();
@@ -142,7 +133,8 @@ function setupInputTools() {
   return () => {
     selected = "asset";
     const card = $("assetForm").closest(".card");
-    if (mobile.matches) card.classList.add("adding");
+    if (!mobile.matches) return jumpToCard(card);
+    card.classList.add("adding");
     sync();
     card._wtExpandWithoutPersist();
     $("assetName").focus({ preventScroll: true });

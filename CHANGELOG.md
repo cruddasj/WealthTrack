@@ -4,7 +4,7 @@ All notable changes to WealthTrack will be documented in this file. This project
 
 ## [NEXT_VERSION] - [NEXT_DATE]
 
-- Desktop action buttons now fit their labels and align to the left. Related actions sit side by side where space allows.
+- Desktop action buttons now fit their labels and align to the left. Related actions sit side by side where space allows. Desktop shortcuts open the relevant card and scroll to its heading.
 
 ## 1.2.23 - 2026-12-28
 

@@ -3,7 +3,7 @@
     "version": "[NEXT_VERSION]",
     "date": "[NEXT_DATE]",
     "changes": [
-      "Desktop action buttons now fit their labels and align to the left. Related actions sit side by side where space allows."
+      "Desktop action buttons now fit their labels and align to the left. Related actions sit side by side where space allows. Desktop shortcuts open the relevant card and scroll to its heading."
     ]
   },
   {

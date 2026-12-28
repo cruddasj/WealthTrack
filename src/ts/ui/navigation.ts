@@ -382,6 +382,15 @@ function setupSidebarToggle() {
   render();
 }
 
+// Expand without changing saved layout preferences. The card's scroll margin
+// leaves space above the heading, which is also the keyboard landing point.
+function jumpToCard(card: CollapsibleCard) {
+  card._wtExpandWithoutPersist?.();
+  card.querySelector<HTMLElement>("h3, h4")?.focus({ preventScroll: true });
+  const smooth = matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)").matches;
+  card.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+}
+
 function setupDesktopNavigation() {
   setupSidebarToggle();
   const jump = $("cardJump");
@@ -399,9 +408,7 @@ function setupDesktopNavigation() {
       link.textContent = title(card);
       link.onclick = () => {
         jump.open = false;
-        card._wtExpandWithoutPersist?.();
-        card.querySelector<HTMLElement>("h3, h4")?.focus({ preventScroll: true });
-        card.scrollIntoView({ block: "start" });
+        jumpToCard(card);
       };
       list.append(link);
     });
