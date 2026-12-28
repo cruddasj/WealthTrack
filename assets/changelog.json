@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Settings now checks the published release, retries delayed updates and asks you to reload when a newer version is ready."
+    ]
+  },
+  {
     "version": "1.2.26",
     "date": "2026-12-28",
     "changes": [

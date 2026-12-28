@@ -10,17 +10,18 @@ const files = readdirSync("src/ts", { recursive: true })
 assert.deepEqual(Object.values(entries).flat().sort(), files.sort(),
   "Include each TypeScript source exactly once in the build");
 
+// Read the version after the release workflow updates it.
+const { version } = JSON.parse(readFileSync("assets/version.json", "utf8"));
 mkdirSync("src/js", { recursive: true });
 for (const [entry, sources] of Object.entries(entries)) {
   const js = sources.map(name => {
     const code = readFileSync(`dist/ts/${name}.js`, "utf8");
     return `// Generated from src/ts/${name}.ts. Do not edit here.\n${code}`;
   }).join("\n");
-  writeFileSync(`src/js/${entry}.js`, js);
+  const stamp = entry === "app" ? `const RUNNING_VERSION = ${JSON.stringify(version)};\n` : "";
+  writeFileSync(`src/js/${entry}.js`, stamp + js);
 }
 
-// Read the version after the release workflow updates it.
-const { version } = JSON.parse(readFileSync("assets/version.json", "utf8"));
 const worker = readFileSync("dist/worker/service-worker.js", "utf8");
 writeFileSync("service-worker.js", `// Generated from src/worker/service-worker.ts
 const APP_VERSION = ${JSON.stringify(version)};
