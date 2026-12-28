@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Clickable Overview cards now show a hand cursor when you hover over them on desktop.
+
 ## 1.2.19 - 2026-12-28
 
 - Desktop pages and scrollable panels now use slim grey scrollbars with transparent tracks.

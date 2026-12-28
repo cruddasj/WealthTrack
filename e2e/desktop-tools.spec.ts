@@ -301,3 +301,12 @@ test('desktop scrollbars are slim on the page and inside panels', async ({ page,
   await page.setViewportSize({ width: 390, height: 800 });
   expect(await widths()).not.toContain(slim);
 });
+
+test('clickable Overview cards show a hand cursor', async ({ page }) => {
+  const cards = page.locator('#overviewCards button:enabled');
+  await expect(cards.first()).toBeVisible();
+  for (const card of await cards.all()) {
+    await card.hover();
+    await expect(card).toHaveCSS('cursor', 'pointer');
+  }
+});
