@@ -315,8 +315,9 @@ function expandSectionCards(section) {
   });
 }
 
-// Resize sidebar brand logo to match title width (desktop)
+// Match the title width in the mobile drawer. Desktop uses a fixed square SVG.
 function sizeBrandLogo() {
+  if (window.innerWidth >= 768) return;
   const logo = $("brandLogo");
   const title = $("brandTitle");
   if (!logo || !title) return;
@@ -342,7 +343,38 @@ function sizeBrandLogo() {
 let controllerAppVersionCache = null;
 let controllerAppVersionRequest = null;
 
+function setupSidebarToggle() {
+  const sidebar = $("sidebar");
+  const toggle = $("sidebarToggle");
+  const key = storageKey("sidebarCollapsed");
+  const desktop = matchMedia("(min-width: 768px)");
+  let collapsed = getLocalStorageItem(key) === "1";
+  function render() {
+    const compact = desktop.matches && collapsed;
+    sidebar.classList.toggle("is-compact", compact);
+    toggle.setAttribute("aria-expanded", String(!compact));
+    toggle.title = compact ? "Expand sidebar" : "Collapse sidebar";
+    toggle.setAttribute("aria-label", toggle.title);
+    sidebar.querySelectorAll(".nav-btn").forEach(button => {
+      if (compact) button.title = button.textContent.trim();
+      else button.removeAttribute("title");
+    });
+  }
+  on(toggle, "click", () => {
+    collapsed = !collapsed;
+    render();
+    try {
+      localStorage.setItem(key, collapsed ? "1" : "0");
+    } catch (_) {
+      // Keep the current selection when browser storage is unavailable.
+    }
+  });
+  desktop.addEventListener("change", render);
+  render();
+}
+
 function setupDesktopNavigation() {
+  setupSidebarToggle();
   const jump = $("cardJump");
   const list = jump.querySelector("div");
   const search = $("calculatorSearch");

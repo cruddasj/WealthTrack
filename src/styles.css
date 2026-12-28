@@ -437,6 +437,8 @@
 html.dark:not(.theme-inverted):not(.theme-glass) {
   --card-bg: var(--dark-surface-1);
   --card-border: var(--dark-border-1);
+  --overview-gradient: linear-gradient(110deg, #252525, #0b0b0b);
+  --overview-glow: 0 0 18px #ffffff12, inset 0 1px #ffffff0d;
   background-color: var(--dark-canvas);
 }
 html.dark:not(.theme-inverted):not(.theme-glass) body,
@@ -1327,6 +1329,10 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
 #overviewProfile span { overflow-wrap: anywhere; }
 #overviewProfile i { color: var(--view-gain); }
 #nameByDate { min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
+#sidebarToggle, .sidebar-theme i { display: none; }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  #sidebar { transition: width .2s ease; }
+}
 #calculatorTools { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
 #calculatorSearch { max-width: 24rem; }
 #calculators .calculator-filtered { display: none; }
@@ -1339,6 +1345,58 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
     overscroll-behavior: contain;
   }
   #sidebar > * { flex-shrink: 0; }
+  #sidebar { width: 254px; padding: 25px 14px; overflow-x: hidden; }
+  .sidebar-brand { position: relative; }
+  #brandHome { flex-direction: row; gap: 19px; }
+  #brandHome::before {
+    content: "";
+    flex: 0 0 47px;
+    height: 46px;
+    border: 1px solid #777;
+    border-radius: 13px;
+  }
+  #brandLogo {
+    position: absolute;
+    width: 34px !important;
+    height: 34px !important;
+    margin: 0;
+    left: 3.5px;
+    top: 4px;
+  }
+  #brandTitle { font-size: 1.375rem; }
+  #sidebarToggle {
+    position: absolute;
+    left: 34px;
+    top: 10px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    cursor: pointer;
+  }
+  #sidebarToggle i {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    color: black;
+    background: #eee;
+    font-size: 12px;
+  }
+  #sidebar .nav-btn { padding: 0 14px; min-height: 46px; }
+  #sidebar .nav-btn i, .sidebar-theme i { width: 19px; height: auto; text-align: center; margin-right: 14px; }
+  .sidebar-theme { order: 1; margin: auto 0 0; width: 100%; padding-top: 1rem; }
+  .sidebar-theme label { border-top: 1px solid var(--view-edge); padding: 1rem 14px 0; min-height: 46px; }
+  .sidebar-theme i { display: inline-block; }
+  .sidebar-theme .toggle-track { margin-left: auto; }
+  #sidebar.is-compact { width: 82px; padding-inline: 17px; }
+  #sidebar.is-compact #sidebarToggle i { transform: rotate(180deg); }
+  #sidebar.is-compact :is(#brandTitle, #cardJump, .sidebar-theme span) { display: none; }
+  #sidebar.is-compact .nav-btn span { font-size: 0; }
+  #sidebar.is-compact .nav-btn i { font-size: 1rem; margin: 0; }
+  #sidebar.is-compact .sidebar-theme i { margin: 0; }
+  #sidebar.is-compact .sidebar-theme label:focus-within { outline: 2px solid currentColor; }
   #sidebar .nav-btn[aria-current="page"] {
     background-color: color-mix(in srgb, var(--view-gain) 13%, transparent);
     box-shadow: inset 3px 0 var(--view-gain);
@@ -1346,6 +1404,15 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
     color: inherit;
   }
   #sidebar .nav-btn[aria-current="page"] i { color: var(--view-gain); }
+  html.dark:not(.theme-inverted):not(.theme-glass) #sidebar .nav-btn[aria-current="page"] {
+    background-image: var(--overview-gradient);
+    border-radius: 0;
+    box-shadow: inset 3px 0 white, var(--overview-glow);
+    color: white;
+  }
+  html.dark:not(.theme-inverted):not(.theme-glass) #sidebar .nav-btn[aria-current="page"] i {
+    color: inherit;
+  }
   #cardJump:not([hidden]) { display: block; border-top: 1px solid var(--view-edge); margin-top: .75rem; }
   #cardJump summary { cursor: pointer; font-weight: 600; padding: 1rem .5rem; }
   #cardJump button { display: block; text-align: left; width: 100%; padding: .6rem .75rem; border-radius: .6rem; font-size: .9rem; }
@@ -1409,6 +1476,17 @@ table tbody tr.comparison-hidden { display: none; }
 #overviewCards button:first-child {
   grid-column: 1 / -1;
   background-image: linear-gradient(115deg, rgb(49 215 162 / .14), transparent);
+}
+html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-child {
+  background-image: var(--overview-gradient);
+  box-shadow: var(--overview-glow);
+  border-color: #333;
+}
+html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-child:hover {
+  border-color: #888;
+}
+html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-child i {
+  color: white;
 }
 #overviewCards button > span { display: flex; align-items: center; gap: .65rem; font-weight: 600; }
 #overviewCards i:first-child, #setupSteps .fa-circle-check { color: #059669; }
