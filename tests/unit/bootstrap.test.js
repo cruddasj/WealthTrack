@@ -73,4 +73,23 @@ describe('App bootstrap and page wiring', () => {
     expect(global.Chart.register).toHaveBeenCalledWith(global.ChartZoom);
     expect(navigator.serviceWorker.register).toHaveBeenCalledWith('service-worker.js');
   });
+
+  test('a nested click on a dynamically added action opens the tour once', () => {
+    require('../../src/js/app.js');
+    window.dispatchEvent(new Event('load'));
+    const button = document.createElement('button');
+    button.dataset.action = 'open-tour';
+    const icon = document.createElement('span');
+    button.append(icon);
+    document.body.append(button);
+    const clone = jest.spyOn(document, 'importNode');
+    try {
+      icon.click();
+      expect(clone.mock.calls.filter(([node]) =>
+        node === document.getElementById('tpl-quick-tour').content
+      )).toHaveLength(1);
+    } finally {
+      clone.mockRestore();
+    }
+  });
 });

@@ -135,3 +135,20 @@ describe('Monthly employment estimates', () => {
     expect(app.calculateStudentLoanRepayment(3000, plan, app.getTaxYearConfig(2026))).toBe(current);
   });
 });
+
+describe('Calculator functions without form inputs', () => {
+  const app = require('../../src/js/app.js');
+
+  test('simple interest uses the original balance each year', () => {
+    expect(app.simpleInterestBreakdown(1200, 5, 2)).toMatchObject({
+      annual: 60, monthly: 5, totalInterest: 120, total: 1320,
+    });
+  });
+
+  test('share targets include purchase tax and convert pounds to pence', () => {
+    expect(app.salePriceForReturn(200, 0.5, 10)).toBeCloseTo(221.1);
+    const result = app.salePriceForProfit(200, 0.5, 100, 20.1);
+    expect(result.salePrice).toBeCloseTo(221.1);
+    expect(result.returnPct).toBeCloseTo(10);
+  });
+});
