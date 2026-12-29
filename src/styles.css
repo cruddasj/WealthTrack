@@ -1251,7 +1251,10 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
     background: var(--view-tint);
     overflow-wrap: anywhere;
   }
-  #inputShortcuts button:is(:hover, :focus-visible) { border-color: var(--view-gain); }
+  :is(#overviewCards, #inputShortcuts) button:enabled:is(:hover, :focus-visible) {
+    --card-border: var(--view-gain);
+    border-color: var(--card-border);
+  }
   #inputShortcuts span { display: flex; justify-content: space-between; align-items: center; font-size: .875rem; }
   #inputShortcuts i { color: #536070; }
   .dark #inputShortcuts i { color: #a1aab8; }
@@ -1519,7 +1522,7 @@ html:not(.theme-inverted, .theme-glass) #inputShortcuts button {
 html:not(.dark, .theme-inverted, .theme-glass) #overviewCards button i {
   color: #536070;
 }
-html:not(.dark, .theme-inverted, .theme-glass) :is(#overviewCards, #inputShortcuts) button:is(:hover, :focus-visible) {
+html:not(.dark, .theme-inverted, .theme-glass) :is(#overviewCards, #inputShortcuts) button:enabled:is(:hover, :focus-visible) {
   --card-bg: #f3f4f6;
   --card-border: #d1d5db;
 }
@@ -1530,10 +1533,6 @@ html:not(.dark, .theme-inverted, .theme-glass) :is(#overviewCards, #inputShortcu
 }
 html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-child {
   background-image: var(--overview-gradient);
-  border-color: #333;
-}
-html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-child:hover {
-  border-color: #888;
 }
 html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-child i {
   color: white;
@@ -1544,7 +1543,7 @@ html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-chi
 #overviewCards .fa-chevron-right { margin-left: auto; font-size: .75rem; }
 #overviewCards strong { font-size: 1.5rem; line-height: 1.25; }
 #overviewCards button:first-child strong { font-size: clamp(1.6rem, 6vw, 2.5rem); }
-#overviewCards button:hover, .entry-options[open] { border-color: #10b981; }
+.entry-options[open] { border-color: #10b981; }
 #overviewCards small { font-size: .9rem; }
 
 /* Short desktop windows can share the heading row without clipping long names. */
@@ -1638,5 +1637,9 @@ html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-chi
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: .75rem;
+  }
+  /* Single actions and the last unpaired tour action fill their row. */
+  #modal-body .btn {
+    flex: 1 1 calc(50% - .375rem);
   }
 }
