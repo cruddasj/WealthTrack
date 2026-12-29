@@ -131,17 +131,9 @@ function loadDemoData() {
     // Push to UI and storage
     $("goalValue").value = goalValue || "";
     $("goalYear").value = targetYr;
-    renderAssets();
-    renderIncomes();
-    renderExpenses();
-    renderLiabilities();
-    renderEvents();
     updateTaxSettingsUI();
     updateGoalButton();
-    updateWealthChart();
-    updateEmptyStates();
-    refreshFireProjection();
-    persist();
+    refreshFinancialViews("profile");
 
     showAlert(
       "Demo data loaded. Only High growth meets the goal by your target year.",

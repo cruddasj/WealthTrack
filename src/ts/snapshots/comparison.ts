@@ -190,8 +190,7 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
     return;
   }
 
-  const baseSummary = summarizeSnapshotAssets(baseSnapshot.assets);
-  let comparisonSummary;
+  let comparisonAssets: SnapshotBalance[];
   let comparisonLabel;
   let comparisonDateLabel;
   let comparisonSource = selection.mode;
@@ -201,7 +200,7 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
       (s) => s.date === selection.targetDate,
     );
     if (targetSnapshot) {
-      comparisonSummary = summarizeSnapshotAssets(targetSnapshot.assets);
+      comparisonAssets = targetSnapshot.assets || [];
       comparisonLabel = targetSnapshot.name;
       comparisonDateLabel = fmtDate(new Date(targetSnapshot.date));
     } else {
@@ -209,20 +208,16 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
     }
   }
 
-  if (!comparisonSummary) {
-    comparisonSummary = summarizeSnapshotAssets(
-      assets.map((a) => ({
-        name: a.name,
-        value: calculateCurrentValue(a),
-      })),
-    );
+  if (!comparisonAssets) {
+    comparisonAssets = currentSnapshotAssets();
     comparisonLabel = "Current portfolio";
     comparisonDateLabel = fmtDate(new Date());
     comparisonSource = "current";
   }
 
+  const { baseTotal, comparisonTotal, changes } = compareBalances(baseSnapshot.assets, comparisonAssets);
   const baseDateLabel = fmtDate(new Date(baseSnapshot.date));
-  const totalChange = moneyDifference(comparisonSummary.total, baseSummary.total);
+  const totalChange = moneyDifference(comparisonTotal, baseTotal);
   const changeClass =
     totalChange > 1
       ? "text-green-600 dark:text-green-400"
@@ -231,35 +226,20 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
         : "text-blue-600 dark:text-blue-400";
   const changeLabel = signedMoney(totalChange);
   const pctChange =
-    baseSummary.total > 0 ? (totalChange / baseSummary.total) * 100 : null;
+    baseTotal > 0 ? (totalChange / baseTotal) * 100 : null;
   const pctLabel =
     pctChange == null ? "—" : fmtPercent(pctChange, { signed: true });
 
-  const allNames = new Set([
-    ...baseSummary.entries.map((entry) => entry.name),
-    ...comparisonSummary.entries.map((entry) => entry.name),
-  ]);
-
-  const rows = Array.from(allNames)
-    .map((name) => {
-      const baseValue = baseSummary.map.get(name) || 0;
-      const compareValue = comparisonSummary.map.get(name) || 0;
+  const rows = changes
+    .map(({ name, baseValue, compareValue, baseShare, compareShare, shareDiff, valueDiff }) => {
       if (Math.abs(baseValue) < 0.01 && Math.abs(compareValue) < 0.01)
         return null;
-      const baseShare =
-        baseSummary.total > 0 ? (baseValue / baseSummary.total) * 100 : 0;
-      const compareShare =
-        comparisonSummary.total > 0
-          ? (compareValue / comparisonSummary.total) * 100
-          : 0;
-      const shareDiff = compareShare - baseShare;
       const shareDiffClass =
         shareDiff > 0.1
           ? "text-green-600 dark:text-green-400"
           : shareDiff < -0.1
             ? "text-red-600 dark:text-red-400"
             : "text-gray-600 dark:text-gray-300";
-      const valueDiff = moneyDifference(compareValue, baseValue);
       const valueDiffClass =
         valueDiff > 1
           ? "text-green-600 dark:text-green-400"
@@ -413,14 +393,14 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
         <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
           <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Snapshot</p>
           <p class="text-lg font-semibold text-gray-900 dark:text-gray-100">${fmtCurrency(
-            baseSummary.total,
+            baseTotal,
           )}</p>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${baseSnapshot.name} - ${baseDateLabel}</p>
         </div>
         <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
           <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Compared</p>
           <p class="text-lg font-semibold text-gray-900 dark:text-gray-100">${fmtCurrency(
-            comparisonSummary.total,
+            comparisonTotal,
           )}</p>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${comparisonLabel} - ${comparisonDateLabel}</p>
         </div>
@@ -459,137 +439,4 @@ function renderSnapshotComparisonResult(result = $("snapshotComparisonResult"), 
     result.querySelector("[role=status]").textContent = matches ? "" : "No matching assets.";
   };
   search.oninput = sort.onchange = refresh;
-}
-
-// Keep mobile selections independent of the desktop comparison form.
-
-function setupMobileComparison() {
-  const tabs = $("historyTabs");
-  const showComparison = (compare: boolean) => {
-    $("historyPanel").hidden = compare;
-    $("comparePanel").hidden = !compare;
-    for (const button of tabs.children)
-      button.setAttribute("aria-pressed", String(button.getAttribute("aria-controls") === (compare ? "comparePanel" : "historyPanel")));
-    if (compare) renderMobileComparison();
-    else updateSnapshotChart();
-  };
-  on(tabs, "click", e => {
-    const button = e.target.closest("button");
-    if (button) showComparison(button.getAttribute("aria-controls") === "comparePanel");
-  });
-  on(window, "resize", () => {
-    if (window.innerWidth >= 768 && !$("comparePanel").hidden) showComparison(false);
-  });
-  on($("pairFrom"), "change", renderMobileComparison);
-  on($("pairTo"), "change", renderMobileComparison);
-}
-
-function renderMobileComparison() {
-  if (!$("comparePanel") || $("comparePanel").hidden) return;
-  const saved = snapshotTimeline(snapshots).map(({ record, netWorth }) => ({
-    id: record.date, name: record.name, netWorth, value: record.value,
-    assets: record.assets, liabilities: record.liabilities,
-  }));
-  if (!saved.length) return;
-  const currentAssets = assets.map(asset => ({
-    name: asset.name, value: calculateCurrentValue(asset), portfolioIcon: asset.portfolioIcon,
-  }));
-  const choices = [...saved, {
-    id: "current", name: "Current portfolio", netWorth: calculateNetWorth(),
-    value: summarizeSnapshotAssets(currentAssets).total, assets: currentAssets,
-    liabilities: liabilities.map(loan => ({
-      name: loan.name, value: calculateCurrentLiability(loan), portfolioIcon: loan.portfolioIcon,
-    })),
-  }];
-  const from = $("pairFrom");
-  const to = $("pairTo");
-  const date = item => item.id === "current" ? "Today" : fmtDate(new Date(item.id));
-  // Keep the pair chronological even when the later date is selected first.
-  const selected = choices.filter(item => item.id === from.value || item.id === to.value);
-  const [base, target] = selected.length === 2 ? selected : choices.slice(-2);
-  for (const select of [from, to]) {
-    select.replaceChildren(...choices.map(item => {
-      const option = new Option(item.id === "current" ? "Today" : date(item) + " · " + item.name, item.id);
-      option.disabled = item === (select === from ? target : base);
-      return option;
-    }));
-    select.value = select === from ? base.id : target.id;
-  }
-  const summary = $("pairSummary");
-  const details = $("pairDetails");
-  details.hidden = true;
-  details.open = false;
-  details.querySelector("div")?.remove();
-  const net = base.netWorth != null && target.netWorth != null;
-  const opening = net ? base.netWorth : base.value;
-  const closing = net ? target.netWorth : target.value;
-  const delta = moneyDifference(closing, opening);
-  const colour = value => value < 0 ? "loss" : value > 0 ? "gain" : "";
-  summary.textContent = net ? "Net worth change" : "Asset change before debts";
-  const total = document.createElement("div");
-  total.className = "text-xl font-bold " + colour(delta);
-  total.textContent = signedMoney(delta) + (opening > 0 ? " · " + fmtPercent(delta / opening * 100, { signed: true }) : "");
-  summary.append(total, fmtCurrency(opening) + " → " + fmtCurrency(closing));
-  if ((!base.assets?.length && base.value !== 0) || (!target.assets?.length && target.value !== 0)) {
-    summary.append(document.createElement("br"), "Asset breakdown unavailable for this comparison.");
-    return;
-  }
-  const changes = balanceChanges(base.assets, target.assets, "asset");
-  if (net && Array.isArray(base.liabilities) && Array.isArray(target.liabilities)) {
-    changes.push(...balanceChanges(base.liabilities, target.liabilities, "liability"));
-  } else if (net) {
-    // Earlier files only recorded the totals, so individual debts are unknown.
-    const debtChange = moneyDifference(moneyDifference(base.value, opening), moneyDifference(target.value, closing));
-    if (debtChange) changes.push({ name: "Combined debts", amount: debtChange, icon: "scale-balanced" });
-  }
-  changes.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
-  const peak = Math.abs(changes[0]?.amount) || 1;
-  const heading = document.createElement("h5");
-  heading.className = "mt-4 font-bold text-lg";
-  heading.textContent = changes.length ? "What changed?" : "No balance changes";
-  summary.append(heading);
-  if (net && changes.length) summary.append("Paying down debt increases net worth.");
-  for (const { name, amount, icon } of changes) {
-    const row = document.createElement("div");
-    row.className = "sheet-row";
-    const glyph = document.createElement("i");
-    glyph.className = "fa-solid fa-" + icon;
-    glyph.setAttribute("aria-hidden", "true");
-    const label = document.createElement("span");
-    label.textContent = name;
-    const value = document.createElement("strong");
-    value.textContent = signedMoney(amount);
-    value.className = colour(amount);
-    row.append(glyph, label, value);
-    const track = document.createElement("div");
-    track.className = "change-track";
-    const bar = document.createElement("div");
-    bar.className = colour(amount);
-    bar.style.width = Math.abs(amount) / peak * 100 + "%";
-    track.append(bar);
-    summary.append(row, track);
-  }
-  const table = document.createElement("div");
-  details.append(table);
-  details.hidden = false;
-  renderSnapshotComparisonResult(table, {
-    baseDate: base.id, mode: target.id === "current" ? "current" : "snapshot", targetDate: target.id,
-  });
-}
-
-function balanceChanges(before, after, category: "asset" | "liability") {
-  const start = summarizeSnapshotAssets(before).map;
-  const end = summarizeSnapshotAssets(after).map;
-  const icons = new Map<string, string>();
-  for (const item of [...(before || []), ...(after || [])]) {
-    if (item?.name) icons.set(item.name.trim(), item.portfolioIcon);
-  }
-  return Array.from(new Set([...start.keys(), ...end.keys()])).map(name => {
-    const amount = moneyDifference(end.get(name) || 0, start.get(name) || 0);
-    return {
-      name: category === "liability" ? name + " (debt)" : name,
-      amount: category === "liability" ? -amount : amount,
-      icon: resolvePortfolioIcon(name, icons.get(name), category)[1],
-    };
-  }).filter(change => change.amount !== 0);
 }

@@ -1,8 +1,8 @@
 const formHandlers: Record<string, (form: HTMLFormElement) => void> = {
-  assetForm: submitAssetForm,
-  incomeForm: submitIncomeForm,
-  expenseForm: submitExpenseForm,
-  liabilityForm: submitLiabilityForm,
+  assetForm: form => saveFinancialEntry(form, "asset"),
+  incomeForm: form => saveFinancialEntry(form, "income"),
+  expenseForm: form => saveFinancialEntry(form, "expense"),
+  liabilityForm: form => saveFinancialEntry(form, "liability"),
   eventForm: submitEventForm,
   fireForm: submitFireForm,
   fireForecastForm: submitFireForecastForm,

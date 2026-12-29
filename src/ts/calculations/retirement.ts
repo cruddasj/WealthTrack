@@ -6,7 +6,7 @@ function annualIncomeAtBalance(value, detail, fallbackRate) {
   return value * beforeFee / 100 - fee;
 }
 
-function updatePassiveIncome() {
+function updatePassiveIncome(refreshFire = true) {
   const card = $("passiveIncomeCard");
   if (!card) return;
   const hasAssets = assets.length > 0;
@@ -14,7 +14,7 @@ function updatePassiveIncome() {
   if (!hasAssets) {
     const message = $("passiveAssetSelectionMessage");
     if (message) message.classList.add("hidden");
-    updateFireForecastCard();
+    if (refreshFire) updateFireForecastCard();
     return;
   }
 
@@ -54,7 +54,7 @@ function updatePassiveIncome() {
     set("passiveDaily", 0);
     set("passiveWeekly", 0);
     set("passiveMonthly", 0);
-    updateFireForecastCard();
+    if (refreshFire) updateFireForecastCard();
     return;
   }
 
@@ -91,7 +91,7 @@ function updatePassiveIncome() {
   set("passiveDaily", daily || 0);
   set("passiveWeekly", weekly || 0);
   set("passiveMonthly", monthly || 0);
-  updateFireForecastCard();
+  if (refreshFire) updateFireForecastCard();
 }
 
 function updateFireFormInputs() {

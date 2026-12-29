@@ -80,11 +80,20 @@ function showSnapshotDetails(snapshot) {
   openModalNode(tpl);
 }
 
+function bindFinancialEdit(tpl: DocumentFragment, category: IconCategory, index: number) {
+  const form = tpl.querySelector("form");
+  form.querySelector<HTMLInputElement>('input[type="hidden"][id$="Index"]').value = String(index);
+  tpl.querySelector<HTMLElement>("[data-close]").onclick = closeModal;
+  form.onsubmit = event => {
+    event.preventDefault();
+    saveFinancialEntry(form, category, index);
+  };
+}
+
 function showEditAsset(index) {
   const asset = assets[index];
   if (!asset) return;
   const tpl = document.importNode($("tpl-edit-asset").content, true);
-  tpl.querySelector("#editAssetIndex").value = index;
   tpl.querySelector("#editAssetName").value = asset.name;
   setupIconPicker("asset", tpl.querySelector("#editAssetIcon"), tpl.querySelector("#editAssetName"), asset.portfolioIcon);
   tpl.querySelector("#editAssetValue").value = asset.value;
@@ -112,53 +121,7 @@ function showEditAsset(index) {
   const excludeCbx = tpl.querySelector("#editExcludeNetCashflow");
   if (excludeCbx) excludeCbx.checked = !!asset.excludeNetCashflow;
 
-  tpl.querySelector("[data-close]").onclick = closeModal;
-  tpl.querySelector("#editAssetFormModal").onsubmit = (e) => {
-    e.preventDefault();
-    const f = e.target;
-    const i = +f.querySelector("#editAssetIndex").value;
-    const a = assets[i];
-    if (!a) return;
-    a.name = f.querySelector("#editAssetName").value;
-    a.portfolioIcon = f.querySelector("[name=portfolioIcon]:checked").value;
-    const balance = parseFloat(f.querySelector("#editAssetValue").value);
-    if (balance !== Number(a.value)) {
-      a.valuationDate = formatDateForInput(new Date());
-      a.dataSource = "manual";
-    }
-    a.value = balance;
-    a.originalDeposit =
-      parseFloat(f.querySelector("#editDepositAmount").value) || 0;
-    a.frequency = f.querySelector("#editDepositFrequency").value;
-    a.depositLimit = normalizeDepositLimit(f.querySelector("#editDepositLimit").value);
-    a.cashAtMaturity = f.querySelector("#editCashAtMaturity").checked;
-    const explicitInput = f.querySelector("#editAssetStartDate")?.value;
-    a.explicitStartDate = toTimestamp(explicitInput);
-    a.startDate = a.explicitStartDate ?? getStartDate(a);
-    const ret = parseFloat(f.querySelector("#editAssetReturn").value) || 0;
-    a.return = ret;
-    a.lowGrowth = scenarioReturn(f.querySelector("#editLowGrowth").value, ret);
-    a.highGrowth = scenarioReturn(f.querySelector("#editHighGrowth").value, ret);
-    a.annualFeeRate = toNonNegativeNumber(
-      f.querySelector("#editAssetAnnualFeeRate")?.value,
-      0,
-    );
-    a.annualFeeCap = toNonNegativeNumber(
-      f.querySelector("#editAssetAnnualFeeCap")?.value,
-      0,
-    );
-    a.monthlyDeposit = monthlyFrom(a.frequency, a.originalDeposit);
-    const incCbx = f.querySelector("#editIncludePassive");
-    a.includeInPassive = incCbx ? !!incCbx.checked : true;
-    const excludeCbx = f.querySelector("#editExcludeNetCashflow");
-    a.excludeNetCashflow = excludeCbx ? !!excludeCbx.checked : false;
-    const taxSelect = f.querySelector("#editAssetTaxTreatment");
-    if (taxSelect) a.taxTreatment = normalizeTaxTreatment(taxSelect.value);
-    invalidateTaxCache();
-    closeModal();
-    renderAssets();
-    renderEvents();
-  };
+  bindFinancialEdit(tpl, "asset", index);
   openModalNode(tpl);
 }
 
@@ -166,7 +129,6 @@ function showEditIncome(index) {
   const income = incomes[index];
   if (!income) return;
   const tpl = document.importNode($("tpl-edit-income").content, true);
-  tpl.querySelector("#editIncomeIndex").value = index;
   tpl.querySelector("#editIncomeName").value = income.name;
   setupIconPicker("income", tpl.querySelector("#editIncomeIcon"), tpl.querySelector("#editIncomeName"), income.portfolioIcon);
   tpl.querySelector("#editIncomeAmount").value = income.amount;
@@ -175,26 +137,7 @@ function showEditIncome(index) {
   const editIncomeStart = tpl.querySelector("#editIncomeStartDate");
   if (editIncomeStart)
     editIncomeStart.value = toDateInputValue(income.explicitStartDate);
-  tpl.querySelector("[data-close]").onclick = closeModal;
-  tpl.querySelector("#editIncomeFormModal").onsubmit = (e) => {
-    e.preventDefault();
-    const f = e.target;
-    const i = +f.querySelector("#editIncomeIndex").value;
-    const inc = incomes[i];
-    if (!inc) return;
-    inc.name = f.querySelector("#editIncomeName").value;
-    inc.portfolioIcon = f.querySelector("[name=portfolioIcon]:checked").value;
-    inc.amount = parseFloat(f.querySelector("#editIncomeAmount").value) || 0;
-    inc.frequency = f.querySelector("#editIncomeFrequency").value;
-    const explicitInput = f.querySelector("#editIncomeStartDate")?.value;
-    inc.explicitStartDate = toTimestamp(explicitInput);
-    inc.startDate = inc.explicitStartDate ?? getStartDate(inc);
-    inc.monthlyAmount = monthlyFrom(inc.frequency, inc.amount);
-    closeModal();
-    renderIncomes();
-    updateWealthChart();
-    updateEmptyStates();
-  };
+  bindFinancialEdit(tpl, "income", index);
   openModalNode(tpl);
 }
 
@@ -202,7 +145,6 @@ function showEditExpense(index) {
   const expense = expenses[index];
   if (!expense) return;
   const tpl = document.importNode($("tpl-edit-expense").content, true);
-  tpl.querySelector("#editExpenseIndex").value = index;
   tpl.querySelector("#editExpenseName").value = expense.name;
   setupIconPicker("expense", tpl.querySelector("#editExpenseIcon"), tpl.querySelector("#editExpenseName"), expense.portfolioIcon);
   tpl.querySelector("#editExpenseAmount").value = expense.amount;
@@ -211,26 +153,7 @@ function showEditExpense(index) {
   const editExpenseStart = tpl.querySelector("#editExpenseStartDate");
   if (editExpenseStart)
     editExpenseStart.value = toDateInputValue(expense.explicitStartDate);
-  tpl.querySelector("[data-close]").onclick = closeModal;
-  tpl.querySelector("#editExpenseFormModal").onsubmit = (e) => {
-    e.preventDefault();
-    const f = e.target;
-    const i = +f.querySelector("#editExpenseIndex").value;
-    const exp = expenses[i];
-    if (!exp) return;
-    exp.name = f.querySelector("#editExpenseName").value;
-    exp.portfolioIcon = f.querySelector("[name=portfolioIcon]:checked").value;
-    exp.amount = parseFloat(f.querySelector("#editExpenseAmount").value) || 0;
-    exp.frequency = f.querySelector("#editExpenseFrequency").value;
-    const explicitInput = f.querySelector("#editExpenseStartDate")?.value;
-    exp.explicitStartDate = toTimestamp(explicitInput);
-    exp.startDate = exp.explicitStartDate ?? getStartDate(exp);
-    exp.monthlyAmount = monthlyFrom(exp.frequency, exp.amount);
-    closeModal();
-    renderExpenses();
-    updateWealthChart();
-    updateEmptyStates();
-  };
+  bindFinancialEdit(tpl, "expense", index);
   openModalNode(tpl);
 }
 
@@ -238,7 +161,6 @@ function showEditLiability(index) {
   const liab = liabilities[index];
   if (!liab) return;
   const tpl = document.importNode($("tpl-edit-liability").content, true);
-  tpl.querySelector("#editLiabilityIndex").value = index;
   tpl.querySelector("#editLiabilityName").value = liab.name;
   setupIconPicker("liability", tpl.querySelector("#editLiabilityIcon"), tpl.querySelector("#editLiabilityName"), liab.portfolioIcon);
   tpl.querySelector("#editLiabilityValue").value = liab.value;
@@ -248,28 +170,7 @@ function showEditLiability(index) {
   const editLiabilityStart = tpl.querySelector("#editLiabilityStartDate");
   if (editLiabilityStart)
     editLiabilityStart.value = toDateInputValue(liab.explicitStartDate);
-  tpl.querySelector("[data-close]").onclick = closeModal;
-  tpl.querySelector("#editLiabilityFormModal").onsubmit = (e) => {
-    e.preventDefault();
-    const f = e.target;
-    const i = +f.querySelector("#editLiabilityIndex").value;
-    const l = liabilities[i];
-    if (!l) return;
-    l.name = f.querySelector("#editLiabilityName").value;
-    l.portfolioIcon = f.querySelector("[name=portfolioIcon]:checked").value;
-    l.value = parseFloat(f.querySelector("#editLiabilityValue").value) || 0;
-    l.interest =
-      parseFloat(f.querySelector("#editLiabilityInterest").value) || 0;
-    l.originalPayment =
-      parseFloat(f.querySelector("#editLiabilityPaymentAmount").value) || 0;
-    l.frequency = f.querySelector("#editLiabilityPaymentFrequency").value;
-    l.monthlyPayment = monthlyFrom(l.frequency, l.originalPayment);
-    const explicitInput = f.querySelector("#editLiabilityStartDate")?.value;
-    l.explicitStartDate = toTimestamp(explicitInput);
-    l.startDate = l.explicitStartDate ?? getStartDate(l);
-    closeModal();
-    renderLiabilities();
-  };
+  bindFinancialEdit(tpl, "liability", index);
   openModalNode(tpl);
 }
 
@@ -317,8 +218,7 @@ function showEditEvent(index) {
     }
     simEvents.sort((a, b) => a.date - b.date);
     closeModal();
-    renderEvents();
-    updateEmptyStates();
+    refreshFinancialViews("event");
   };
   openModalNode(tpl);
 }

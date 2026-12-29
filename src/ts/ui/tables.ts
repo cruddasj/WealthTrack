@@ -80,18 +80,6 @@ function renderAssets() {
   </tr>`;
     })
     .join("");
-
-  updateTotals();
-  renderEventAssetOptions();
-  renderTaxCalculatorOptions();
-  renderStressAssetOptions();
-  renderPassiveAssetPickerOptions();
-  persist();
-  updateWealthChart();
-  renderAssetBreakdownChart();
-  updatePassiveIncome();
-  updateNetCashFlowCard();
-  updateSnapshotComparisonCard();
 }
 
 function renderIncomes() {
@@ -137,10 +125,6 @@ function renderIncomes() {
   </tr>`;
     })
     .join("");
-  persist();
-  updateWealthChart();
-  updateEmptyStates();
-  updateNetCashFlowCard();
 }
 
 function renderExpenses() {
@@ -186,10 +170,6 @@ function renderExpenses() {
   </tr>`;
     })
     .join("");
-  persist();
-  updateWealthChart();
-  updateEmptyStates();
-  updateNetCashFlowCard();
 }
 
 function renderEventAssetOptions(sel = $("eventAsset")) {
@@ -332,9 +312,6 @@ function renderLiabilities() {
   </tr>`;
     })
     .join("");
-  updateTotals();
-  persist();
-  updateWealthChart();
 }
 
 function updateTotals() {
@@ -413,7 +390,4 @@ function renderEvents() {
     })
     .join("");
   updateScenarioEventsUI();
-  persist();
-  updateWealthChart();
-  updatePassiveIncome();
 }

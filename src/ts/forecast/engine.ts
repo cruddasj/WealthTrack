@@ -68,7 +68,7 @@ function projectForecast(inputs: ForecastInputs): ForecastResult {
       });
       if (includeBreakdown) {
         details.push({
-          name: loan.name || "Liability", isLiability: true,
+          get name() { return loan.name || "Liability"; }, isLiability: true,
           base: outstanding, low: outstanding, high: outstanding,
         });
       }

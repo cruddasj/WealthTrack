@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Switching profiles and sorting tables now do less work. Snapshot comparisons recognise renamed assets when their identifiers are available.
+
 ## 1.2.31 - 2026-12-29
 
 - Profiles now share consistent defaults, and changing the chart range keeps the full forecast available to other cards.

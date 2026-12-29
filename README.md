@@ -86,6 +86,8 @@ Run `npm run typecheck` to check all sources. Forecast calculations, shared util
 | `src/ts/ui/forecast/` | Point details, milestones and inflation cards |
 | `src/ts/ui/`, `src/ts/charts/` | Navigation, tables and charts |
 | `src/ts/ui/forms.ts`, `src/ts/ui/forms/` | Form ID registry and feature-specific submit handlers |
+| `src/ts/actions/refresh.ts` | Save financial changes and refresh affected views. Sorting and filtering call table renderers directly. |
+| `src/ts/snapshots/matching.ts` | Match holdings across snapshots for both layouts using stable IDs and legacy names. |
 | `src/ts/actions/dispatch.ts`, `src/ts/actions/` | Delegated button actions and feature-specific event listeners |
 | `src/ts/state.ts`, `src/ts/bootstrap.ts` | Shared state and application startup |
 | `src/worker/service-worker.ts` | Offline cache and update messages. The build reads the release version from `assets/version.json`. |

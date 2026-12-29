@@ -227,13 +227,7 @@ function applyTaxSettingsChanges({
   clearCalculator = false,
 } = {}) {
   taxSettings = normalizeTaxSettings(taxSettings);
-  if (activeProfile) {
-    activeProfile.taxSettings = taxSettings;
-    persist();
-  }
-  invalidateTaxCache();
   if (refreshUI) updateTaxSettingsUI();
-  renderAssets();
-  refreshFireProjection();
+  refreshFinancialViews("tax");
   if (clearCalculator) clearTaxCalculatorResult();
 }

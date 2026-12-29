@@ -39,7 +39,7 @@ interface Snapshot {
   date: string;
   value: number;
   netWorth?: number;
-  assets: Pick<Asset, "name" | "value" | "portfolioIcon">[];
+  assets: Pick<Asset, "assetKey" | "name" | "value" | "portfolioIcon">[];
   liabilities?: Pick<Liability, "name" | "value" | "portfolioIcon">[];
   forecast?: ForecastPoint[];
   lowForecast?: ForecastPoint[];
