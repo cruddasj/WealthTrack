@@ -78,7 +78,12 @@ Run `npm run typecheck` to check all sources. Forecast calculations, shared util
 | `src/ts/forecast.ts` | Interest conversion, investment growth, loan schedules and compound calculator maths, independent of the DOM |
 | `src/ts/models.d.ts` | Shared records and financial types |
 | `src/ts/calculations/`, `src/ts/snapshots/` | Portfolio projections, deposits, tax and saved comparisons |
-| `src/ts/services/` | Profile storage, imports and updates |
+| `src/ts/services/` | Storage, profile switching, import review and updates |
+| `src/ts/services/profiles/` | Defaults, normalisation, local migrations and active profile state |
+| `src/ts/services/backup/` | Backup validation, parsing and serialisation |
+| `src/ts/forecast/` | Forecast inputs, results, goal calculations and refresh coordination |
+| `src/ts/charts/forecast.ts`, `src/ts/charts/forecast/` | Chart rendering, controls and goal markers |
+| `src/ts/ui/forecast/` | Point details, milestones and inflation cards |
 | `src/ts/ui/`, `src/ts/charts/` | Navigation, tables and charts |
 | `src/ts/ui/forms.ts`, `src/ts/ui/forms/` | Form ID registry and feature-specific submit handlers |
 | `src/ts/actions/dispatch.ts`, `src/ts/actions/` | Delegated button actions and feature-specific event listeners |
@@ -87,6 +92,12 @@ Run `npm run typecheck` to check all sources. Forecast calculations, shared util
 | `src/styles.css` | Editable Tailwind styles |
 | `assets/` | Generated CSS, icons and release data |
 | `tests/unit/forecast.test.js` | Independent checks against financial formulas |
+
+### Profiles and projections
+
+Add profile settings to the shared Profile type, defaults and normaliser. Keep local legacy conversions in migrations and backup-specific conversions in the backup service. The profile store applies and saves the active fields. Test both a profile switch and a backup round trip.
+
+Use `buildForecastScenarios` for independent calculations. Only the forecast controller publishes the full goal projection. Fixed chart ranges, snapshot calculations and passive-income forecasts have different horizons or inputs and must not replace that result.
 
 ### Adding a form or action
 

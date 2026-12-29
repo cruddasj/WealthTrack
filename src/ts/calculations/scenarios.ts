@@ -92,80 +92,6 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
   return { totals, transfers, details };
 }
 
-function buildForecastScenarios(yearsOverride = null, opts: { passiveOnly?: boolean; includeBreakdown?: boolean; chartOnly?: boolean } = {}) {
-  const { passiveOnly = false, includeBreakdown = false } = opts;
-  const labels = yearsOverride > 0 ? getForecastLabels(yearsOverride) : getGoalLabels();
-  const times = labels.map(Number);
-  const selected = passiveOnly ? assets.filter(a => a.includeInPassive !== false) : assets;
-  const { totals, transfers, details } = projectPortfolio(
-    selected, times, scenarioEventsEnabled ? simEvents : [], SCENARIO_KEYS, includeBreakdown,
-  );
-
-  if (!passiveOnly) {
-    const now = Date.now();
-    const flows = times.map(() => 0);
-    for (const item of incomes) {
-      scheduledAmounts(item, item.amount, times, now).forEach((amount, i) => { flows[i] += amount; });
-    }
-    for (const item of expenses) {
-      scheduledAmounts(item, item.amount, times, now).forEach((amount, i) => { flows[i] -= amount; });
-    }
-
-    for (const loan of liabilities) {
-      const start = getStartDate(loan);
-      let active = start <= now;
-      let month = Forecast.elapsedMonths(start, now);
-      let balance = active ? calculateCurrentLiability(loan, now) : loan.value;
-      const outstanding = times.map((time, i) => {
-        if (!active && time < start) return 0;
-        if (active && i > 0 && balance > 0) {
-          const step = Forecast.loanMonth(loan, balance, ++month);
-          balance = step.balance;
-          transfers[i] += step.payment;
-        }
-        active = true;
-        return -balance;
-      });
-      if (includeBreakdown) {
-        details.push({
-          name: loan.name || "Liability", isLiability: true,
-          base: outstanding, low: outstanding, high: outstanding,
-        });
-      }
-      for (const key of SCENARIO_KEYS) {
-        outstanding.forEach((value, i) => { totals[key][i] += value; });
-      }
-    }
-
-    // With income recorded, use the remaining cash, not gross income plus
-    // the investments and principal repayments already funded by that cash.
-    const trackIncome = incomes.some(item => item.amount > 0 && DEPOSIT_MONTH_STEPS[item.frequency]);
-    let running = 0;
-    const cash = flows.map((amount, i) => {
-      running += amount - (trackIncome ? transfers[i] : 0);
-      return running;
-    });
-    for (const key of SCENARIO_KEYS) {
-      cash.forEach((value, i) => { totals[key][i] += value; });
-    }
-    if (includeBreakdown && cash.some(value => value !== 0)) {
-      details.push({
-        id: "__cashflow_surplus__", name: "Cumulative cash balance",
-        base: cash, low: cash, high: cash, isIncomeSurplus: true,
-      });
-    }
-  }
-
-  const scenarios: { labels: Date[]; base: number[]; low: number[]; high: number[]; currentBaseline: number; minSeriesValue: number; assetDetails?: typeof details } = {
-    labels, ...totals,
-    minSeriesValue: Math.min(...totals.base, ...totals.low, ...totals.high),
-    currentBaseline: passiveOnly ? calculatePassiveWorth() : calculateNetWorth(),
-  };
-  if (includeBreakdown) scenarios.assetDetails = details;
-  if (!passiveOnly && !opts.chartOnly) lastForecastScenarios = scenarios;
-  return scenarios;
-}
-
 function getSnapshotForecastSeries(scenarios, scenario = "base") {
   // Save only investment growth between points. Cash, debt payments, new
   // holdings and one-off events belong to their exact forecast boundaries.
@@ -183,37 +109,6 @@ function getSnapshotForecastSeries(scenarios, scenario = "base") {
     value: scenarios[scenario][index],
     growth: growth[index],
   }));
-}
-
-// Compare at currency precision, keeping full precision during compounding.
-function reachesGoal(value: number) {
-  return Math.round(value * 100) >= Math.round(goalValue * 100);
-}
-
-function getGoalAchievementDatesFromScenarios(scenarios) {
-  if (!scenarios || !(goalValue > 0)) {
-    return { low: null, base: null, high: null };
-  }
-  const findHitDate = (series) => {
-    if (!Array.isArray(series)) return null;
-    for (let i = 0; i < series.length; i++) {
-      if (reachesGoal(series[i])) {
-        const label = scenarios.labels?.[i];
-        return label instanceof Date ? label.toISOString() : null;
-      }
-    }
-    return null;
-  };
-  return {
-    low: findHitDate(scenarios.low),
-    base: findHitDate(scenarios.base),
-    high: findHitDate(scenarios.high),
-  };
-}
-
-function getCurrentGoalAchievementDates() {
-  const scenarios = lastForecastScenarios || buildForecastScenarios();
-  return getGoalAchievementDatesFromScenarios(scenarios);
 }
 
 function describeGoalDateImpact(baseDateIso, comparedDateIso) {
