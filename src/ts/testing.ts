@@ -2,6 +2,7 @@ if (typeof module !== "undefined") {
   module.exports = {
     goalWindow, resolvePortfolioIcon, snapshotTimeline, snapshotYear,
     // Functions
+    simpleInterestBreakdown, salePriceForReturn, salePriceForProfit,
     normalizeData,
     generateRandomEvents,
     calculateNetWorth,

@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Reorganised how forms and buttons work behind the scenes to make future updates easier to maintain."
+    ]
+  },
+  {
     "version": "1.2.29",
     "date": "2026-12-28",
     "changes": [
