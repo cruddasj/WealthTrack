@@ -327,12 +327,29 @@ test('desktop scrollbars are slim on the page and inside panels', async ({ page,
   expect(await widths()).not.toContain(slim);
 });
 
-test('clickable Overview cards show a hand cursor', async ({ page }) => {
-  const cards = page.locator('#overviewCards button:enabled');
-  await expect(cards.first()).toBeVisible();
-  for (const card of await cards.all()) {
-    await card.hover();
-    await expect(card).toHaveCSS('cursor', 'pointer');
+test('dark desktop shortcuts share the same hover and keyboard border', async ({ page }) => {
+  await page.locator('html').evaluate(el => el.classList.add('dark'));
+  const green = 'rgb(66, 219, 169)';
+  for (const selector of ['#overviewCards', '#inputShortcuts']) {
+    if (selector === '#inputShortcuts') await page.click('nav [data-target="data-entry"]');
+    const cards = page.locator(selector + ' button:enabled');
+    await expect(cards.first()).toBeVisible();
+    for (const card of await cards.all()) {
+      const border = await card.evaluate(async el => {
+        await Promise.all(el.getAnimations().map(animation => animation.finished));
+        return getComputedStyle(el).borderTopColor;
+      });
+      expect(border).not.toBe(green);
+      await card.hover();
+      await expect(card).toHaveCSS('cursor', 'pointer');
+      await expect(card).toHaveCSS('border-top-color', green);
+      await page.mouse.move(0, 0);
+      await expect(card).toHaveCSS('border-top-color', border);
+    }
+    await cards.first().focus();
+    await page.keyboard.press('Tab');
+    await expect(cards.nth(1)).toBeFocused();
+    await expect(cards.nth(1)).toHaveCSS('border-top-color', green);
   }
 });
 
@@ -422,5 +439,32 @@ test('light theme shortcut cards share a neutral hover state', async ({ page }) 
     await expect(card).toHaveCSS('border-top-color', 'rgb(209, 213, 219)');
     await page.mouse.move(0, 0);
     await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  }
+});
+
+test('desktop modal actions fill each row and share space equally', async ({ page }) => {
+  const checked = await page.evaluate(() => {
+    const body = document.querySelector('#modal-body')!;
+    document.querySelector('#modal')!.classList.remove('modal-hidden');
+    const results = [];
+    for (const template of document.querySelectorAll<HTMLTemplateElement>('template[id^="tpl-"]')) {
+      body.replaceChildren(template.content.cloneNode(true));
+      for (const group of body.querySelectorAll('div:has(> .btn)')) {
+        const buttons = [...group.querySelectorAll(':scope > .btn')];
+        const gap = parseFloat(getComputedStyle(group).columnGap);
+        const width = group.getBoundingClientRect().width;
+        buttons.forEach((button, index) => {
+          const single = index % 2 === 0 && index === buttons.length - 1;
+          results.push({ id: template.id, actual: button.getBoundingClientRect().width,
+            expected: single ? width : (width - gap) / 2 });
+        });
+      }
+    }
+    return results;
+  });
+  expect(new Set(checked.map(row => row.id)).size).toBeGreaterThanOrEqual(11);
+  for (const row of checked) {
+    expect(row.actual, row.id).toBeGreaterThan(0);
+    expect(row.actual, row.id).toBeCloseTo(row.expected, 0);
   }
 });
