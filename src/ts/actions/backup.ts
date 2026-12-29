@@ -53,42 +53,10 @@ function handleExportData() {
   }
   const passwordInput = getLatestById("exportPassword");
   const password = passwordInput ? passwordInput.value : "";
-  const activeId =
-    selectedProfilesRaw.find((p) => p.id == activeProfile?.id)?.id ?? selectedProfilesRaw[0].id;
   // Persist keys for inactive profiles too, so later exports match.
   for (const profile of selectedProfilesRaw) prepareAssetMetadata(ensureArray(profile.assets), "unknown");
   persist();
-  const exportProfiles = selectedProfilesRaw.map((profile) => ({
-    ...profile,
-    taxSettings: normalizeTaxSettings(profile.taxSettings),
-    mobileNavSticky: sanitizeMobileNavSticky(
-      Object.prototype.hasOwnProperty.call(profile, "mobileNavSticky")
-        ? profile.mobileNavSticky
-        : readStoredMobileNavSticky(),
-    ),
-    firstTimeContentHidden: isFirstTimeContentHidden(profile),
-    assets: ensureArray(profile.assets).map((asset) => {
-      if (!asset || typeof asset !== "object") return asset;
-      return {
-        ...asset,
-        depositDay: DEFAULT_DEPOSIT_DAY,
-      };
-    }),
-    incomes: ensureArray(profile.incomes),
-    expenses: ensureArray(profile.expenses),
-  }));
-  const dataToExport = {
-    schemaVersion: BACKUP_VERSION,
-    appVersion: RUNNING_VERSION,
-    exportedAt: new Date().toISOString(),
-    currency: "GBP",
-    profiles: exportProfiles,
-    font: fontSelect?.value,
-    activeProfileId: activeId,
-  };
-  let payload = JSON.stringify(dataToExport);
-  if (password)
-    payload = CryptoJS.AES.encrypt(payload, password).toString();
+  const payload = serializeBackup(selectedProfilesRaw, activeProfile?.id, fontSelect?.value, password);
   const blob = new Blob([payload], {
     type: "application/json",
   });

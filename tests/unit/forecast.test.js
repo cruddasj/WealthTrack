@@ -423,3 +423,33 @@ test('a year-end goal includes the closing payment in matured cash', () => {
   expect(forecast.assetDetails.at(-1).isMaturedCash).toBe(true);
   expect(forecast.assetDetails.at(-1).base.at(-1)).toBeCloseTo(11300, 7);
 });
+
+test('short ranges and passive-only projections leave the full goal dates intact', () => {
+  app.setAssets([{ ...holding, includeInPassive: false }]);
+  app.setGoalValue(12544);
+  const full = app.refreshGoalForecast();
+  const dates = app.getGoalAchievementDatesFromScenarios(full);
+  expect(dates.base).toBe(full.labels[24].toISOString());
+  for (const preview of [
+    app.buildForecastScenarios(1, { includeBreakdown: true }),
+    app.buildForecastScenarios(null, { passiveOnly: true }),
+  ]) {
+    expect(app.getGoalAchievementDatesFromScenarios(preview).base).toBeNull();
+    expect(app.getCurrentGoalAchievementDates()).toEqual(dates);
+  }
+});
+
+test('milestones only stretch when the high scenario supports the next target', () => {
+  expect(app.calculateMilestone(200000, 225000, 250000)).toMatchObject({
+    milestoneSource: 'rounded', milestoneTarget: 230000,
+  });
+  expect(app.calculateMilestone(160000, 215000, 300000)).toMatchObject({
+    milestoneSource: 'stretch', milestoneTarget: 300000,
+  });
+});
+
+test('inflation uses elapsed months in both directions', () => {
+  const values = app.inflationValues(1100, 0.21, 6);
+  expect(values.present).toBeCloseTo(1000);
+  expect(values.future).toBeCloseTo(1210);
+});

@@ -38,3 +38,29 @@ test('the schema checks financial amounts and contribution schedules', () => {
   data.profiles[0].assets[0].depositLimit = -1;
   expect(checkBackup(data)).toContain('depositLimit');
 });
+
+test('stored profiles and backups resolve legacy fields and defaults consistently', () => {
+  const legacy = {
+    id: 7, name: 'Example', fireWithdrawalRate: -1, fireProjectionYears: 0,
+    fireForecastInflation: 0, inflationRate: 0, scenarioEventsEnabled: false,
+    passiveIncomeSelection: [17, 17, 23], currencyCode: 'GBP',
+  };
+  const stored = app.migrateStoredProfile({ ...legacy }, 0);
+  expect(stored).toMatchObject({
+    fireWithdrawalRate: 4, fireProjectionYears: 30, fireForecastInflation: 0,
+    inflationRate: 0, scenarioEventsEnabled: false, passiveIncomeAssetSelection: [17, 23],
+  });
+  expect(stored).not.toHaveProperty('currencyCode');
+  expect(stored).not.toHaveProperty('passiveIncomeSelection');
+  expect(stored).toEqual(app.normalizeImportedProfile(legacy));
+  const exported = app.serializeBackup([stored], 7, 'Open Sans', '');
+  expect(app.parseImportPayload(exported, '').profiles[0]).toEqual(stored);
+});
+
+test('fresh profiles never share mutable collections', () => {
+  const first = app.normalizeProfile({ name: 'First' });
+  const second = app.normalizeProfile({ name: 'Second' });
+  for (const key of ['assets', 'liabilities', 'incomes', 'expenses', 'snapshots', 'simEvents']) {
+    expect(first[key]).not.toBe(second[key]);
+  }
+});

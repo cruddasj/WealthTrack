@@ -377,7 +377,7 @@ function applyScenarioEventsEnabled(
   updateScenarioEventsUI();
   if (persistChoice) persist();
   if (refresh) {
-    lastForecastScenarios = null;
+    invalidateGoalForecast();
     updateWealthChart();
     if (!(assets.length || liabilities.length)) {
       updateFuturePortfolioCard();

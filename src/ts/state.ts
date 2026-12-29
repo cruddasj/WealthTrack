@@ -13,28 +13,28 @@ let expenses: CashFlow[] = [];
 let liabilities: Liability[] = [];
 let snapshots: Snapshot[] = [];
 let simEvents: ScenarioEvent[] = [];
-let scenarioEventsEnabled = true;
+let scenarioEventsEnabled = profileDefaults.scenarioEventsEnabled;
 let stressAssetIds = new Set<number>();
-let goalValue = 0;
-let goalTargetDate = null;
-let inflationRate = 2.5;
+let goalValue = profileDefaults.goalValue;
+let goalTargetDate = profileDefaults.goalTargetDate;
+let inflationRate = profileDefaults.inflationRate;
 let wealthChart, snapshotChart, assetBreakdownChart, futurePortfolioChart;
-let lastForecastScenarios = null;
+let lastForecastScenarios: ForecastResult | null = null;
 let progressCheckSelection = null;
 let snapshotComparisonState = {
   baseDate: null,
   mode: "current",
   targetDate: null,
 };
-let fireExpenses = 0;
-let fireExpensesFrequency = "annual";
-let fireWithdrawalRate = 4;
-let fireProjectionYears = 30;
+let fireExpenses = profileDefaults.fireExpenses;
+let fireExpensesFrequency = profileDefaults.fireExpensesFrequency;
+let fireWithdrawalRate = profileDefaults.fireWithdrawalRate;
+let fireProjectionYears = profileDefaults.fireProjectionYears;
 let fireLastInputs = null;
-let fireForecastCosts = 0;
-let fireForecastFrequency = "annual";
-let fireForecastInflation = 2.5;
-let fireForecastRetireDate = null;
+let fireForecastCosts = profileDefaults.fireForecastCosts;
+let fireForecastFrequency = profileDefaults.fireForecastFrequency;
+let fireForecastInflation = profileDefaults.fireForecastInflation;
+let fireForecastRetireDate = profileDefaults.fireForecastRetireDate;
 let passiveIncomeAsOf = null;
 let passiveAssetSelection = null;
 let passiveAssetPicker = null;

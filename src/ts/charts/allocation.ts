@@ -65,7 +65,7 @@ function renderAssetBreakdownChart() {
   updateChartTheme();
 }
 
-function updateFuturePortfolioCard() {
+function updateFuturePortfolioCard(projection = lastForecastScenarios) {
   const card = $("futurePortfolioCard");
   if (!card) return;
   const messageEl = $("futurePortfolioMessage");
@@ -123,12 +123,7 @@ function updateFuturePortfolioCard() {
     return;
   }
 
-  let scenarios = lastForecastScenarios;
-  if (!scenarios || !Array.isArray(scenarios.labels)) {
-    scenarios = buildForecastScenarios(null, { includeBreakdown: true });
-  } else if (!scenarios.assetDetails) {
-    scenarios = buildForecastScenarios(null, { includeBreakdown: true });
-  }
+  const scenarios = projection?.assetDetails ? projection : refreshGoalForecast();
 
   const labels = scenarios?.labels || [];
   const assetDetails = scenarios?.assetDetails || [];
@@ -142,7 +137,7 @@ function updateFuturePortfolioCard() {
   // Use the last completed forecast point. The final label can be a
   // December closing balance, which is unavailable earlier in December.
   const cutoff = new Date(targetDate).setHours(23, 59, 59, 999);
-  const index = targetDate > labels.at(-1) ? -1 : labels.findLastIndex(date => date <= cutoff);
+  const index = targetDate > labels.at(-1) ? -1 : labels.findLastIndex(date => date.getTime() <= cutoff);
   if (index < 0) {
     resetOutputs(
       "Extend your forecast horizon (for example by updating your goal target year) to cover this date.",

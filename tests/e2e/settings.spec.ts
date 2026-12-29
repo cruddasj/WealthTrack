@@ -165,3 +165,32 @@ test.describe('Settings & Data', () => {
     await expect(page.locator('#assetTableBody')).not.toContainText('Temp Asset');
   });
 });
+
+test('switching profiles and reloading keeps zero rates and disabled scenarios separate', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem('wealthtrack:profiles', JSON.stringify([
+      { id: 1, name: 'Legacy', goalValue: 1000 },
+      { id: 2, name: 'Custom', goalValue: 2000, inflationRate: 0,
+        fireWithdrawalRate: 3, scenarioEventsEnabled: false },
+    ]));
+    localStorage.setItem('wealthtrack:activeProfile', '1');
+  });
+  await page.reload();
+  await page.locator('nav [data-target="settings"]').click();
+  await expandCard(page, 'Profiles');
+  const select = page.locator('#profileSelect');
+  for (const id of ['2', '1', '2']) {
+    await select.selectOption(id);
+    await page.locator('#modal [data-ok]').click();
+    await expect(page.locator('#goalValue')).toHaveValue(id === '2' ? '2000' : '1000');
+    await expect(page.locator('#inflationRate')).toHaveValue(id === '2' ? '0' : '2.5');
+    await expect(page.locator('#fireWithdrawalRate')).toHaveValue(id === '2' ? '3' : '4');
+    await expect(page.locator('#scenarioEventsToggle')).toBeChecked({ checked: id === '1' });
+  }
+  await page.reload();
+  await expect(select).toHaveValue('2');
+  await expect(page.locator('#inflationRate')).toHaveValue('0');
+  await expect(page.locator('#scenarioEventsToggle')).not.toBeChecked();
+});
