@@ -19,21 +19,7 @@ function switchProfile(id, { showFeedback = false } = {}) {
   updateFireForecastInputs();
   updateGoalButton();
   updateTaxSettingsUI();
-  renderAssets();
-  renderIncomes();
-  renderExpenses();
-  renderLiabilities();
-  renderEvents();
-  renderSnapshots();
-  updateWealthChart();
-  updateInflationImpactCard();
-  updateSnapshotChart();
-  renderAssetBreakdownChart();
-  updatePassiveIncome();
-  updateFireForecastCard();
-  updateEmptyStates();
-  refreshFireProjection();
-  persist();
+  refreshFinancialViews("profile");
   renderProfileOptions();
   if (showFeedback && activeProfile) {
     const name = (activeProfile.name || "").trim() || "Unnamed profile";
@@ -90,21 +76,8 @@ function deleteActiveProfile() {
     updateFireFormInputs();
     updateFireForecastInputs();
     updateGoalButton();
-    renderAssets();
-    renderIncomes();
-    renderExpenses();
-    renderLiabilities();
-    renderEvents();
-    renderSnapshots();
-    updateWealthChart();
-    updateSnapshotChart();
-    renderAssetBreakdownChart();
-    updatePassiveIncome();
-    updateFireForecastCard();
-    refreshFireProjection();
-    updateEmptyStates();
     applyFirstTimeContentHidden(false, { persistProfile: false });
-    persist();
+    refreshFinancialViews("profile");
     renderProfileOptions();
   }
 }

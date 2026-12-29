@@ -1,120 +1,103 @@
-function submitAssetForm(form: HTMLFormElement) {
-  const newAsset: Asset = {
-    assetKey: createAssetKey(),
-    valuationDate: formatDateForInput(new Date()),
-    dataSource: "manual",
-    name: form.assetName.value,
-    portfolioIcon: form.querySelector<HTMLInputElement>("[name=portfolioIcon]:checked")?.value || "Auto",
-    value: parseFloat(form.assetValue.value),
-    originalDeposit: parseFloat(form.depositAmount.value) || 0,
-    frequency: form.depositFrequency.value,
-    depositLimit: normalizeDepositLimit(form.depositLimit?.value),
-    cashAtMaturity: form.cashAtMaturity?.checked !== false,
-    dateAdded: Date.now(),
+// The two layouts use assetName and editAssetName, etc. Resolve that
+// difference here so both paths use identical conversions and defaults.
+function financialFields(form: HTMLFormElement, editing: boolean) {
+  function field(id: string) {
+    const key = editing ? "edit" + id[0].toUpperCase() + id.slice(1) : id;
+    return form.querySelector<HTMLInputElement>("#" + key);
+  }
+  return {
+    text: (id: string) => field(id).value,
+    amount: (id: string) => parseFloat(field(id).value) || 0,
+    checked: (id: string) => field(id).checked,
+    icon: form.querySelector<HTMLInputElement>("[name=portfolioIcon]:checked")?.value || "Auto",
   };
-  newAsset.depositDay = DEFAULT_DEPOSIT_DAY;
-  const ret = parseFloat(form.assetReturn.value) || 0;
-  newAsset.return = ret;
-  newAsset.lowGrowth = scenarioReturn(form.lowGrowth.value, ret);
-  newAsset.highGrowth = scenarioReturn(form.highGrowth.value, ret);
-  newAsset.annualFeeRate = toNonNegativeNumber(
-    form.assetAnnualFeeRate?.value,
-    0,
-  );
-  newAsset.annualFeeCap = toNonNegativeNumber(
-    form.assetAnnualFeeCap?.value,
-    0,
-  );
-  newAsset.monthlyDeposit = monthlyFrom(
-    newAsset.frequency,
-    newAsset.originalDeposit,
-  );
-  const explicitAssetStart = toTimestamp(form.assetStartDate?.value);
-  newAsset.explicitStartDate = explicitAssetStart;
-  newAsset.startDate = explicitAssetStart ?? startOfToday();
-  newAsset.includeInPassive = form.includePassive
-    ? !!form.includePassive.checked
-    : true;
-  newAsset.excludeNetCashflow = form.excludeNetCashflow
-    ? !!form.excludeNetCashflow.checked
-    : false;
-  newAsset.taxTreatment = normalizeTaxTreatment(
-    form.assetTaxTreatment?.value,
-  );
-  assets.push(newAsset);
-  invalidateTaxCache();
-  renderAssets();
-  updateWealthChart();
-  updateEmptyStates();
-  form.reset();
 }
 
-function submitIncomeForm(form: HTMLFormElement) {
-  const newIncome: CashFlow = {
-    name: form.incomeName.value,
-    portfolioIcon: form.querySelector<HTMLInputElement>("[name=portfolioIcon]:checked")?.value || "Auto",
-    amount: parseFloat(form.incomeAmount.value) || 0,
-    frequency: form.incomeFrequency.value,
-    dateAdded: Date.now(),
+type EntryFields = ReturnType<typeof financialFields>;
+
+function scheduledFields(fields: EntryFields, category: IconCategory, previous?: ScheduledItem) {
+  const explicitStartDate = toTimestamp(fields.text(category + "StartDate"));
+  return {
+    name: fields.text(category + "Name"),
+    portfolioIcon: fields.icon,
+    dateAdded: previous?.dateAdded ?? Date.now(),
+    explicitStartDate,
+    startDate: explicitStartDate ?? (previous ? getStartDate(previous) : startOfToday()),
   };
-  const explicitIncomeStart = toTimestamp(form.incomeStartDate?.value);
-  newIncome.explicitStartDate = explicitIncomeStart;
-  newIncome.startDate = explicitIncomeStart ?? startOfToday();
-  newIncome.monthlyAmount = monthlyFrom(
-    newIncome.frequency,
-    newIncome.amount,
-  );
-  incomes.push(newIncome);
-  renderIncomes();
-  updateWealthChart();
-  updateEmptyStates();
-  form.reset();
-  if (form.incomeFrequency) form.incomeFrequency.value = "monthly";
 }
 
-function submitExpenseForm(form: HTMLFormElement) {
-  const newExpense: CashFlow = {
-    name: form.expenseName.value,
-    portfolioIcon: form.querySelector<HTMLInputElement>("[name=portfolioIcon]:checked")?.value || "Auto",
-    amount: parseFloat(form.expenseAmount.value) || 0,
-    frequency: form.expenseFrequency.value,
-    dateAdded: Date.now(),
+function readAsset(fields: EntryFields, previous?: Asset): Asset {
+  const value = parseFloat(fields.text("assetValue"));
+  const rate = fields.amount("assetReturn");
+  const frequency = fields.text("depositFrequency");
+  const originalDeposit = fields.amount("depositAmount");
+  const changed = !previous || value !== Number(previous.value);
+  return {
+    ...previous,
+    ...scheduledFields(fields, "asset", previous),
+    assetKey: previous?.assetKey ?? createAssetKey(),
+    valuationDate: changed ? formatDateForInput(new Date()) : previous.valuationDate,
+    dataSource: changed ? "manual" : previous.dataSource,
+    value, frequency, originalDeposit,
+    depositDay: DEFAULT_DEPOSIT_DAY,
+    monthlyDeposit: monthlyFrom(frequency, originalDeposit),
+    depositLimit: normalizeDepositLimit(fields.text("depositLimit")),
+    cashAtMaturity: fields.checked("cashAtMaturity"),
+    return: rate,
+    lowGrowth: scenarioReturn(fields.text("lowGrowth"), rate),
+    highGrowth: scenarioReturn(fields.text("highGrowth"), rate),
+    annualFeeRate: toNonNegativeNumber(fields.text("assetAnnualFeeRate"), 0),
+    annualFeeCap: toNonNegativeNumber(fields.text("assetAnnualFeeCap"), 0),
+    includeInPassive: fields.checked("includePassive"),
+    excludeNetCashflow: fields.checked("excludeNetCashflow"),
+    taxTreatment: normalizeTaxTreatment(fields.text("assetTaxTreatment")),
   };
-  const explicitExpenseStart = toTimestamp(form.expenseStartDate?.value);
-  newExpense.explicitStartDate = explicitExpenseStart;
-  newExpense.startDate = explicitExpenseStart ?? startOfToday();
-  newExpense.monthlyAmount = monthlyFrom(
-    newExpense.frequency,
-    newExpense.amount,
-  );
-  expenses.push(newExpense);
-  renderExpenses();
-  updateWealthChart();
-  updateEmptyStates();
-  form.reset();
-  if (form.expenseFrequency) form.expenseFrequency.value = "monthly";
 }
 
-function submitLiabilityForm(form: HTMLFormElement) {
-  const newLiab: Liability = {
-    name: form.liabilityName.value,
-    portfolioIcon: form.querySelector<HTMLInputElement>("[name=portfolioIcon]:checked")?.value || "Auto",
-    value: parseFloat(form.liabilityValue.value) || 0,
-    interest: parseFloat(form.liabilityInterest.value) || 0,
-    originalPayment: parseFloat(form.liabilityPaymentAmount.value) || 0,
-    frequency: form.liabilityPaymentFrequency.value,
-    dateAdded: Date.now(),
+function readCashFlow(fields: EntryFields, category: "income" | "expense", previous?: CashFlow): CashFlow {
+  const frequency = fields.text(category + "Frequency");
+  const amount = fields.amount(category + "Amount");
+  return {
+    ...previous,
+    ...scheduledFields(fields, category, previous),
+    frequency, amount, monthlyAmount: monthlyFrom(frequency, amount),
   };
-  newLiab.monthlyPayment = monthlyFrom(
-    newLiab.frequency,
-    newLiab.originalPayment,
-  );
-  const explicitLiabStart = toTimestamp(form.liabilityStartDate?.value);
-  newLiab.explicitStartDate = explicitLiabStart;
-  newLiab.startDate = explicitLiabStart ?? startOfToday();
-  liabilities.push(newLiab);
-  renderLiabilities();
-  updateWealthChart();
-  updateEmptyStates();
-  form.reset();
+}
+
+function readLiability(fields: EntryFields, previous?: Liability): Liability {
+  const frequency = fields.text("liabilityPaymentFrequency");
+  const originalPayment = fields.amount("liabilityPaymentAmount");
+  return {
+    ...previous,
+    ...scheduledFields(fields, "liability", previous),
+    value: fields.amount("liabilityValue"),
+    interest: fields.amount("liabilityInterest"),
+    originalPayment, frequency, monthlyPayment: monthlyFrom(frequency, originalPayment),
+  };
+}
+
+function saveFinancialEntry(form: HTMLFormElement, category: IconCategory, index?: number) {
+  const editing = index !== undefined;
+  const fields = financialFields(form, editing);
+  function commit<T extends ScheduledItem>(entries: T[], build: (previous?: T) => T) {
+    const existing = editing ? entries[index] : undefined;
+    if (editing && !existing) return;
+    const next = build(existing);
+    const labelsOnly = existing && Object.keys(next).every(key =>
+      key === "name" || key === "portfolioIcon" || key === "assetKey" || next[key] === existing[key]);
+    if (existing) {
+      Object.assign(existing, next);
+      closeModal();
+    } else {
+      entries.push(next);
+      form.reset();
+    }
+    refreshFinancialViews(category, labelsOnly);
+  }
+  switch (category) {
+    case "asset": return commit(assets, old => readAsset(fields, old));
+    case "income": return commit(incomes, old => readCashFlow(fields, "income", old));
+    case "expense": return commit(expenses, old => readCashFlow(fields, "expense", old));
+    case "liability": return commit(liabilities, old => readLiability(fields, old));
+  }
 }

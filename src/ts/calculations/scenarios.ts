@@ -60,7 +60,7 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
           }
         }
       }
-      details.push({ id, name: asset.name, ...values, cashFrom, annualRates, grossRates, tax: tax.get(id) });
+      details.push({ id, get name() { return asset.name; }, ...values, cashFrom, annualRates, grossRates, tax: tax.get(id) });
     }
   }
 

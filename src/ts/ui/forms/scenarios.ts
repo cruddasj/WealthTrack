@@ -15,8 +15,7 @@ function submitEventForm(form: HTMLFormElement) {
   if (!ev.name || !Number.isFinite(ev.amount) || !ev.date) return;
   simEvents.push(ev);
   simEvents.sort((a, b) => a.date - b.date);
-  renderEvents();
-  updateEmptyStates();
+  refreshFinancialViews("event");
   form.reset();
   if (form.eventDirection) form.eventDirection.value = "gain";
 }

@@ -77,16 +77,9 @@ window.addEventListener("load", () => {
   setupTaxControls();
 
   buildAssetHeader();
-  renderAssets();
-  renderIncomes();
-  renderExpenses();
-  renderLiabilities();
-  renderEvents();
-  renderSnapshots();
-  updateEmptyStates();
+  refreshFinancialViews("profile");
   renderProfileOptions();
   updateFireFormInputs();
-  refreshFireProjection();
 
   setupProfileActions();
   setupInflationForm();
@@ -98,7 +91,6 @@ window.addEventListener("load", () => {
       "hidden",
       assets.length > 0 || liabilities.length > 0,
     );
-  updatePassiveIncome();
 
   const toggleMenu = setupMenu();
   setupMobileComparison();
@@ -134,7 +126,6 @@ window.addEventListener("load", () => {
   setupStressPicker();
   setupPortfolioControls();
   restoreInitialView();
-  updateFuturePortfolioCard();
 });
 
 if ("serviceWorker" in navigator) {

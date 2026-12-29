@@ -5,9 +5,9 @@ function drawForecast(data: ForecastResult, end: number, hits: number[]) {
   // The first projected point can already include hypothetical events.
   // Use actual balances for assets, signed opening debts and zero for future flows.
   const balances = assetDetails.map((row, i) => ({
-    ...row, today: i < assets.length ? calculateCurrentValue(assets[i]) : row.isLiability ? row.base[0] : 0,
+    ...row, get name() { return row.name; }, today: i < assets.length ? calculateCurrentValue(assets[i]) : row.isLiability ? row.base[0] : 0,
   }));
-  const tooltipRows = balances.slice(0, assets.length).sort((a, b) =>
+  const tooltipRows = () => balances.slice(0, assets.length).sort((a, b) =>
     (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }),
   ).concat(balances.slice(assets.length));
 
@@ -61,7 +61,7 @@ function drawForecast(data: ForecastResult, end: number, hits: number[]) {
         if ($("forecastSheet").open) return;
         const hits = chart.getElementsAtEventForMode(event, "nearest", { intersect: true }, true);
         const hit = hits.find(item => item.datasetIndex === 1) || hits.find(item => item.datasetIndex < 3);
-        if (hit) showForecastSheet(chart, hit, tooltipRows, currentBaseline);
+        if (hit) showForecastSheet(chart, hit, tooltipRows(), currentBaseline);
       },
       layout: { padding: { top: 10, right: 8 } },
       scales: {
@@ -126,7 +126,7 @@ function drawForecast(data: ForecastResult, end: number, hits: number[]) {
                 : dataset.label.includes("High")
                   ? "high"
                   : "base";
-              const lines = tooltipRows
+              const lines = tooltipRows()
                 .filter(row => dataIndex < (row.cashFrom ?? Infinity) &&
                   (!row.isMaturedCash || row[scenario][dataIndex] !== 0))
                 .map(row => `  ${row.name}: ${fmtCurrency(row[scenario][dataIndex])}`);
@@ -151,7 +151,7 @@ function drawForecast(data: ForecastResult, end: number, hits: number[]) {
     if (datasetIndex == null) return;
     const { min, max } = chart.scales.x;
     const index = chart.data.datasets[datasetIndex].data.findIndex(p => +p.x >= min && +p.x <= max);
-    if (index >= 0) showForecastSheet(chart, { datasetIndex, index }, tooltipRows, currentBaseline);
+    if (index >= 0) showForecastSheet(chart, { datasetIndex, index }, tooltipRows(), currentBaseline);
   };
   adaptChartToZoom(wealthChart);
   updateChartTheme();

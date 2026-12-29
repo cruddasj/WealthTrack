@@ -15,6 +15,9 @@ function updateWealthChart() {
   if (!hasData) {
     invalidateGoalForecast();
     clearWealthChart();
+    updateFuturePortfolioCard();
+    updateInflationImpactCard();
+    updateFireForecastCard();
     updateForecastRecommendationsCard();
     refreshFireProjection();
     return;
