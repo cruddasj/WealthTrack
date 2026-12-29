@@ -1,6 +1,13 @@
 # WealthTrack backup format v1
 
-Use Settings & Data to export selected profiles. Each file is a complete backup of those profiles. Importing adds copies or replaces all local profiles after review. A partial file will not update individual balances in place.
+Use Settings & Data to export selected profiles. Each file is a complete backup of those profiles. Importing defaults to adding copies. You can also update existing profiles or replace all local profiles after review.
+
+## Review and recovery
+
+- **Update existing profiles** matches a versioned backup by profile ID and asset key. Only newer dated balances are preselected. Check undated, older and same-date valuations yourself. You can choose new assets, growth and fees, contributions and new snapshots separately. Matching names with different IDs indicate separate assets. Renames, local-only records, existing snapshots, other financial inputs and settings stay unchanged.
+- The review shows net worth today using each profile’s assets and outstanding debts. The selected result reflects only the changes you tick. A backup date is not a valuation date.
+- **Replace all** removes all local profiles and restores just the selected profiles. Use add or replace for older backups without stable IDs.
+- Before an update or replacement, WealthTrack keeps one previous copy of all profiles, the active selection and font in browser storage on this device. This local copy is unencrypted even when the import file has a password. If it cannot be saved the import stops. In **Settings & Data → Import Data**, undo restores the full copy and discards subsequent edits. Removing the recovery point leaves current data alone. Export separately before clearing browser data or resetting the app.
 
 ## Validate locally
 

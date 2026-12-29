@@ -2,6 +2,11 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Review backup balances, assumptions and snapshots before updating selected assets or replacing profiles. Undo the last update or replacement on this device.
+- The Portfolio Allocation total and asset count stay visible when hovering over the chart on desktop.
+
 ## 1.2.33 - 2026-12-29
 
 - Overview and Financial Inputs shortcut cards now highlight consistently on desktop when hovered or focused with the keyboard.

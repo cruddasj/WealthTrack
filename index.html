@@ -1416,6 +1416,7 @@
             <div class="chart-container allocation-ring">
               <canvas id="assetBreakdownChart" aria-label="Share of total assets by account"></canvas>
               <div id="allocationCentre" class="allocation-centre"></div>
+              <div id="allocationTooltip" hidden></div>
               <p id="noAssetMessage" class="text-center">Add an asset to see your breakdown.</p>
             </div>
             <div id="assetBreakdownTableContainer">
@@ -2652,7 +2653,7 @@
           </h3>
           <div class="card-body flex flex-col">
             <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
-              Add selected profiles from a backup. You can review the changes before importing.
+              Add copies, update selected assets and snapshots, or replace all profiles. Review changes before importing.
             </p>
             <div>
               <label for="importFile" class="form-label">Select File</label>
@@ -2730,6 +2731,7 @@
               <label class="form-label" for="importMode">How to import</label>
               <select id="importMode" class="input-field mb-4">
                 <option value="add">Keep existing profiles and add copies</option>
+                <option value="merge">Update existing profiles</option>
                 <option value="replace">Replace all profiles on this device</option>
               </select>
               <button
@@ -2747,6 +2749,15 @@
                 </svg>
                 Review import
               </button>
+            </div>
+            <div id="importRecovery" hidden class="mt-6">
+              <h4 class="font-semibold">Last update or replacement</h4>
+              <p id="importRecoverySummary" class="my-2 text-sm"></p>
+              <p class="mb-3 text-sm">One previous copy is stored on this device. Undo replaces all profiles and discards later changes.</p>
+              <div class="action-group">
+                <button id="undoImport" class="btn btn-blue btn-block">Undo last import</button>
+                <button id="removeRecovery" class="btn btn-gray btn-block">Remove recovery point</button>
+              </div>
             </div>
           </div>
         </div>
