@@ -1,5 +1,13 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Review backup balances, assumptions and snapshots before updating selected assets or replacing profiles. Undo the last update or replacement on this device.",
+      "The Portfolio Allocation total and asset count stay visible when hovering over the chart on desktop."
+    ]
+  },
+  {
     "version": "1.2.33",
     "date": "2026-12-29",
     "changes": [

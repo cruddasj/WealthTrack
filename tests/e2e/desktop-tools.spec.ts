@@ -105,6 +105,26 @@ test('allocation rows sit beside the chart and highlight the matching segment', 
   const active = () => ring.evaluate(el => (window as any).Chart.getChart(el).getActiveElements().map((p: { index: number }) => p.index));
   const bounds = (await ring.boundingBox())!;
   expect((await rows.first().boundingBox())!.x).toBeGreaterThan(bounds.x + bounds.width);
+  await ring.scrollIntoViewIfNeeded();
+  await expect.poll(() => ring.evaluate(el => {
+    const arc = (window as any).Chart.getChart(el).getDatasetMeta(0).data[0];
+    return arc.outerRadius > 0 && arc.endAngle === arc.getProps(['endAngle'], true).endAngle;
+  })).toBe(true);
+  const point = await ring.evaluate(el => {
+    const arc = (window as any).Chart.getChart(el).getDatasetMeta(0).data[0];
+    return arc.getCenterPoint(true);
+  });
+  await ring.hover({ position: point });
+  const centre = page.locator('#allocationCentre');
+  const tooltip = page.locator('#allocationTooltip');
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText('Savings');
+  await expect(centre).toBeVisible();
+  await expect(centre).toHaveText('Total£3,000.002 assets');
+  const box = (await centre.boundingBox())!;
+  expect(box.y + box.height).toBeLessThan((await tooltip.boundingBox())!.y);
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
   await rows.first().hover();
   await expect.poll(active).toEqual([0]);
   await page.mouse.move(0, 0);

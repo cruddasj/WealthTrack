@@ -224,3 +224,91 @@ test('legacy profiles without IDs keep the reviewed selection', async ({ page })
   await expect(page.locator('.import-review li')).toHaveCount(1);
   await expect(page.locator('.import-review li')).toContainText('Keep');
 });
+
+test('preview selected changes, merge by ID and undo after a reload', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('wealthtrack:profiles')!));
+  const example = JSON.parse(fs.readFileSync('examples/financial-import.json', 'utf8'));
+  const local = { ...example.profiles[0], name: 'Local' };
+  await page.evaluate(profile => localStorage.setItem('wealthtrack:profiles', JSON.stringify([profile])), local);
+  await page.reload();
+  const original = await read();
+  const incoming = example.profiles[0];
+  incoming.assets[0] = { ...incoming.assets[0], name: 'Other name', value: 250, return: 3.5, valuationDate: '2026-01-02' };
+  incoming.snapshots = [{ name: 'January', date: '2026-01-01T00:00:00Z', value: 100, assets: [{ name: 'Saver', value: 100 }] }];
+  await page.click('nav [data-target="settings"]');
+  await expandCard(page, 'Import Data');
+  await page.setInputFiles('#importFile', {
+    name: 'merge.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(example)),
+  });
+  await expect(page.locator('#importProfileOptions')).toContainText('Example');
+  await page.selectOption('#importMode', 'merge');
+  await page.click('[data-action="import-data"]');
+  const review = page.locator('.import-review');
+  await expect(review).toContainText('WealthTrack 1.2.28');
+  await expect(review).toContainText('After selection £250.00');
+  await expect(review.getByRole('checkbox', { name: /Growth/ })).not.toBeChecked();
+  await review.getByRole('checkbox', { name: /January/ }).check();
+  expect(await read()).toEqual(original);
+  await page.click('#modal [data-confirm]');
+  await page.click('#modal [data-ok]');
+  expect((await read())[0]).toMatchObject({ name: 'Local', assets: [{ name: 'Example saver', value: 250, return: 3 }],
+    snapshots: [{ name: 'January' }] });
+  await page.reload();
+  await page.click('nav [data-target="settings"]');
+  await expandCard(page, 'Import Data');
+  await expect(page.locator('#importRecoverySummary')).toContainText('2 changes applied');
+  await page.click('#undoImport');
+  await page.click('#modal [data-confirm]');
+  await expect.poll(read).toEqual(original);
+  expect(await page.evaluate(() => localStorage.getItem('wealthtrack:importRecovery'))).toBeNull();
+});
+
+test('a failed recovery write prevents replacement', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  await page.click('nav [data-target="settings"]');
+  await expandCard(page, 'Import Data');
+  await page.setInputFiles('#importFile', 'examples/financial-import.json');
+  await expect(page.locator('#importProfileOptions')).toContainText('Example');
+  await page.selectOption('#importMode', 'replace');
+  await page.click('[data-action="import-data"]');
+  const original = await page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === 'wealthtrack:importRecovery') throw new DOMException('Full', 'QuotaExceededError');
+      set.call(this, name, value);
+    };
+    return localStorage.getItem('wealthtrack:profiles');
+  });
+  await page.click('#modal [data-confirm]');
+  await expect(page.locator('#modal')).toContainText('No changes made');
+  expect(await page.evaluate(() => localStorage.getItem('wealthtrack:profiles'))).toBe(original);
+});
+
+test('on a phone, replacement saves a removable recovery point without affecting the restored profile', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await setupE2ETest(page);
+  await page.goto('/');
+  await page.evaluate(() => (window as any).navigateTo('settings'));
+  await expandCard(page, 'Import Data');
+  await page.setInputFiles('#importFile', 'examples/financial-import.json');
+  await expect(page.locator('#importProfileOptions')).toContainText('Example');
+  await page.selectOption('#importMode', 'replace');
+  await page.click('[data-action="import-data"]');
+  await expect(page.locator('.import-review')).toContainText('Removed profiles: Default');
+  expect(await page.locator('.import-review').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.click('#modal [data-confirm]');
+  await page.click('#modal [data-ok]');
+  await page.evaluate(() => (window as any).navigateTo('settings'));
+  await expandCard(page, 'Import Data');
+  await page.click('#removeRecovery');
+  await page.click('#modal [data-confirm]');
+  await expect(page.locator('#importRecovery')).toBeHidden();
+  const result = await page.evaluate(() => ({
+    recovery: localStorage.getItem('wealthtrack:importRecovery'),
+    name: JSON.parse(localStorage.getItem('wealthtrack:profiles')!)[0].name,
+  }));
+  expect(result).toEqual({ recovery: null, name: 'Example' });
+});

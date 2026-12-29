@@ -34,8 +34,8 @@ function showConfirm(message, onConfirm) {
   const tpl = document.importNode($("tpl-confirm").content, true);
   tpl.querySelector("[data-text]").textContent = message;
   tpl.querySelector("[data-confirm]").onclick = () => {
-    onConfirm();
     closeModal();
+    onConfirm();
   };
   tpl.querySelector("[data-cancel]").onclick = closeModal;
   openModalNode(tpl);

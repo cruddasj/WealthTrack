@@ -10,6 +10,8 @@ function renderAssetBreakdownChart() {
   const tableContainer = $("assetBreakdownTableContainer");
   const centre = $("allocationCentre");
   const legend = $("assetBreakdownLegend");
+  const tooltip = $("allocationTooltip");
+  if (tooltip) tooltip.hidden = true;
   if (centre) centre.hidden = !has;
   if (tableContainer) tableContainer.hidden = !has;
   if (!has) {
@@ -35,9 +37,18 @@ function renderAssetBreakdownChart() {
     type: "doughnut",
     plugins: [{
       id: "allocationCentre",
+      beforeTooltipDraw() {
+        // The desktop label is positioned outside the centre text.
+        if (tooltip && window.innerWidth >= 768) return false;
+      },
       afterDraw(chart) {
-        // Allow the canvas tooltip to occupy the centre of the ring.
-        if (centre) centre.hidden = !!chart.tooltip?.opacity;
+        const desktop = tooltip && window.innerWidth >= 768;
+        const point = chart.tooltip?.opacity && chart.tooltip.dataPoints?.[0];
+        if (centre) centre.hidden = !desktop && !!point;
+        if (tooltip) {
+          tooltip.hidden = !desktop || !point;
+          if (!tooltip.hidden) tooltip.textContent = pieTooltip(point);
+        }
       },
     }],
     data: {

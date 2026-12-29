@@ -1,4 +1,5 @@
 function setupBackupPicker() {
+  renderImportRecovery();
   const importInput = $("importFile");
   if (importInput)
     on(importInput, "change", (e) => {
@@ -94,7 +95,7 @@ function handleImportData() {
       const chosen = parsed.profiles.filter((_, index) =>
         !selectedIds || selectedIds.includes(String(index)));
       if (!chosen.length) return showAlert("Select at least one profile to import.");
-      reviewImport(chosen, parsed.activeProfileId, parsed.font);
+      reviewImport(chosen, parsed);
     } catch (err) {
       console.error(err);
       showAlert(

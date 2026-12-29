@@ -53,5 +53,5 @@ function parseImportPayload(rawContent, password) {
   if ("schemaVersion" in data) checkBackupMetadata(data);
   const parsed = prepareImportedProfiles(data);
   for (const profile of parsed.profiles) prepareAssetMetadata(profile.assets, "imported");
-  return parsed;
+  return { ...parsed, appVersion: data.appVersion, exportedAt: data.exportedAt, versioned: data.schemaVersion === BACKUP_VERSION };
 }

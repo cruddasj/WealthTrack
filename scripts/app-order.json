@@ -10,6 +10,8 @@
   "services/backup/validation",
   "services/backup/import",
   "services/backup/export",
+  "services/backup/merge",
+  "services/backup/recovery",
   "services/import",
   "calculations/schedules",
   "services/demo",

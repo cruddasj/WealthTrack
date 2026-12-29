@@ -41,6 +41,13 @@ function checkBackupMetadata(data) {
     ids.add(String(profile.id));
     for (const asset of profile.assets) {
       const date = asset.valuationDate;
+      const numbers = ["originalDeposit", "lowGrowth", "return", "highGrowth", "annualFeeRate", "annualFeeCap"];
+      if (numbers.some(key => asset[key] !== undefined && !Number.isFinite(asset[key])) ||
+          (asset.frequency != null && !["none", "monthly", "quarterly", "yearly"].includes(asset.frequency)) ||
+          (asset.depositLimit != null && (!Number.isSafeInteger(asset.depositLimit) || asset.depositLimit < 1)) ||
+          ["cashAtMaturity", "excludeNetCashflow"].some(key => key in asset && typeof asset[key] !== "boolean")) {
+        throw new BackupFormatError("Invalid growth, fee or contribution settings for " + asset.name + ".");
+      }
       if (typeof asset.assetKey !== "string" || !assetKeyPattern.test(asset.assetKey) ||
           keys.has(asset.assetKey.toLowerCase()) || typeof asset.name !== "string" ||
           !Number.isFinite(asset.value) || !["manual", "imported", "unknown"].includes(asset.dataSource) ||
