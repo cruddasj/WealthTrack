@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.2.33 - 2026-12-29
 
 - Overview and Financial Inputs shortcut cards now highlight consistently on desktop when hovered or focused with the keyboard.
 - Desktop dialog buttons now fill the row, with paired actions sharing the space equally.
