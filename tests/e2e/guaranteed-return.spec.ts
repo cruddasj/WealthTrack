@@ -1,5 +1,18 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { setupE2ETest, expandCard } from './test-helpers';
+
+async function checkGrowthSwitches(form: Locator) {
+  const labels = form.locator('.growth-toggle');
+  await expect(labels).toHaveCount(2);
+  for (const label of await labels.all()) {
+    await expect(label.locator('.toggle-track')).toBeVisible();
+    expect(await label.evaluate(el => {
+      const text = el.querySelector('.form-label')!.getBoundingClientRect();
+      const track = el.querySelector('.toggle-track')!.getBoundingClientRect();
+      return track.top > text.bottom && Math.abs(track.left - text.left) < 1;
+    })).toBe(true);
+  }
+}
 
 test('a guaranteed rate is editable and moves into projected income after expiry', async ({ page }) => {
   await setupE2ETest(page);
@@ -7,7 +20,9 @@ test('a guaranteed rate is editable and moves into projected income after expiry
   await expandCard(page, /^Assets$/);
   await page.fill('#assetName', 'Fixed saver');
   await page.fill('#assetValue', '10000');
-  await page.click('#guaranteeEnabled + .toggle-track');
+  await checkGrowthSwitches(page.locator('#assetForm'));
+  await page.getByText('Guaranteed return', { exact: true }).click();
+  await expect(page.locator('#guaranteeEnabled')).toBeChecked();
   await expect(page.locator('#assetReturn')).toBeHidden();
   await expect(page.locator('#assetForm [data-single-rate] + span')).toBeHidden();
   await page.click('#assetForm button[type=submit]');
@@ -25,6 +40,7 @@ test('a guaranteed rate is editable and moves into projected income after expiry
   await expect(page.locator('#editGuaranteeRate')).toHaveValue('5');
   await expect(page.locator('#editGuaranteeUntil')).toHaveValue(year + '-12-31');
   await page.click('#modal [data-after-term]');
+  await checkGrowthSwitches(page.locator('#modal'));
   await expect(page.locator('#editAssetReturn')).toHaveValue('0');
   await page.fill('#editLowGrowth', '2');
   await page.fill('#editAssetReturn', '3');
@@ -75,6 +91,7 @@ test('mobile users can remove a guarantee without losing the existing assumption
   })).toBe(true);
   await row.locator('[data-action="edit-asset"]').click();
   await page.click('#editGuaranteeEnabled + .toggle-track');
+  await checkGrowthSwitches(page.locator('#modal'));
   await expect(page.locator('#editGuaranteeUntil')).toBeHidden();
   await expect(page.locator('#editAssetReturn')).toHaveValue('2');
   await page.click('#modal button[type=submit]');
@@ -83,4 +100,19 @@ test('mobile users can remove a guarantee without losing the existing assumption
   await expandCard(page, 'Estimated Passive Income');
   await expect(page.locator('#guaranteedMonthly')).toHaveText('£0.00');
   await expect(page.locator('#projectedMonthly')).toHaveText('£40.00');
+});
+
+test('mobile growth labels sit above their switches and toggle them on tap', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await expandCard(page, /^Assets$/);
+  await page.click('#inputAdd');
+  const form = page.locator('#assetForm');
+  await checkGrowthSwitches(form);
+  await form.getByText('Use the same rate for all scenarios').click();
+  await expect(form.locator('[data-single-rate]')).toBeChecked();
+  await expect(page.locator('#lowGrowth')).toBeHidden();
+  await form.getByText('Guaranteed return', { exact: true }).click();
+  await expect(page.locator('#guaranteeRate')).toBeVisible();
 });

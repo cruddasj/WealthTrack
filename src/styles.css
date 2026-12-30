@@ -685,6 +685,10 @@ html.dark:not(.theme-inverted):not(.theme-glass) .input-field {
   cursor: pointer;
   user-select: none;
 }
+.dark-mode-toggle.growth-toggle {
+  flex-direction: column;
+  align-items: flex-start;
+}
 .dark-mode-toggle input[type="checkbox"]:not(.sr-only) {
   display: none;
 }

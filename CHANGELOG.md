@@ -4,7 +4,7 @@ All notable changes to WealthTrack will be documented in this file. This project
 
 ## [NEXT_VERSION] - [NEXT_DATE]
 
-- Set a guaranteed rate and end date for an asset. Forecasts use the fixed rate during the term, and Estimated Passive Income shows guaranteed and projected earnings separately. Asset badges now use coins and shield icons and stack below the name on mobile.
+- Set a guaranteed rate and end date for an asset. Forecasts use the fixed rate during the term, and Estimated Passive Income shows guaranteed and projected earnings separately. Asset badges now use coins and shield icons and stack below the name on mobile. Growth labels sit above their switches when adding or editing assets.
 
 ## 1.2.35 - 2026-12-30
 

@@ -492,10 +492,10 @@
             <details class="entry-options" id="returns" open>
               <summary>Growth assumptions<small></small></summary>
               <div class="grid gap-4 mt-4">
-                  <label class="dark-mode-toggle col-span-full gap-3 text-sm">
+                  <label class="dark-mode-toggle growth-toggle col-span-full">
+                    <span class="form-label">Use the same rate for all scenarios</span>
                     <input type="checkbox" data-single-rate class="sr-only" />
                     <span class="toggle-track shrink-0"><span class="toggle-thumb"></span></span>
-                    Use the same rate for all scenarios
                   </label>
                   <div>
                     <label for="lowGrowth" class="form-label required-label">
@@ -2880,10 +2880,10 @@
 
     <template id="tpl-guarantee">
       <div class="col-span-full">
-        <label class="dark-mode-toggle gap-3 text-sm">
+        <label class="dark-mode-toggle growth-toggle">
+          <span class="form-label">Guaranteed return</span>
           <input type="checkbox" data-guaranteed class="sr-only" />
           <span class="toggle-track shrink-0"><span class="toggle-thumb"></span></span>
-          Guaranteed return
         </label>
         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Use for a rate your provider guarantees until a specific date.</p>
         <div data-term hidden>
@@ -2983,10 +2983,10 @@
           </div>
           <fieldset class="sm:col-span-2 grid gap-4 sm:grid-cols-3 min-w-0">
             <legend class="font-semibold mb-2">Growth assumptions</legend>
-            <label class="dark-mode-toggle col-span-full gap-3 text-sm">
+            <label class="dark-mode-toggle growth-toggle col-span-full">
+              <span class="form-label">Use the same rate for all scenarios</span>
               <input type="checkbox" data-single-rate class="sr-only" />
               <span class="toggle-track shrink-0"><span class="toggle-thumb"></span></span>
-              Use the same rate for all scenarios
             </label>
             <div>
               <label for="editLowGrowth" class="form-label required-label">Low Growth (%)</label>
