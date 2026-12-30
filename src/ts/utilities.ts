@@ -270,13 +270,13 @@ function getAllowanceFromTaxCode(code: string) {
   return match ? Number(match[1]) * 10 : 12570;
 }
 
-function formatGrossNetRate(gross: number, net: number) {
+function formatGrossNetRate(gross: number, net: number, separator = ", ") {
   const grossNum = Number.parseFloat(String(gross));
   const netNum = Number.parseFloat(String(net));
   if (!Number.isFinite(grossNum)) return "0%";
   if (!Number.isFinite(netNum)) return formatPercent(grossNum);
   if (formatPercent(grossNum) === formatPercent(netNum)) return formatPercent(grossNum);
-  return `${formatPercent(grossNum)} gross, ${formatPercent(netNum)} after tax`;
+  return `${formatPercent(grossNum)} gross${separator}${formatPercent(netNum)} after tax`;
 }
 
 // The provider's last guaranteed date is inclusive in the user's calendar.

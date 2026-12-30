@@ -4,6 +4,34 @@ function entryIcon(category: IconCategory, entry: ScheduledItem, index: number) 
   return `<i class="row-icon fa-solid fa-${icon}" aria-hidden="true" style="--slice:${portfolioColour(index)}"></i>`;
 }
 
+function assetReturnCards(asset: Asset, detail) {
+  const rates = [
+    { key: "low", label: "Low" },
+    { key: "base", label: "Expected" },
+    { key: "high", label: "High" },
+  ].map(({ key, label }) => {
+    const gross = getGrossRate(asset, key);
+    const net = detail?.[key]?.netRate ?? gross;
+    return { label, gross, net, text: formatGrossNetRate(gross, net, " · ") };
+  });
+  const [first] = rates;
+  const single = rates.every(rate => rate.gross === first.gross);
+  const desktop = rates.map(({ label, gross, net }) =>
+    `<span><span class="text-xs text-gray-500 dark:text-gray-400">${label === "Expected" ? "Exp" : label}:</span> ${formatGrossNetRate(gross, net)}</span>`
+  ).join("");
+  const card = (label: string, text: string) =>
+    `<span class="return-card"><span class="text-gray-500 dark:text-gray-400">${label}</span>${text}</span>`;
+  // A shared gross rate can still use different amounts of the tax allowance.
+  const mobile = single
+    ? card("Annual return", rates.every(rate => rate.text === first.text)
+      ? first.text
+      : formatPercent(first.gross) + " gross" + rates.map(rate =>
+        `<span class="block">${rate.label}: ${formatPercent(rate.net)} after tax</span>`).join(""))
+    : rates.map(rate => card(rate.label, rate.text)).join("");
+  return `<span class="hidden md:inline-flex items-center gap-4 whitespace-nowrap">${desktop}</span>
+    <span class="grid gap-2 md:hidden">${mobile}</span>`;
+}
+
 function renderAssets() {
   const tableBody = $("assetTableBody");
   const tableContainer = tableBody.closest(".overflow-x-auto");
@@ -64,25 +92,14 @@ function renderAssets() {
         }
       }
       const detail = taxDetails.get(asset.dateAdded);
-      const lowGross = getGrossRate(asset, "low");
-      const baseGross = getGrossRate(asset, "base");
-      const highGross = getGrossRate(asset, "high");
-      const lowNet = detail?.low?.netRate ?? lowGross;
-      const baseNet = detail?.base?.netRate ?? baseGross;
-      const highNet = detail?.high?.netRate ?? highGross;
-      const growthLines =
-        '<span class="inline-flex items-center gap-4 whitespace-nowrap">' +
-        `<span><span class="text-xs text-gray-500 dark:text-gray-400">Low:</span> ${formatGrossNetRate(lowGross, lowNet)}</span>` +
-        `<span><span class="text-xs text-gray-500 dark:text-gray-400">Exp:</span> ${formatGrossNetRate(baseGross, baseNet)}</span>` +
-        `<span><span class="text-xs text-gray-500 dark:text-gray-400">High:</span> ${formatGrossNetRate(highGross, highNet)}</span>` +
-        "</span>";
+      const growthLines = assetReturnCards(asset, detail);
       const taxInfo = describeAssetTax(asset);
       return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-asset" data-index="${originalIndex}">
     <td class="px-6 py-3 whitespace-nowrap align-middle"><span class="asset-title">${entryIcon("asset", asset, ranks.get(asset))}<span>${asset.name}</span></span>${badges}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${startCell}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle font-semibold">${fmtCurrency(currentValue)}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${depositText}</td>
-    <td class="px-6 py-3 whitespace-nowrap align-middle">${growthLines}</td>
+    <td class="px-6 py-3 whitespace-nowrap align-middle asset-returns">${growthLines}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${taxInfo}</td>
     <td class="px-6 py-3 whitespace-nowrap text-right text-sm font-medium flex items-center gap-2">
       <button data-action="edit-asset" data-index="${originalIndex}" class="btn-icon" title="Edit Asset">
