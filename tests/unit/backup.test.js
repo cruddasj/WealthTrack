@@ -171,3 +171,30 @@ describe('import recovery policy', () => {
     expect(storage.removeItem).not.toHaveBeenCalled();
   });
 });
+
+test('guarantees survive export and require explicit approval to remove on update', () => {
+  const profile = parse(example).profiles[0];
+  const term = { rate: 4.5, until: '2028-02-29' };
+  profile.assets[0].guarantee = term;
+  const backup = app.serializeBackup([profile], profile.id, 'Open Sans', '');
+  expect(checkBackup(JSON.parse(backup))).toBeNull();
+  const local = app.parseImportPayload(backup, '').profiles[0];
+  expect(local.assets[0].guarantee).toEqual(term);
+  const incoming = parse(example).profiles[0];
+  expect(app.importChanges(local, incoming).changes).toHaveLength(0);
+  incoming.assets[0].guarantee = null;
+  const { changes } = app.importChanges(local, incoming);
+  expect(changes).toHaveLength(1);
+  expect(changes[0].selected).toBe(false);
+  changes[0].selected = true;
+  expect(app.applyImportChanges(local, changes).assets[0].guarantee).toBeNull();
+});
+
+test.each([
+  { rate: 5 }, { rate: -1, until: '2027-05-01' }, { rate: 0, until: '2027-02-29' },
+])('invalid guaranteed terms fail schema validation and import: %j', guarantee => {
+  const data = JSON.parse(JSON.stringify(example));
+  data.profiles[0].assets[0].guarantee = guarantee;
+  expect(checkBackup(data)).toBeTruthy();
+  expect(() => parse(data)).toThrow(/guaranteed return/);
+});

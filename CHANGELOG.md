@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Set a guaranteed rate and end date for an asset. Forecasts use the fixed rate during the term, and Estimated Passive Income shows guaranteed and projected earnings separately.
+
 ## 1.2.35 - 2026-12-30
 
 - Simplified how WealthTrack calculates totals, shows income and expenses, captures snapshots and handles backup reviews and recovery.

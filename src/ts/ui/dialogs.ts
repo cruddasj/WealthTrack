@@ -107,7 +107,7 @@ function showEditAsset(index) {
   tpl.querySelector("#editAssetReturn").value = asset.return;
   tpl.querySelector("#editLowGrowth").value = asset.lowGrowth;
   tpl.querySelector("#editHighGrowth").value = asset.highGrowth;
-  setupGrowthRates(tpl.querySelector("#editAssetFormModal"));
+  setupGrowthRates(tpl.querySelector("#editAssetFormModal"), asset);
   const editAssetFee = tpl.querySelector("#editAssetAnnualFeeRate");
   if (editAssetFee) editAssetFee.value = getAnnualAssetFeeRate(asset);
   const editAssetFeeCap = tpl.querySelector("#editAssetAnnualFeeCap");
@@ -288,17 +288,11 @@ function sortAssetsForView(list) {
       case "deposit":
         return ((a.originalDeposit || 0) - (b.originalDeposit || 0)) * dir;
       case "return": {
-        const al = a.lowGrowth ?? a.return ?? 0;
-        const bl = b.lowGrowth ?? b.return ?? 0;
-        if (al !== bl) return (al - bl) * dir; // primary: low growth
-
-        const ae = a.return ?? 0;
-        const be = b.return ?? 0;
-        if (ae !== be) return (ae - be) * dir; // secondary: expected
-
-        const ah = a.highGrowth ?? a.return ?? 0;
-        const bh = b.highGrowth ?? b.return ?? 0;
-        return (ah - bh) * dir; // tertiary: high growth
+        for (const key of ["low", "base", "high"]) {
+          const diff = getGrossRate(a, key) - getGrossRate(b, key);
+          if (diff) return diff * dir;
+        }
+        return 0;
       }
       case "tax": {
         const at = normalizeTaxTreatment(a.taxTreatment);

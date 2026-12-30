@@ -1429,7 +1429,7 @@
         <div class="card" id="passiveIncomeCard">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">Estimated Passive Income</h3>
           <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
-            See how much your selected assets could earn after tax, based on their expected returns. Choose a date to estimate future earnings. Growth in value may not be paid out as cash.
+            See what your selected assets could earn after tax and fees. Guaranteed income uses rates fixed on your chosen date. Projected income uses your other return assumptions. Growth may not be paid out as cash.
           </p>
           <div class="mb-4">
             <label for="passiveIncomeDate" class="form-label"
@@ -1499,6 +1499,10 @@
             >
               <h4 class="text-md font-medium text-gray-700 dark:text-gray-300">Daily</h4>
               <span id="passiveDaily" class="text-3xl font-bold">£0</span>
+              <div class="income-split">
+                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed</span><strong id="guaranteedDaily"></strong>
+                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Projected</span><strong id="projectedDaily"></strong>
+              </div>
             </div>
             <div
               class="flex flex-col items-center justify-center gap-1 p-4 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 stat-box"
@@ -1507,6 +1511,10 @@
               <span id="passiveWeekly" class="text-3xl font-bold"
                 >£0</span
               >
+              <div class="income-split">
+                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed</span><strong id="guaranteedWeekly"></strong>
+                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Projected</span><strong id="projectedWeekly"></strong>
+              </div>
             </div>
             <div
               class="flex flex-col items-center justify-center gap-1 p-4 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 stat-box"
@@ -1515,11 +1523,15 @@
               <span id="passiveMonthly" class="text-3xl font-bold"
                 >£0</span
               >
+              <div class="income-split">
+                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed</span><strong id="guaranteedMonthly"></strong>
+                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Projected</span><strong id="projectedMonthly"></strong>
+              </div>
             </div>
           </div>
+          <div id="incomeShare" hidden class="mt-4" aria-hidden="true"><div></div></div>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">
-            Excludes new contributions; shows growth from appreciation only,
-            using your selected date when provided.
+            These are annualised estimates at the selected date, excluding new deposits. Only the rate is guaranteed, and only until its end date. Actual payments may differ.
           </p>
         </div>
       </div>
@@ -2865,6 +2877,32 @@
         </div>
       </div>
     </main>
+
+    <template id="tpl-guarantee">
+      <div class="col-span-full">
+        <label class="dark-mode-toggle gap-3 text-sm">
+          <input type="checkbox" data-guaranteed class="sr-only" />
+          <span class="toggle-track shrink-0"><span class="toggle-thumb"></span></span>
+          Guaranteed return
+        </label>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Use for a rate your provider guarantees until a specific date.</p>
+        <div data-term hidden>
+          <div class="grid sm:grid-cols-2 gap-4 mt-4">
+            <label class="form-label"><span class="required-label">Guaranteed annual return (%)</span>
+              <input type="number" data-fixed-rate min="0" step="any" required disabled class="input-field mt-1" placeholder="e.g. 5" />
+            </label>
+            <label class="form-label"><span class="required-label">Guaranteed until</span>
+              <input type="date" data-fixed-end required disabled class="input-field mt-1" />
+            </label>
+          </div>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">All scenarios use this rate through the selected date. Moving to cash after the final deposit stops growth even if the guarantee ends later.</p>
+          <button type="button" data-after-term class="mt-3 text-sm font-semibold" aria-expanded="false">
+            <i class="fa-solid fa-chevron-right mr-2" aria-hidden="true"></i>After the guarantee ends
+          </button>
+          <p data-after-rates class="text-sm mt-1"></p>
+        </div>
+      </div>
+    </template>
 
     <template id="tpl-alert">
       <div class="text-center">

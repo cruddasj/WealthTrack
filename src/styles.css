@@ -1093,7 +1093,7 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   .row-table thead th:not(:first-child, .summary-heading),
   .row-table .row-sort + thead,
   .fold-row:not(.row-open) :is([data-field], .row-actions),
-  .fold-row:not(.row-open) .passive-badge {
+  .fold-row:not(.row-open) :is(.passive-badge, .guarantee-badge) {
     display: none;
   }
   .row-table .summary-heading { text-align: right; padding-right: 1.75rem; }
@@ -1107,7 +1107,7 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
     grid-row: 1;
   }
   .fold-row .row-name { grid-column: 1; text-align: left; }
-  .row-open .passive-badge {
+  .row-open :is(.passive-badge, .guarantee-badge) {
     display: block;
     width: fit-content;
     max-width: 100%;
@@ -1661,4 +1661,27 @@ html.dark:not(.theme-inverted):not(.theme-glass) #overviewCards button:first-chi
   #modal-body .btn {
     flex: 1 1 calc(50% - .375rem);
   }
+}
+
+[data-after-term][aria-expanded="true"] i { transform: rotate(90deg); }
+[data-after-term] { cursor: pointer; }
+.income-split {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  width: 100%;
+  gap: .4rem .5rem;
+  margin-top: .55rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--view-edge);
+  font-size: .85rem;
+}
+.income-split strong { text-align: right; overflow-wrap: anywhere; }
+.income-split i { color: #31d5a2; }
+.income-split .fa-chart-line { color: #719fff; }
+#incomeShare { background: #719fff; border-radius: 1rem; overflow: hidden; }
+#incomeShare > div { height: .45rem; background: #31d5a2; }
+#passiveIncomeCard .stat-box { min-width: 0; container-type: inline-size; }
+@container (max-width: 190px) {
+  .income-split { grid-template-columns: 1fr; text-align: center; }
+  .income-split strong { text-align: center; }
 }

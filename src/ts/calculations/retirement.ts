@@ -50,14 +50,6 @@ function updatePassiveIncome(refreshFire = true) {
     if (el) el.textContent = fmtCurrency(val);
   };
 
-  if (selectedCount === 0) {
-    set("passiveDaily", 0);
-    set("passiveWeekly", 0);
-    set("passiveMonthly", 0);
-    if (refreshFire) updateFireForecastCard();
-    return;
-  }
-
   const eventsByAsset = new Map();
   const activeEvents = scenarioEventsEnabled ? simEvents : [];
   activeEvents.forEach((ev) => {
@@ -69,8 +61,7 @@ function updatePassiveIncome(refreshFire = true) {
   eventsByAsset.forEach((list) => list.sort((a, b) => a.date - b.date));
 
   const nowTs = Date.now();
-  let annualIncome = 0;
-  const taxDetails = computeAssetTaxDetails();
+  let guaranteed = 0, projected = 0;
   consideredAssets.forEach((asset) => {
     if (targetTs > finalCashDepositDate(asset)) return;
     const valueAtDate = calculatePassiveAssetValueAt(
@@ -79,18 +70,24 @@ function updatePassiveIncome(refreshFire = true) {
       eventsByAsset,
       nowTs,
     );
-    annualIncome += annualIncomeAtBalance(
-      valueAtDate, taxDetails.projected.get(asset.dateAdded)?.base, asset.return,
-    );
+    const fixed = targetTs < guaranteeEnd(asset);
+    const detail = computeAssetTaxDetails(fixed ? nowTs : Math.max(nowTs, guaranteeEnd(asset))).projected.get(asset.dateAdded)?.base;
+    const income = annualIncomeAtBalance(valueAtDate, detail, getGrossRate(asset, "base", targetTs));
+    if (fixed) guaranteed += income;
+    else projected += income;
   });
 
-  const daily = annualIncome / 365.25;
-  const weekly = annualIncome / 52;
-  const monthly = annualIncome / 12;
-
-  set("passiveDaily", daily || 0);
-  set("passiveWeekly", weekly || 0);
-  set("passiveMonthly", monthly || 0);
+  const total = guaranteed + projected;
+  for (const [period, divisor] of Object.entries({ Daily: 365.25, Weekly: 52, Monthly: 12 })) {
+    set("passive" + period, total / divisor);
+    set("guaranteed" + period, guaranteed / divisor);
+    set("projected" + period, projected / divisor);
+  }
+  const share = $("incomeShare");
+  if (share) {
+    share.hidden = total <= 0 || guaranteed < 0 || projected < 0;
+    if (!share.hidden) share.firstElementChild.style.width = (100 * guaranteed / total) + "%";
+  }
   if (refreshFire) updateFireForecastCard();
 }
 
@@ -248,9 +245,10 @@ function updateFireForecastCard() {
       let annualPassive = 0;
       assetDetails.forEach((detail) => {
         const values = detail[scenarioKey] || [];
-        const rate = detail.annualRates?.[rateKey] ?? 0;
+        const fixed = detail.fixed && +date < detail.fixed.end ? detail.fixed : null;
+        const rate = fixed?.rate ?? detail.annualRates?.[rateKey] ?? 0;
         const value = values[i] ?? 0;
-        annualPassive += annualIncomeAtBalance(value, detail.tax?.[rateKey], rate);
+        annualPassive += annualIncomeAtBalance(value, fixed?.fee ?? detail.tax?.[rateKey], rate);
       });
       if (!result.withoutInflation && moneyDifference(annualPassive, annualCost) >= 0) {
         result.withoutInflation = {

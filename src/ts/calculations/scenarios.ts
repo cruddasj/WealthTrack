@@ -31,16 +31,22 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
     const deposits = scheduledAmounts(asset, asset.originalDeposit, times, now);
     const assetEvents = sorted.filter(event =>
       event.assetId != null && event.assetId === id && event.date >= start);
+    const end = guaranteeEnd(asset);
+    const opening = tax.get(id)?.base;
+    const fixed = end > Math.max(start, now)
+      ? { end, rate: opening?.netRate ?? asset.guarantee.rate, fee: opening }
+      : undefined;
+    const rates = fixed ? computeAssetTaxDetails(end).projected.get(id) : tax.get(id);
     const values = {};
     const annualRates = {};
     const grossRates = {};
     for (const key of keys) {
-      grossRates[key] = getGrossRate(asset, key);
-      annualRates[key] = tax.get(id)?.[key]?.netRate ?? grossRates[key];
+      grossRates[key] = getGrossRate(asset, key, fixed?.end ?? Math.max(start, now));
+      annualRates[key] = rates?.[key]?.netRate ?? grossRates[key];
       values[key] = Forecast.projectAsset({
         opening: Number(asset.value) || 0,
         annualReturn: annualRates[key],
-        fee: tax.get(id)?.[key],
+        fee: rates?.[key], fixed,
         start: start <= now ? times[0] : start,
         times, deposits, cashFrom, events: assetEvents,
       });
@@ -60,7 +66,7 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
           }
         }
       }
-      details.push({ id, get name() { return asset.name; }, ...values, cashFrom, annualRates, grossRates, tax: tax.get(id) });
+      details.push({ id, get name() { return asset.name; }, ...values, cashFrom, annualRates, grossRates, tax: rates, fixed });
     }
   }
 
@@ -98,10 +104,10 @@ function getSnapshotForecastSeries(scenarios, scenario = "base") {
   const growth = scenarios.labels.map(() => 0);
   for (const row of scenarios.assetDetails) {
     if (!row.annualRates) continue;
-    const step = Forecast.growthStep(row.annualRates[scenario], row.tax?.[scenario]);
+    const step = Forecast.periodGrowth(row.annualRates[scenario], row.tax?.[scenario], row.fixed);
     for (let i = 1; i < growth.length; i++) {
       const opening = row[scenario][i - 1];
-      growth[i] += step(opening) - opening;
+      growth[i] += step(opening, +scenarios.labels[i - 1], +scenarios.labels[i]) - opening;
     }
   }
   return scenarios.labels.map((label, index) => ({

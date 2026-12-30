@@ -158,6 +158,12 @@ function setupEntryOptions(form: HTMLFormElement) {
       ($("depositLimit").value ? " · " + $("depositLimit").value + " deposits" +
         ($("cashAtMaturity").checked ? ", then cash" : "") : ""),
     returns: () => {
+      if ($("guaranteeEnabled").checked) {
+        const until = $("guaranteeUntil").value;
+        return until && $("guaranteeRate").value
+          ? $("guaranteeRate").value + "% fixed through " + fmtDate(new Date(until + "T00:00:00"))
+          : "Enter the guaranteed rate and end date.";
+      }
       const fields = [$("lowGrowth"), $("assetReturn"), $("highGrowth")];
       if (fields.some(field => !field.value)) return "Enter all three annual rates. Use 0 for no growth.";
       const rates = fields.map(field => field.valueAsNumber);

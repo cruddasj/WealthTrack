@@ -26,6 +26,11 @@ function prepareAssetMetadata(items: Asset[], source: "unknown" | "imported") {
 
 class BackupFormatError extends Error {}
 
+function validCalendarDate(value: unknown) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+}
+
 function checkBackupMetadata(data) {
   if (data.schemaVersion !== BACKUP_VERSION) {
     throw new BackupFormatError("Unsupported backup version. Check for WealthTrack updates.");
@@ -51,8 +56,7 @@ function checkBackupMetadata(data) {
       if (typeof asset.assetKey !== "string" || !assetKeyPattern.test(asset.assetKey) ||
           keys.has(asset.assetKey.toLowerCase()) || typeof asset.name !== "string" ||
           !Number.isFinite(asset.value) || !["manual", "imported", "unknown"].includes(asset.dataSource) ||
-          (date !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
-            new Date(date).toISOString().slice(0, 10) !== date))) {
+          (date !== null && !validCalendarDate(date))) {
         throw new BackupFormatError("Invalid asset details or duplicate asset key in backup.");
       }
       keys.add(asset.assetKey.toLowerCase());
