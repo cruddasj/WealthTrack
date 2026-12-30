@@ -6,12 +6,6 @@ interface ImportChange {
   apply?: (target: Profile) => void;
 }
 
-function profileWorth(profile: Profile) {
-  const now = Date.now();
-  return profile.assets.reduce((total, item) => total + calculateCurrentValue(item, now), 0)
-    - profile.liabilities.reduce((total, item) => total + calculateCurrentLiability(item, now), 0);
-}
-
 function importChanges(local: Profile, incoming: Profile) {
   const changes: ImportChange[] = [];
   const keys = new Map<string, number>();

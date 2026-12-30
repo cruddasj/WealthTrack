@@ -1,10 +1,21 @@
 type SnapshotBalance = Snapshot["assets"][number];
 
-function currentSnapshotAssets(): SnapshotBalance[] {
+function currentSnapshotAssets(now = Date.now()): SnapshotBalance[] {
   return assets.map(asset => ({
     name: asset.name, assetKey: asset.assetKey, portfolioIcon: asset.portfolioIcon,
-    value: calculateCurrentValue(asset),
+    value: calculateCurrentValue(asset, now),
   }));
+}
+
+// Capture all balances once, including loans, at the same instant.
+function currentSnapshotBalances(now = Date.now()) {
+  const holdings = currentSnapshotAssets(now);
+  const debts = liabilities.map(loan => ({
+    name: loan.name, portfolioIcon: loan.portfolioIcon, value: calculateCurrentLiability(loan, now),
+  }));
+  const value = holdings.reduce((sum, asset) => sum + asset.value, 0);
+  const netWorth = value - debts.reduce((sum, loan) => sum + loan.value, 0);
+  return { assets: holdings, liabilities: debts, value, netWorth };
 }
 
 function groupBalances(items: SnapshotBalance[]) {

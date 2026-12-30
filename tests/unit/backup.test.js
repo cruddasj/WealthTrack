@@ -107,3 +107,67 @@ test('same-date and undated balances require opt-in and contribution changes rec
     expect(result.assets[0]).toMatchObject({ value: 100, monthlyDeposit: 40, depositLimit: 12 });
   }
 });
+
+describe('profile import planning', () => {
+  const backup = { activeProfileId: 1, versioned: true, font: 'Lato' };
+  const local = parse(example).profiles[0];
+  const other = { ...local, id: 2, name: 'Other' };
+
+  test('add resolves collisions once and activates the reviewed copy', () => {
+    const plan = app.planImport([local], [local], 'add', backup);
+    const result = plan.result(1);
+    expect(result.activeId).not.toBe(local.id);
+    expect(result.profiles[1]).toMatchObject({ id: result.activeId, name: 'Example (2)' });
+    expect(result.profiles[1]).toBe(plan.reviews[0].copy);
+    expect(result.font).toBeUndefined();
+  });
+
+  test('replace reports lost snapshots and profiles and uses the backup font', () => {
+    const original = { ...local, snapshots: [{ date: '2026-01-01' }] };
+    const plan = app.planImport([original, other], [local], 'replace', backup);
+    expect(plan.removed).toEqual([other]);
+    expect(plan.reviews[0].lost).toBe(1);
+    expect(plan.result(2)).toMatchObject({ activeId: 1, font: 'Lato', profiles: [local] });
+  });
+
+  test('merge only applies reviewed selections and retains the active profile', () => {
+    const incoming = { ...local, assets: [{ ...local.assets[0], value: 200, valuationDate: '2026-02-01' }] };
+    const plan = app.planImport([local, other], [incoming], 'merge', backup);
+    expect(plan.selectionCount()).toBe(1);
+    expect(plan.result(2).profiles[0].assets[0].value).toBe(200);
+    plan.reviews[0].comparison.changes[0].selected = false;
+    expect(plan.selectionCount()).toBe(0);
+    expect(plan.result(2)).toEqual({ profiles: [local, other], activeId: 2 });
+    expect(local.assets[0].value).toBe(100);
+    expect(() => app.planImport([local], [incoming], 'merge', { versioned: false })).toThrow(/versioned/);
+  });
+});
+
+describe('import recovery policy', () => {
+  const previous = { activeId: 1, profiles: [{ id: 1 }] };
+  const next = { activeId: 2, profiles: [{ id: 2 }] };
+  const store = () => ({ getItem: jest.fn(() => 'prior'), setItem: jest.fn(), removeItem: jest.fn() });
+
+  test.each(['merge', 'replace'])('%s requires recovery even with an empty summary', mode => {
+    const storage = store();
+    storage.setItem.mockImplementation(() => { throw new Error('full'); });
+    const apply = jest.fn();
+    expect(app.runImportTransaction(previous, next, mode, '', storage, apply)).toBe('no-space');
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  test('failed activation restores both the outgoing profiles and earlier recovery point', () => {
+    const storage = store();
+    const apply = jest.fn().mockImplementationOnce(() => { throw new Error('failed'); });
+    expect(app.runImportTransaction(previous, next, 'replace', 'test', storage, apply)).toBe('restored');
+    expect(apply).toHaveBeenLastCalledWith(previous);
+    expect(storage.setItem).toHaveBeenLastCalledWith('wealthtrack:importRecovery', 'prior');
+  });
+
+  test('adding a copy leaves the recovery point alone even with a summary', () => {
+    const storage = store();
+    expect(app.runImportTransaction(previous, next, 'add', '1 added', storage, jest.fn())).toBe('saved');
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(storage.removeItem).not.toHaveBeenCalled();
+  });
+});

@@ -28,13 +28,8 @@ function renderMobileComparison() {
     assets: record.assets, liabilities: record.liabilities,
   }));
   if (!saved.length) return;
-  const currentAssets = currentSnapshotAssets();
   const choices = [...saved, {
-    id: "current", name: "Current portfolio", netWorth: calculateNetWorth(),
-    value: summarizeSnapshotAssets(currentAssets).total, assets: currentAssets,
-    liabilities: liabilities.map(loan => ({
-      name: loan.name, value: calculateCurrentLiability(loan), portfolioIcon: loan.portfolioIcon,
-    })),
+    id: "current", name: "Current portfolio", ...currentSnapshotBalances(),
   }];
   const from = $("pairFrom");
   const to = $("pairTo");

@@ -2,6 +2,7 @@ if (typeof module !== "undefined") {
   module.exports = {
     compareBalances, balanceChanges,
     importChanges, applyImportChanges,
+    planImport, runImportTransaction, renderCashFlowTable, profileWorth, currentSnapshotBalances,
     goalWindow, resolvePortfolioIcon, snapshotTimeline, snapshotYear,
     // Functions
     simpleInterestBreakdown, salePriceForReturn, salePriceForProfit,

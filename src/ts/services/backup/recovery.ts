@@ -4,7 +4,11 @@ function currentImportState() {
   return { profiles, activeId: activeProfile.id, font: fontSelect?.value };
 }
 
-type ImportState = ReturnType<typeof currentImportState>;
+interface ImportState {
+  profiles: Profile[];
+  activeId: Profile["id"];
+  font?: string;
+}
 
 function displayImportState(state: ImportState) {
   profiles = state.profiles;
@@ -18,34 +22,49 @@ function displayImportState(state: ImportState) {
   }
 }
 
-// Refuse the change if a recovery point will not fit. Keep the previous point on failure.
-function commitImport(next: ImportState, summary: string, undo = false) {
-  const previous = currentImportState();
-  const priorPoint = localStorage.getItem(recoveryKey);
-  if (summary) {
+// Recovery policy depends on the operation, never on the wording of its summary.
+function runImportTransaction(previous: ImportState, next: ImportState, mode: ImportMode | "undo",
+  summary: string, storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
+  apply: (state: ImportState) => void) {
+  const protect = mode === "merge" || mode === "replace";
+  let priorPoint: string | null = null;
+  if (protect) {
     try {
-      save(recoveryKey, { ...previous, date: new Date().toISOString(), summary });
+      priorPoint = storage.getItem(recoveryKey);
+      storage.setItem(recoveryKey, JSON.stringify({ ...previous, date: new Date().toISOString(), summary }));
     } catch {
-      showAlert("There isn’t enough local storage for a recovery point. No changes made. Export a backup and free up space before trying again.");
-      return false;
+      return "no-space";
     }
   }
   try {
-    displayImportState(next);
-    if (undo) localStorage.removeItem(recoveryKey);
+    apply(next);
+    if (mode === "undo") storage.removeItem(recoveryKey);
+    return "saved";
   } catch {
     try {
-      if (summary) localStorage.removeItem(recoveryKey);
-      displayImportState(previous);
-      if (summary && priorPoint) localStorage.setItem(recoveryKey, priorPoint);
-      showAlert("Could not save the import. Your previous profiles have been restored.");
+      if (protect) storage.removeItem(recoveryKey);
+      apply(previous);
+      if (priorPoint !== null) storage.setItem(recoveryKey, priorPoint);
+      return "restored";
     } catch {
-      showAlert("Could not restore all local data. Check browser storage before continuing.");
+      return "recovery-failed";
     }
-    return false;
   }
-  renderImportRecovery();
-  return true;
+}
+
+function commitImport(next: ImportState, mode: ImportMode | "undo", summary = "") {
+  const status = runImportTransaction(currentImportState(), next, mode, summary, localStorage, displayImportState);
+  if (status === "saved") {
+    renderImportRecovery();
+    return true;
+  }
+  const messages = {
+    "no-space": "There isn’t enough local storage for a recovery point. No changes made. Export a backup and free up space before trying again.",
+    "restored": "Could not save the import. Your previous profiles have been restored.",
+    "recovery-failed": "Could not restore all local data. Check browser storage before continuing.",
+  };
+  showAlert(messages[status]);
+  return false;
 }
 
 function renderImportRecovery() {
@@ -64,7 +83,7 @@ function renderImportRecovery() {
   undo.disabled = !valid;
   undo.onclick = () => showConfirm("Restore all profiles, snapshots and the font from before this import? Later changes, including added profiles, will be lost.", () => {
     if (localStorage.getItem(recoveryKey) !== raw) return renderImportRecovery();
-    if (commitImport(point, "", true)) location.reload();
+    if (commitImport(point, "undo")) location.reload();
   });
   $("removeRecovery").onclick = () => showConfirm("Remove the recovery point? Your current profiles will stay unchanged.", () => {
     if (localStorage.getItem(recoveryKey) === raw) localStorage.removeItem(recoveryKey);
