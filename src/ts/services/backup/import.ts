@@ -54,6 +54,8 @@ function parseImportPayload(rawContent, password) {
   const parsed = prepareImportedProfiles(data);
   for (const profile of parsed.profiles) {
     for (const asset of profile.assets) {
+      if (asset.payoutAtMaturity != null && !validCalendarDate(asset.payoutAtMaturity))
+        throw new BackupFormatError("Invalid maturity payout date for " + asset.name + ".");
       const term = asset.guarantee;
       if (term != null && (!Number.isFinite(term.rate) || term.rate < 0 || !validCalendarDate(term.until)))
         throw new BackupFormatError("Invalid guaranteed return for " + asset.name + ".");

@@ -56,6 +56,13 @@ function renderAssets() {
         ? `<span class="asset-badges">${passiveBadge}${guaranteeBadge}</span>`
         : "";
       if (guaranteed) startCell = (explicitStart == null ? '' : startCell) + '<small class="block">Guaranteed until ' + fmtDate(new Date(asset.guarantee.until + "T00:00:00")) + '</small>';
+      if (asset.payoutAtMaturity) {
+        const payout = new Date(asset.payoutAtMaturity + "T00:00:00");
+        if (payout.getTime() >= startOfToday()) {
+          if (startCell === "-") startCell = "";
+          startCell += '<small class="block">Paid at maturity ' + fmtDate(payout) + '</small>';
+        }
+      }
       const detail = taxDetails.get(asset.dateAdded);
       const lowGross = getGrossRate(asset, "low");
       const baseGross = getGrossRate(asset, "base");

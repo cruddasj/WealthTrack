@@ -61,6 +61,7 @@
       "required": ["assetKey", "name", "value", "valuationDate", "dataSource"],
       "properties": {
         "assetKey": { "type": "string", "format": "uuid" },
+        "payoutAtMaturity": { "type": ["string", "null"], "format": "date" },
         "guarantee": {
           "type": ["object", "null"],
           "required": ["rate", "until"],

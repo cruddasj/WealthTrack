@@ -97,6 +97,9 @@ function importChanges(local: Profile, incoming: Profile) {
         apply(target) { target.assets[index].guarantee = term; },
       });
     }
+    if (asset.payoutAtMaturity !== undefined && asset.payoutAtMaturity !== (current.payoutAtMaturity ?? null)) {
+      compareGroup("Return payments", { payoutAtMaturity: "Paid at maturity" });
+    }
     compareGroup("Growth and fees", {
       lowGrowth: "Low", return: "Expected", highGrowth: "High", annualFeeRate: "Fee", annualFeeCap: "Fee cap",
     });

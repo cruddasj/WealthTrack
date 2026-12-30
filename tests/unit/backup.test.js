@@ -198,3 +198,29 @@ test.each([
   expect(checkBackup(data)).toBeTruthy();
   expect(() => parse(data)).toThrow(/guaranteed return/);
 });
+
+test('a maturity payment date survives backup and needs approval to change or clear', () => {
+  const local = parse(example).profiles[0];
+  const incoming = parse(example).profiles[0];
+  const date = '2028-02-29';
+  incoming.assets[0].payoutAtMaturity = date;
+  const backup = app.serializeBackup([incoming], incoming.id, 'Open Sans', '');
+  expect(checkBackup(JSON.parse(backup))).toBeNull();
+  const restored = app.parseImportPayload(backup, '').profiles[0];
+  expect(restored.assets[0].payoutAtMaturity).toBe(date);
+  const { changes } = app.importChanges(local, restored);
+  expect(changes).toHaveLength(1);
+  expect(changes[0].selected).toBe(false);
+  changes[0].selected = true;
+  expect(app.applyImportChanges(local, changes).assets[0].payoutAtMaturity).toBe(date);
+  expect(app.importChanges(restored, local).changes).toHaveLength(0);
+  local.assets[0].payoutAtMaturity = null;
+  const removal = app.importChanges(restored, local).changes;
+  expect(removal[0].selected).toBe(false);
+  removal[0].selected = true;
+  expect(app.applyImportChanges(restored, removal).assets[0].payoutAtMaturity).toBeNull();
+  const invalid = JSON.parse(backup);
+  invalid.profiles[0].assets[0].payoutAtMaturity = '2028-02-30';
+  expect(checkBackup(invalid)).toBeTruthy();
+  expect(() => parse(invalid)).toThrow(/maturity payout date/);
+});

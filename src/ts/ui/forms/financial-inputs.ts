@@ -43,6 +43,9 @@ function readAsset(fields: EntryFields, previous?: Asset): Asset {
     monthlyDeposit: monthlyFrom(frequency, originalDeposit),
     depositLimit: normalizeDepositLimit(fields.text("depositLimit")),
     cashAtMaturity: fields.checked("cashAtMaturity"),
+    payoutAtMaturity: fields.checked("deferredReturn")
+      ? fields.text("payoutAtMaturity")
+      : previous?.payoutAtMaturity ? null : previous?.payoutAtMaturity,
     guarantee: fields.checked("guaranteeEnabled")
       ? { rate: fields.amount("guaranteeRate"), until: fields.text("guaranteeUntil") }
       : previous?.guarantee ? null : previous?.guarantee,

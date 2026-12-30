@@ -3,7 +3,7 @@ import { setupE2ETest, expandCard } from './test-helpers';
 
 async function checkGrowthSwitches(form: Locator) {
   const labels = form.locator('.growth-toggle');
-  await expect(labels).toHaveCount(2);
+  await expect(labels).toHaveCount(3);
   for (const label of await labels.all()) {
     await expect(label.locator('.toggle-track')).toBeVisible();
     expect(await label.evaluate(el => {
@@ -115,4 +115,53 @@ test('mobile growth labels sit above their switches and toggle them on tap', asy
   await expect(page.locator('#lowGrowth')).toBeHidden();
   await form.getByText('Guaranteed return', { exact: true }).click();
   await expect(page.locator('#guaranteeRate')).toBeVisible();
+});
+
+test('maturity payouts split income without changing the total or guaranteeing variable rates', async ({ page }) => {
+  await setupE2ETest(page);
+  const until = (new Date().getFullYear() + 1) + '-12-31';
+  await page.addInitScript(date => {
+    const dateAdded = Date.now() - 86400000;
+    localStorage.setItem('wealthtrack:assets', JSON.stringify([
+      { name: 'Regular', dateAdded, value: 12000, return: 2, guarantee: { rate: 5, until: date } },
+      { name: 'Variable', dateAdded: dateAdded - 1, value: 6000, return: 4, payoutAtMaturity: date },
+    ]));
+  }, until);
+  await page.goto('/');
+  await page.click('nav [data-target="data-entry"]');
+  await expandCard(page, /^Assets$/);
+  await page.fill('#assetName', 'Term saver');
+  await page.fill('#assetValue', '12000');
+  await page.click('#deferredReturn + span');
+  await expect(page.locator('#payoutAtMaturity')).toBeVisible();
+  await page.click('#deferredReturn + span');
+  await page.click('#guaranteeEnabled + span');
+  await page.fill('#guaranteeRate', '3');
+  await page.fill('#guaranteeUntil', until);
+  await page.click('#deferredReturn + span');
+  await expect(page.locator('#payoutAtMaturity')).toHaveValue(until);
+  await page.click('#assetForm button[type=submit]');
+  const row = page.locator('#assetTableBody tr', { hasText: 'Term saver' });
+  await expect(row).toContainText('Paid at maturity');
+  await row.locator('[data-action="edit-asset"]').click();
+  await expect(page.locator('#editDeferredReturn')).toBeChecked();
+  await expect(page.locator('#editPayoutAtMaturity')).toHaveValue(until);
+  const payment = until.replace('12-31', '06-30');
+  await page.fill('#editPayoutAtMaturity', payment);
+  await page.click('#modal button[type=submit]');
+  await page.click('nav [data-target="portfolio-analysis"]');
+  await expandCard(page, 'Estimated Passive Income');
+  await expect(page.locator('#guaranteedMonthly')).toHaveText('£50.00');
+  await expect(page.locator('#deferredMonthly')).toHaveText('£30.00');
+  await expect(page.locator('#combinedMonthly')).toHaveText('£80.00');
+  await expect(page.locator('#projectedMonthly')).toHaveText('£20.00');
+  await expect(page.locator('#passiveMonthly')).toHaveText('£100.00');
+  await expect(page.locator('#maturityPayments li').first()).toContainText('Term saver');
+  await expect(page.locator('#maturityPayments li').last()).toContainText('Speculative');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.fill('#passiveIncomeDate', payment);
+  await expect(page.locator('#deferredMonthly')).toHaveText('£0.00');
+  await expect(page.locator('#guaranteedMonthly')).toHaveText(await page.locator('#combinedMonthly').innerText());
+  await page.fill('#passiveIncomeDate', until);
+  await expect(page.locator('#maturityPayments')).not.toContainText('Term saver');
 });

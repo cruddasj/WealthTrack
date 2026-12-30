@@ -1429,7 +1429,7 @@
         <div class="card" id="passiveIncomeCard">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">Estimated Passive Income</h3>
           <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
-            See what your selected assets could earn after tax and fees. Guaranteed income uses rates fixed on your chosen date. Projected income uses your other return assumptions. Growth may not be paid out as cash.
+            See how much your selected assets could earn after tax and fees. Guaranteed now excludes returns payable only at maturity. Speculative returns have no fixed rate, even if a payment date is set.
           </p>
           <div class="mb-4">
             <label for="passiveIncomeDate" class="form-label"
@@ -1500,8 +1500,10 @@
               <h4 class="text-md font-medium text-gray-700 dark:text-gray-300">Daily</h4>
               <span id="passiveDaily" class="text-3xl font-bold">£0</span>
               <div class="income-split">
-                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed</span><strong id="guaranteedDaily"></strong>
-                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Projected</span><strong id="projectedDaily"></strong>
+                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed now</span><strong id="guaranteedDaily"></strong>
+                <span><i class="fa-solid fa-clock" aria-hidden="true"></i> At maturity</span><strong id="deferredDaily"></strong>
+                <span class="font-semibold">Total guaranteed</span><strong id="combinedDaily"></strong>
+                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Speculative</span><strong id="projectedDaily"></strong>
               </div>
             </div>
             <div
@@ -1512,8 +1514,10 @@
                 >£0</span
               >
               <div class="income-split">
-                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed</span><strong id="guaranteedWeekly"></strong>
-                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Projected</span><strong id="projectedWeekly"></strong>
+                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed now</span><strong id="guaranteedWeekly"></strong>
+                <span><i class="fa-solid fa-clock" aria-hidden="true"></i> At maturity</span><strong id="deferredWeekly"></strong>
+                <span class="font-semibold">Total guaranteed</span><strong id="combinedWeekly"></strong>
+                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Speculative</span><strong id="projectedWeekly"></strong>
               </div>
             </div>
             <div
@@ -1524,14 +1528,20 @@
                 >£0</span
               >
               <div class="income-split">
-                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed</span><strong id="guaranteedMonthly"></strong>
-                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Projected</span><strong id="projectedMonthly"></strong>
+                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed now</span><strong id="guaranteedMonthly"></strong>
+                <span><i class="fa-solid fa-clock" aria-hidden="true"></i> At maturity</span><strong id="deferredMonthly"></strong>
+                <span class="font-semibold">Total guaranteed</span><strong id="combinedMonthly"></strong>
+                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Speculative</span><strong id="projectedMonthly"></strong>
               </div>
             </div>
           </div>
-          <div id="incomeShare" hidden class="mt-4" aria-hidden="true"><div></div></div>
+          <div id="incomeShare" hidden class="mt-4" aria-hidden="true"><div></div><div></div></div>
+          <div id="maturityPayments" class="mt-4 text-sm" hidden>
+            <h4 class="font-semibold">Maturity payments</h4>
+            <ul class="mt-2 space-y-1"></ul>
+          </div>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">
-            These are annualised estimates at the selected date, excluding new deposits. Only the rate is guaranteed, and only until its end date. Actual payments may differ.
+            Figures are daily, weekly and monthly equivalents at the selected date, excluding new deposits. Total guaranteed includes the amount earned now and the amount deferred to maturity. The deferred figure is an estimate per period, not the lump sum due. Only the rate is guaranteed.
           </p>
         </div>
       </div>
@@ -2900,6 +2910,17 @@
             <i class="fa-solid fa-chevron-right mr-2" aria-hidden="true"></i>After the guarantee ends
           </button>
           <p data-after-rates class="text-sm mt-1"></p>
+        </div>
+        <label class="dark-mode-toggle growth-toggle mt-4">
+          <span class="form-label">Returns paid at maturity</span>
+          <input type="checkbox" data-deferred class="sr-only" />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        </label>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Choose this if you only receive the return at the end of the term. This changes when income is available, not how the balance grows.</p>
+        <div data-payout-field hidden>
+          <label class="form-label mt-3"><span class="required-label">Maturity payment date</span>
+            <input type="date" data-payout-date required disabled class="input-field mt-1" />
+          </label>
         </div>
       </div>
     </template>

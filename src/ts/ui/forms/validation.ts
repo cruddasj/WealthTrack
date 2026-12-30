@@ -6,6 +6,9 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
 
   const controls = document.importNode($("tpl-guarantee").content, true);
   const toggle = controls.querySelector("[data-guaranteed]");
+  const deferred = controls.querySelector("[data-deferred]");
+  const payoutField = controls.querySelector("[data-payout-field]");
+  const payout = controls.querySelector("[data-payout-date]");
   const term = controls.querySelector("[data-term]");
   const rate = controls.querySelector("[data-fixed-rate]");
   const until = controls.querySelector("[data-fixed-end]");
@@ -14,6 +17,10 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
   const start = form.querySelector<HTMLInputElement>("#assetStartDate, #editAssetStartDate");
   single.parentElement.before(controls);
   const prefix = asset ? "editGuarantee" : "guarantee";
+  deferred.id = asset ? "editDeferredReturn" : "deferredReturn";
+  payout.id = asset ? "editPayoutAtMaturity" : "payoutAtMaturity";
+  deferred.checked = !!asset?.payoutAtMaturity;
+  payout.value = asset?.payoutAtMaturity ?? "";
   toggle.id = prefix + "Enabled";
   rate.id = prefix + "Rate";
   until.id = prefix + "Until";
@@ -45,6 +52,8 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
     term.hidden = !fixed;
     rate.disabled = until.disabled = !fixed;
     until.min = start.value || (asset ? toDateInputValue(getStartDate(asset)) : formatDateForInput(new Date()));
+    payout.min = until.min;
+    payout.disabled = payoutField.hidden = !deferred.checked;
     const hideRates = fixed && !expanded;
     after.setAttribute("aria-expanded", String(expanded));
     single.parentElement.hidden = expected.parentElement.hidden = hideRates;
@@ -61,6 +70,10 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
     highError(high.valueAsNumber < expected.valueAsNumber
       ? "High growth must be equal to or above the expected return." : "");
   };
+  deferred.addEventListener("input", () => {
+    if (deferred.checked && !payout.value && toggle.checked) payout.value = until.value;
+    update();
+  });
   toggle.addEventListener("input", () => {
     expanded = false;
     if (toggle.checked) {
