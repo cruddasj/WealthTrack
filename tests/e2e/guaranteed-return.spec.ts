@@ -18,6 +18,7 @@ test('a guaranteed rate is editable and moves into projected income after expiry
   const year = new Date().getFullYear() + 1;
   await page.fill('#guaranteeUntil', year + '-12-31');
   await page.click('#assetForm button[type=submit]');
+  await expect(page.locator('#assetTableBody .passive-badge .fa-coins')).toBeVisible();
   await expect(page.locator('#assetTableBody .guarantee-badge')).toBeVisible();
   await expect(page.locator('#guaranteeEnabled')).not.toBeChecked();
   await page.click('[data-action="edit-asset"]');
@@ -64,6 +65,14 @@ test('mobile users can remove a guarantee without losing the existing assumption
   const row = page.locator('#assetTableBody tr', { hasText: 'Fixed' });
   await row.locator('.row-toggle').click();
   await expect(row.locator('.guarantee-badge')).toBeVisible();
+  await expect(row.locator('.passive-badge .fa-coins')).toBeVisible();
+  expect(await row.evaluate(el => {
+    const box = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
+    const income = box('.passive-badge');
+    const fixed = box('.guarantee-badge');
+    return income.top >= box('.row-amount').bottom && fixed.top > income.bottom &&
+      income.left === fixed.left && fixed.bottom < box('[data-field]').top;
+  })).toBe(true);
   await row.locator('[data-action="edit-asset"]').click();
   await page.click('#editGuaranteeEnabled + .toggle-track');
   await expect(page.locator('#editGuaranteeUntil')).toBeHidden();

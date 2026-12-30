@@ -46,11 +46,14 @@ function renderAssets() {
       }
       const passiveBadge =
         asset.includeInPassive !== false
-          ? '<span class="passive-badge ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" title="Included in Current Passive Income Estimates">Passive Income</span>'
+          ? '<span class="passive-badge ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" title="Included in Current Passive Income Estimates"><i class="fa-solid fa-coins" aria-hidden="true"></i> Passive Income</span>'
           : "";
       const guaranteed = Date.now() < guaranteeEnd(asset) && startOfToday() <= finalCashDepositDate(asset);
       const guaranteeBadge = guaranteed
         ? '<span class="guarantee-badge ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100"><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed</span>'
+        : "";
+      const badges = passiveBadge || guaranteeBadge
+        ? `<span class="asset-badges">${passiveBadge}${guaranteeBadge}</span>`
         : "";
       if (guaranteed) startCell = (explicitStart == null ? '' : startCell) + '<small class="block">Guaranteed until ' + fmtDate(new Date(asset.guarantee.until + "T00:00:00")) + '</small>';
       const detail = taxDetails.get(asset.dateAdded);
@@ -68,7 +71,7 @@ function renderAssets() {
         "</span>";
       const taxInfo = describeAssetTax(asset);
       return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-asset" data-index="${originalIndex}">
-    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon("asset", asset, ranks.get(asset))}<span>${asset.name}${passiveBadge}${guaranteeBadge}</span></td>
+    <td class="px-6 py-3 whitespace-nowrap align-middle"><span class="asset-title">${entryIcon("asset", asset, ranks.get(asset))}<span>${asset.name}</span></span>${badges}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${startCell}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle font-semibold">${fmtCurrency(currentValue)}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${depositText}</td>
