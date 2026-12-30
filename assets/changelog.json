@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.36",
+    "date": "2026-12-30",
     "changes": [
       "Set a guaranteed rate and end date for an asset. Forecasts use the fixed rate during the term, and Estimated Passive Income shows guaranteed and projected earnings separately. Asset badges now use coins and shield icons and stack below the name on mobile. Growth labels sit above their switches when adding or editing assets. Record when returns are paid at maturity and see how much guaranteed income is deferred."
     ]
