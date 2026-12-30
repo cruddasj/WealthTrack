@@ -20,9 +20,16 @@ function invalidateTaxCache() {
   taxComputationCache = null;
 }
 
-function computeAssetTaxDetails() {
+function computeAssetTaxDetails(rateDate = Date.now()) {
   const now = Date.now();
-  if (taxComputationCache && now < taxComputationCache.nextStart) return taxComputationCache;
+  // Reprice opening balances at rate changes, keeping the existing allowance order.
+  if (!taxComputationCache || now >= taxComputationCache.nextStart) {
+    const boundaries = assets.map(guaranteeEnd).filter(end => end > now).sort((a, b) => a - b);
+    taxComputationCache = { boundaries, nextStart: boundaries[0] ?? Infinity, periods: new Map() };
+  }
+  const cache = taxComputationCache;
+  const period = cache.boundaries.findIndex(end => end > rateDate);
+  if (cache.periods.has(period)) return cache.periods.get(period);
   taxSettings = normalizeTaxSettings(taxSettings);
   const band = getTaxBandConfig(taxSettings.band);
   const allowances = {
@@ -35,7 +42,7 @@ function computeAssetTaxDetails() {
   // Each holding keeps its opening tax rate. Reserve allowances for today's
   // holdings first, then share the remainder among holdings starting together.
   const remaining = Object.fromEntries(SCENARIO_KEYS.map(key => [key, { ...allowances }]));
-  const current = openingTax(assets, now, band, remaining);
+  const current = openingTax(assets, now, band, remaining, rateDate);
   const projected = new Map(current.detailMap);
   const future = new Map();
   for (const asset of assets) {
@@ -47,14 +54,16 @@ function computeAssetTaxDetails() {
   }
   const starts = [...future.keys()].sort((a, b) => a - b);
   for (const start of starts) {
-    const group = openingTax(future.get(start), start, band, remaining);
+    const group = openingTax(future.get(start), start, band, remaining, Math.max(start, rateDate));
     for (const [id, detail] of group.detailMap) projected.set(id, detail);
   }
-  taxComputationCache = { ...current, projected, band, allowances, nextStart: starts[0] ?? Infinity };
-  return taxComputationCache;
+  cache.nextStart = Math.min(cache.nextStart, starts[0] ?? Infinity);
+  const result = { ...current, projected, band, allowances, nextStart: cache.nextStart };
+  cache.periods.set(period, result);
+  return result;
 }
 
-function openingTax(holdings, asOf, band, remaining) {
+function openingTax(holdings, asOf, band, remaining, rateDate = asOf) {
   const scenarioTotals = SCENARIO_KEYS.reduce((acc, key) => {
     acc[key] = { income: 0, rental: 0, dividend: 0, capital: 0 };
     return acc;
@@ -69,7 +78,7 @@ function openingTax(holdings, asOf, band, remaining) {
     const meta = getTaxTreatmentMeta(asset.taxTreatment);
     if (!meta?.totalsKey || !(baseValue > 0)) return;
     SCENARIO_KEYS.forEach((scenario) => {
-      const grossRate = getGrossRate(asset, scenario);
+      const grossRate = getGrossRate(asset, scenario, rateDate);
       if (!(grossRate > 0)) return;
       const amount = baseValue * (grossRate / 100);
       scenarioTotals[scenario][meta.totalsKey] += amount;
@@ -100,7 +109,7 @@ function openingTax(holdings, asOf, band, remaining) {
     const meta = getTaxTreatmentMeta(asset.taxTreatment);
     const detail = {};
     SCENARIO_KEYS.forEach((scenario) => {
-      const grossRate = getGrossRate(asset, scenario);
+      const grossRate = getGrossRate(asset, scenario, rateDate);
       const grossAmount = baseValue * (grossRate / 100);
       const annualFeeRate = getAnnualAssetFeeRate(asset);
       const annualFeeCap = getAnnualAssetFeeCap(asset);

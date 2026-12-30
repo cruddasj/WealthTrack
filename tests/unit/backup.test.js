@@ -171,3 +171,56 @@ describe('import recovery policy', () => {
     expect(storage.removeItem).not.toHaveBeenCalled();
   });
 });
+
+test('guarantees survive export and require explicit approval to remove on update', () => {
+  const profile = parse(example).profiles[0];
+  const term = { rate: 4.5, until: '2028-02-29' };
+  profile.assets[0].guarantee = term;
+  const backup = app.serializeBackup([profile], profile.id, 'Open Sans', '');
+  expect(checkBackup(JSON.parse(backup))).toBeNull();
+  const local = app.parseImportPayload(backup, '').profiles[0];
+  expect(local.assets[0].guarantee).toEqual(term);
+  const incoming = parse(example).profiles[0];
+  expect(app.importChanges(local, incoming).changes).toHaveLength(0);
+  incoming.assets[0].guarantee = null;
+  const { changes } = app.importChanges(local, incoming);
+  expect(changes).toHaveLength(1);
+  expect(changes[0].selected).toBe(false);
+  changes[0].selected = true;
+  expect(app.applyImportChanges(local, changes).assets[0].guarantee).toBeNull();
+});
+
+test.each([
+  { rate: 5 }, { rate: -1, until: '2027-05-01' }, { rate: 0, until: '2027-02-29' },
+])('invalid guaranteed terms fail schema validation and import: %j', guarantee => {
+  const data = JSON.parse(JSON.stringify(example));
+  data.profiles[0].assets[0].guarantee = guarantee;
+  expect(checkBackup(data)).toBeTruthy();
+  expect(() => parse(data)).toThrow(/guaranteed return/);
+});
+
+test('a maturity payment date survives backup and needs approval to change or clear', () => {
+  const local = parse(example).profiles[0];
+  const incoming = parse(example).profiles[0];
+  const date = '2028-02-29';
+  incoming.assets[0].payoutAtMaturity = date;
+  const backup = app.serializeBackup([incoming], incoming.id, 'Open Sans', '');
+  expect(checkBackup(JSON.parse(backup))).toBeNull();
+  const restored = app.parseImportPayload(backup, '').profiles[0];
+  expect(restored.assets[0].payoutAtMaturity).toBe(date);
+  const { changes } = app.importChanges(local, restored);
+  expect(changes).toHaveLength(1);
+  expect(changes[0].selected).toBe(false);
+  changes[0].selected = true;
+  expect(app.applyImportChanges(local, changes).assets[0].payoutAtMaturity).toBe(date);
+  expect(app.importChanges(restored, local).changes).toHaveLength(0);
+  local.assets[0].payoutAtMaturity = null;
+  const removal = app.importChanges(restored, local).changes;
+  expect(removal[0].selected).toBe(false);
+  removal[0].selected = true;
+  expect(app.applyImportChanges(restored, removal).assets[0].payoutAtMaturity).toBeNull();
+  const invalid = JSON.parse(backup);
+  invalid.profiles[0].assets[0].payoutAtMaturity = '2028-02-30';
+  expect(checkBackup(invalid)).toBeTruthy();
+  expect(() => parse(invalid)).toThrow(/maturity payout date/);
+});

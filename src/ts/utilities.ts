@@ -279,7 +279,16 @@ function formatGrossNetRate(gross: number, net: number) {
   return `${formatPercent(grossNum)} gross, ${formatPercent(netNum)} after tax`;
 }
 
-function getGrossRate(asset: Asset, scenario: string) {
+// The provider's last guaranteed date is inclusive in the user's calendar.
+function guaranteeEnd(asset: Asset): number {
+  const term = asset?.guarantee;
+  if (!term || !Number.isFinite(term.rate)) return -Infinity;
+  const date = new Date(term.until + "T00:00:00");
+  return date.setDate(date.getDate() + 1);
+}
+
+function getGrossRate(asset: Asset, scenario: string, at = Date.now()) {
+  if (asset?.guarantee && at < guaranteeEnd(asset)) return asset.guarantee.rate;
   if (!asset) return 0;
   const fallback = Number.parseFloat(String(asset.return)) || 0;
   if (scenario === "base") return fallback;
@@ -410,7 +419,7 @@ if (typeof module !== 'undefined') {
     calculatePersonalAllowance,
     getAllowanceFromTaxCode,
     formatGrossNetRate,
-    getGrossRate,
+    getGrossRate, guaranteeEnd,
     parseCssNumber,
     formatDateForInput,
     formatChangelogDate,

@@ -265,7 +265,7 @@ test('jump from a filtered asset list without clearing work', async ({ page }) =
 test('compare all three growth assumptions in one row on wide screens', async ({ page }) => {
   await page.click('nav [data-target="data-entry"]');
   await expandCard(page, 'Assets');
-  const rates = page.locator('#returns input[type="number"]');
+  const rates = page.locator('#returns input[type="number"]:visible');
   await expect(rates).toHaveCount(3);
   await expect(rates.first()).toBeVisible();
   const tops = await rates.evaluateAll(fields => fields.map(field => field.getBoundingClientRect().top));

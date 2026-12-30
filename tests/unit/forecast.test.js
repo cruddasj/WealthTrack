@@ -453,3 +453,63 @@ test('inflation uses elapsed months in both directions', () => {
   expect(values.present).toBeCloseTo(1000);
   expect(values.future).toBeCloseTo(1210);
 });
+
+const saver = { ...holding, lowGrowth: 2, return: 3, highGrowth: 4,
+  guarantee: { rate: 5, until: '2024-12-31' } };
+
+test('fixed returns agree across scenarios, snapshots and passive income before reverting', () => {
+  app.setAssets([saver]);
+  const forecast = app.buildForecastScenarios(2, { includeBreakdown: true });
+  for (const [key, factor] of Object.entries({ low: 1.02, base: 1.03, high: 1.04 })) {
+    expect(forecast[key][12]).toBeCloseTo(10500, 8);
+    expect(forecast[key][24]).toBeCloseTo(10500 * factor, 8);
+    const series = app.getSnapshotForecastSeries(forecast, key);
+    for (const i of [12, 13]) {
+      expect(series[i].growth).toBeCloseTo(series[i].value - series[i - 1].value, 8);
+    }
+  }
+  const value = app.calculatePassiveAssetValueAt(saver, +new Date(2026, 0, 1), new Map(), jan);
+  expect(value).toBeCloseTo(10500 * 1.03, 8);
+  jest.setSystemTime(new Date(2025, 0, 1));
+  expect(app.computeAssetTaxDetails().projected.get(jan).base.netRate).toBeCloseTo(3);
+  expect(app.buildForecastScenarios(1).high[12]).toBeCloseTo(10400, 8);
+});
+
+test('a mid-month expiry splits compounding and keeps a zero guarantee distinct from no guarantee', () => {
+  const asset = { ...saver, guarantee: { rate: 0, until: '2024-01-15' } };
+  app.setAssets([asset]);
+  const feb = +new Date(2024, 1, 1);
+  const expected = 10000 * 1.03 ** (16 / 31 / 12);
+  expect(app.buildForecastScenarios(1).base[1]).toBeCloseTo(expected, 8);
+  expect(app.calculatePassiveAssetValueAt(asset, feb, new Map(), jan)).toBeCloseTo(expected, 8);
+});
+
+test('the final deposit can move a guaranteed saver to cash before the rate expires', () => {
+  app.setAssets([{ ...saver, ...monthly, originalDeposit: 100, depositLimit: 1, cashAtMaturity: true }]);
+  const forecast = app.buildForecastScenarios(2, { includeBreakdown: true });
+  expect(forecast.base[1]).toBeCloseTo(10000 * 1.05 ** (1 / 12) + 100, 8);
+  expect(forecast.high[24]).toBe(forecast.base[1]);
+  expect(forecast.assetDetails[0].base[1]).toBe(0);
+});
+
+test('random stress events respect the term while explicit events still apply', () => {
+  app.setAssets([saver]);
+  app.setSimEvents([{ assetId: jan, date: +new Date(2024, 6, 1), amount: 500 }]);
+  const forecast = app.buildForecastScenarios(2);
+  expect(forecast.base[12]).toBeCloseTo(10500 + 500 * Math.sqrt(1.05), 8);
+  const random = jest.spyOn(Math, 'random').mockReturnValue(0.001);
+  try {
+    const shocks = app.generateRandomEvents(forecast.labels);
+    expect(shocks.length).toBeGreaterThan(0);
+    expect(shocks.every(event => event.date >= +new Date(2025, 0, 1))).toBe(true);
+  } finally {
+    random.mockRestore();
+  }
+});
+
+test('fixed and subsequent rates both account for tax and fees', () => {
+  app.setAssets([{ ...saver, taxTreatment: 'rental-profit', annualFeeRate: 1 }]);
+  const forecast = app.buildForecastScenarios(2);
+  expect(forecast.base[12]).toBeCloseTo(10300, 8);
+  expect(forecast.base[24]).toBeCloseTo(10300 * 1.014, 8);
+});

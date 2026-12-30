@@ -8,6 +8,8 @@ interface ScheduledItem {
 }
 interface Asset extends ScheduledItem {
   assetKey?: string;
+  payoutAtMaturity?: string | null;
+  guarantee?: { rate: number; until: string } | null;
   valuationDate?: string | null;
   dataSource?: "manual" | "imported" | "unknown";
   value: number;
@@ -52,6 +54,7 @@ interface Projection {
   opening: number;
   annualReturn: number;
   fee?: Fee;
+  fixed?: { end: number; rate: number; fee?: Fee };
   start: number;
   times: number[];
   deposits: number[];

@@ -35,14 +35,27 @@ const Forecast = (() => {
       : Math.max(balance * proportional, balance * (1 + growth) - charge);
   }
 
-  function projectAsset({ opening, annualReturn, fee, start, times, deposits, events, cashFrom = Infinity }: Projection) {
-    const applyGrowth = growthStep(annualReturn, fee);
+  // Share the same split-month compounding with snapshot growth calculations.
+  function periodGrowth(rate: number, fee?: Fee, fixed?: Projection["fixed"]) {
+    const normal = growthStep(rate, fee);
+    const guaranteed = fixed && growthStep(fixed.rate, fixed.fee);
+    return (balance: number, from: number, to: number) => {
+      if (!fixed || !guaranteed || from >= fixed.end) return normal(balance);
+      if (to <= fixed.end) return guaranteed(balance);
+      const fraction = (fixed.end - from) / (to - from);
+      const atExpiry = growthStep(fixed.rate, fixed.fee, fraction)(balance);
+      return growthStep(rate, fee, 1 - fraction)(atExpiry);
+    };
+  }
+
+  function projectAsset({ opening, annualReturn, fee, fixed, start, times, deposits, events, cashFrom = Infinity }: Projection) {
+    const applyGrowth = periodGrowth(annualReturn, fee, fixed);
     let balance = opening;
     let next = 0;
     return times.map((time, i) => {
       if (time < start) return 0;
       if (i > 0 && times[i - 1] >= start && i <= cashFrom) {
-        balance = applyGrowth(balance);
+        balance = applyGrowth(balance, times[i - 1], time);
       }
       balance += deposits[i];
       while (next < events.length && events[next].date <= time) {
@@ -123,7 +136,7 @@ const Forecast = (() => {
     return { date: now, value: value + fraction * next.growth };
   }
 
-  return { snapshotAt, monthlyRate, growthStep, calculateFutureValueFreq, projectAsset, loanMonth, averageRepayment, elapsedMonths };
+  return { snapshotAt, monthlyRate, growthStep, periodGrowth, calculateFutureValueFreq, projectAsset, loanMonth, averageRepayment, elapsedMonths };
 })();
 
 if (typeof module !== "undefined") module.exports = Forecast;

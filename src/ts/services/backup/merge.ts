@@ -87,6 +87,19 @@ function importChanges(local: Profile, incoming: Profile) {
         },
       });
     }
+    const term = asset.guarantee;
+    if (term !== undefined && (term?.rate !== current.guarantee?.rate || term?.until !== current.guarantee?.until)) {
+      const describe = (g: Asset["guarantee"]) => g ? g.rate + "% through " + g.until : "None";
+      changes.push({
+        label: label + " · Guaranteed return",
+        detail: describe(current.guarantee) + " → " + describe(term),
+        selected: false,
+        apply(target) { target.assets[index].guarantee = term; },
+      });
+    }
+    if (asset.payoutAtMaturity !== undefined && asset.payoutAtMaturity !== (current.payoutAtMaturity ?? null)) {
+      compareGroup("Return payments", { payoutAtMaturity: "Paid at maturity" });
+    }
     compareGroup("Growth and fees", {
       lowGrowth: "Low", return: "Expected", highGrowth: "High", annualFeeRate: "Fee", annualFeeCap: "Fee cap",
     });

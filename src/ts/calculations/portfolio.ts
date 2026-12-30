@@ -102,19 +102,25 @@ const calculatePassiveAssetValueAt = (
   if (targetTs <= referenceTime) return value || 0;
 
   let prevTime = referenceTime;
-  const taxDetail = computeAssetTaxDetails().projected.get(asset.dateAdded);
-  const annualRate =
-    (taxDetail?.base?.netRate ?? parseFloat(asset.return)) || 0;
+  const end = guaranteeEnd(asset);
+  const grow = (opening, from, to) => {
+    const detail = computeAssetTaxDetails(from).projected.get(asset.dateAdded)?.base;
+    const rate = detail?.netRate ?? getGrossRate(asset, "base", from);
+    return applyPassiveGrowth(opening, from, to, rate, referenceTime, detail);
+  };
+  const growThroughTerm = (opening, from, to) => from < end && end < to
+    ? grow(grow(opening, from, end), end, to)
+    : grow(opening, from, to);
   for (let i = 0; i < relevantEvents.length; i++) {
     const ev = relevantEvents[i];
     if (ev.date <= referenceTime) continue;
     if (ev.date > targetTs) break;
-    value = applyPassiveGrowth(value, prevTime, ev.date, annualRate, referenceTime, taxDetail?.base);
+    value = growThroughTerm(value, prevTime, ev.date);
     prevTime = ev.date;
     value = applyEventToValue(value, ev);
   }
   if (targetTs > prevTime) {
-    value = applyPassiveGrowth(value, prevTime, targetTs, annualRate, referenceTime, taxDetail?.base);
+    value = growThroughTerm(value, prevTime, targetTs);
   }
   return value || 0;
 };

@@ -50,14 +50,6 @@ function updatePassiveIncome(refreshFire = true) {
     if (el) el.textContent = fmtCurrency(val);
   };
 
-  if (selectedCount === 0) {
-    set("passiveDaily", 0);
-    set("passiveWeekly", 0);
-    set("passiveMonthly", 0);
-    if (refreshFire) updateFireForecastCard();
-    return;
-  }
-
   const eventsByAsset = new Map();
   const activeEvents = scenarioEventsEnabled ? simEvents : [];
   activeEvents.forEach((ev) => {
@@ -69,8 +61,8 @@ function updatePassiveIncome(refreshFire = true) {
   eventsByAsset.forEach((list) => list.sort((a, b) => a.date - b.date));
 
   const nowTs = Date.now();
-  let annualIncome = 0;
-  const taxDetails = computeAssetTaxDetails();
+  let guaranteed = 0, deferred = 0, projected = 0;
+  const payments: { name: string; date: Date; fixed: boolean }[] = [];
   consideredAssets.forEach((asset) => {
     if (targetTs > finalCashDepositDate(asset)) return;
     const valueAtDate = calculatePassiveAssetValueAt(
@@ -79,18 +71,45 @@ function updatePassiveIncome(refreshFire = true) {
       eventsByAsset,
       nowTs,
     );
-    annualIncome += annualIncomeAtBalance(
-      valueAtDate, taxDetails.projected.get(asset.dateAdded)?.base, asset.return,
-    );
+    const fixed = targetTs < guaranteeEnd(asset);
+    const detail = computeAssetTaxDetails(fixed ? nowTs : Math.max(nowTs, guaranteeEnd(asset))).projected.get(asset.dateAdded)?.base;
+    const income = annualIncomeAtBalance(valueAtDate, detail, getGrossRate(asset, "base", targetTs));
+    const payout = asset.payoutAtMaturity && new Date(asset.payoutAtMaturity + "T00:00:00");
+    const pending = payout && +payout > targetTs;
+    if (payout && +payout >= targetTs && targetTs >= getStartDate(asset)) {
+      payments.push({ name: asset.name, date: payout, fixed });
+    }
+    if (!fixed) projected += income;
+    else if (pending) deferred += income;
+    else guaranteed += income;
   });
 
-  const daily = annualIncome / 365.25;
-  const weekly = annualIncome / 52;
-  const monthly = annualIncome / 12;
-
-  set("passiveDaily", daily || 0);
-  set("passiveWeekly", weekly || 0);
-  set("passiveMonthly", monthly || 0);
+  const schedule = $("maturityPayments");
+  if (schedule) {
+    schedule.hidden = !payments.length;
+    payments.sort((a, b) => +a.date - +b.date);
+    schedule.querySelector("ul").replaceChildren(...payments.map(({ name, date, fixed }) => {
+      const item = document.createElement("li");
+      item.textContent = name + " · " + fmtDate(date) + (fixed ? " · Fixed rate on selected date" : " · Speculative");
+      return item;
+    }));
+  }
+  const total = guaranteed + deferred + projected;
+  for (const [period, divisor] of Object.entries({ Daily: 365.25, Weekly: 52, Monthly: 12 })) {
+    set("passive" + period, total / divisor);
+    set("guaranteed" + period, guaranteed / divisor);
+    set("deferred" + period, deferred / divisor);
+    set("combined" + period, (guaranteed + deferred) / divisor);
+    set("projected" + period, projected / divisor);
+  }
+  const share = $("incomeShare");
+  if (share) {
+    share.hidden = total <= 0 || guaranteed < 0 || deferred < 0 || projected < 0;
+    if (!share.hidden) {
+      share.firstElementChild.style.width = (100 * guaranteed / total) + "%";
+      share.lastElementChild.style.width = (100 * deferred / total) + "%";
+    }
+  }
   if (refreshFire) updateFireForecastCard();
 }
 
@@ -248,9 +267,10 @@ function updateFireForecastCard() {
       let annualPassive = 0;
       assetDetails.forEach((detail) => {
         const values = detail[scenarioKey] || [];
-        const rate = detail.annualRates?.[rateKey] ?? 0;
+        const fixed = detail.fixed && +date < detail.fixed.end ? detail.fixed : null;
+        const rate = fixed?.rate ?? detail.annualRates?.[rateKey] ?? 0;
         const value = values[i] ?? 0;
-        annualPassive += annualIncomeAtBalance(value, detail.tax?.[rateKey], rate);
+        annualPassive += annualIncomeAtBalance(value, fixed?.fee ?? detail.tax?.[rateKey], rate);
       });
       if (!result.withoutInflation && moneyDifference(annualPassive, annualCost) >= 0) {
         result.withoutInflation = {

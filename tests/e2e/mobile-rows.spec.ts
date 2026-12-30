@@ -105,11 +105,12 @@ test('expanded asset badge starts below the name and growth figures have space',
   const badge = row.locator('.passive-badge');
   await expect(badge).toBeVisible();
   expect(await badge.evaluate(el => {
-    const name = document.createRange();
-    name.selectNodeContents(el.parentElement!.firstChild!);
-    const text = name.getBoundingClientRect();
+    const row = el.closest('tr')!;
+    const title = row.querySelector('.asset-title')!.getBoundingClientRect();
+    const start = row.querySelector('[data-field]')!.getBoundingClientRect();
     const rect = el.getBoundingClientRect();
-    return rect.top >= text.bottom && Math.abs(rect.left - text.left) < 1;
+    const inset = parseFloat(getComputedStyle(row.querySelector('[data-field]')!).paddingLeft);
+    return rect.top >= title.bottom && rect.bottom < start.top && Math.abs(rect.left - start.left - inset) < 1;
   })).toBe(true);
   const rates = row.locator('[data-field="Growth Rates"] > span > span');
   await expect(rates).toHaveCount(3);

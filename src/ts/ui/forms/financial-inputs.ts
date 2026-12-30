@@ -43,6 +43,12 @@ function readAsset(fields: EntryFields, previous?: Asset): Asset {
     monthlyDeposit: monthlyFrom(frequency, originalDeposit),
     depositLimit: normalizeDepositLimit(fields.text("depositLimit")),
     cashAtMaturity: fields.checked("cashAtMaturity"),
+    payoutAtMaturity: fields.checked("deferredReturn")
+      ? fields.text("payoutAtMaturity")
+      : previous?.payoutAtMaturity ? null : previous?.payoutAtMaturity,
+    guarantee: fields.checked("guaranteeEnabled")
+      ? { rate: fields.amount("guaranteeRate"), until: fields.text("guaranteeUntil") }
+      : previous?.guarantee ? null : previous?.guarantee,
     return: rate,
     lowGrowth: scenarioReturn(fields.text("lowGrowth"), rate),
     highGrowth: scenarioReturn(fields.text("highGrowth"), rate),
@@ -84,7 +90,8 @@ function saveFinancialEntry(form: HTMLFormElement, category: IconCategory, index
     if (editing && !existing) return;
     const next = build(existing);
     const labelsOnly = existing && Object.keys(next).every(key =>
-      key === "name" || key === "portfolioIcon" || key === "assetKey" || next[key] === existing[key]);
+      key === "name" || key === "portfolioIcon" || key === "assetKey" || next[key] === existing[key] ||
+      (key === "guarantee" && JSON.stringify(next[key]) === JSON.stringify(existing[key])));
     if (existing) {
       Object.assign(existing, next);
       closeModal();

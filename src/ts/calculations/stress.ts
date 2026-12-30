@@ -10,7 +10,9 @@ function generateRandomEvents(labels, assetIdSet = null) {
     const periods = labels.slice(i, i + 12);
     for (const asset of assetList) {
       const start = getStartDate(asset);
-      const eligible = periods.filter(date => date >= start);
+      const end = guaranteeEnd(asset);
+      const maturity = finalCashDepositDate(asset);
+      const eligible = periods.filter(date => date >= start && +date >= end && +date <= maturity);
       if (Math.random() >= 0.3 * eligible.length / 12) continue;
       const date = eligible[Math.floor(Math.random() * eligible.length)];
       events.push({
