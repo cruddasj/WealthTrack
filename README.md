@@ -80,14 +80,14 @@ Run `npm run typecheck` to check all sources. Forecast calculations, shared util
 | `src/ts/calculations/`, `src/ts/snapshots/` | Portfolio projections, deposits, tax and saved comparisons |
 | `src/ts/services/` | Storage, profile switching, import review and updates |
 | `src/ts/services/profiles/` | Defaults, normalisation, local migrations and active profile state |
-| `src/ts/services/backup/` | Backup validation, parsing and serialisation |
+| `src/ts/services/backup/` | Backup validation, parsing, serialisation, review plans and recovery |
 | `src/ts/forecast/` | Forecast inputs, results, goal calculations and refresh coordination |
 | `src/ts/charts/forecast.ts`, `src/ts/charts/forecast/` | Chart rendering, controls and goal markers |
 | `src/ts/ui/forecast/` | Point details, milestones and inflation cards |
 | `src/ts/ui/`, `src/ts/charts/` | Navigation, tables and charts |
 | `src/ts/ui/forms.ts`, `src/ts/ui/forms/` | Form ID registry and feature-specific submit handlers |
 | `src/ts/actions/refresh.ts` | Save financial changes and refresh affected views. Sorting and filtering call table renderers directly. |
-| `src/ts/snapshots/matching.ts` | Match holdings across snapshots for both layouts using stable IDs and legacy names. |
+| `src/ts/snapshots/matching.ts` | Capture balances at a single instant and match holdings across snapshots using stable IDs and legacy names. |
 | `src/ts/actions/dispatch.ts`, `src/ts/actions/` | Delegated button actions and feature-specific event listeners |
 | `src/ts/state.ts`, `src/ts/bootstrap.ts` | Shared state and application startup |
 | `src/worker/service-worker.ts` | Offline cache and update messages. The build reads the release version from `assets/version.json`. |

@@ -11,6 +11,7 @@
   "services/backup/import",
   "services/backup/export",
   "services/backup/merge",
+  "services/backup/plan",
   "services/backup/recovery",
   "services/import",
   "calculations/schedules",

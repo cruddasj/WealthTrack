@@ -135,7 +135,9 @@ const calculateCurrentLiability = (liability: Liability, now = Date.now()): numb
   return liabilityBalanceAfterMonths(liability, months);
 };
 
-function calculateNetWorth(now = Date.now()): number {
+type Holdings = Pick<Profile, "assets" | "liabilities">;
+
+function profileWorth({ assets, liabilities }: Holdings, now = Date.now()): number {
   const totalAssets = assets.reduce(
     (sum, asset) => sum + calculateCurrentValue(asset, now),
     0,
@@ -146,6 +148,11 @@ function calculateNetWorth(now = Date.now()): number {
   );
   return totalAssets - totalLiabilities;
 }
+
+function calculateNetWorth(now = Date.now()): number {
+  return profileWorth({ assets, liabilities }, now);
+}
+
 function calculatePassiveWorth(now = Date.now()) {
   return assets.reduce((sum, asset) => {
     if (!asset || asset.includeInPassive === false) return sum;

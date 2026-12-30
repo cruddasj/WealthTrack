@@ -74,24 +74,14 @@ function handleTakeSnapshot() {
   }
   const name = input.value.trim();
   prepareAssetMetadata(assets, "unknown");
-  const detailed = assets.map((a) => ({
-    assetKey: a.assetKey,
-    name: a.name,
-    portfolioIcon: a.portfolioIcon,
-    value: calculateCurrentValue(a),
-  }));
-  const total = detailed.reduce((sum, a) => sum + a.value, 0);
+  const now = Date.now();
+  const balances = currentSnapshotBalances(now);
   // A tab may have been open across one or more month boundaries.
   const scenarios = buildForecastScenarios(null, { includeBreakdown: true });
   snapshots.push({
     name,
-    date: new Date().toISOString(),
-    value: total,
-    netWorth: calculateNetWorth(),
-    assets: detailed,
-    liabilities: liabilities.map(loan => ({
-      name: loan.name, value: calculateCurrentLiability(loan), portfolioIcon: loan.portfolioIcon,
-    })),
+    date: new Date(now).toISOString(),
+    ...balances,
     forecast: getSnapshotForecastSeries(scenarios),
     lowForecast: getSnapshotForecastSeries(scenarios, "low"),
     highForecast: getSnapshotForecastSeries(scenarios, "high"),

@@ -83,66 +83,26 @@ function renderAssets() {
 }
 
 function renderIncomes() {
-  const tableBody = $("incomeTableBody");
-  if (!tableBody) return;
-  const tableContainer = tableBody.closest(".overflow-x-auto");
-  if (tableContainer) tableContainer.hidden = incomes.length === 0;
-
-  const sorted = [...incomes].sort((a, b) =>
-    (a?.name || "").localeCompare(b?.name || "", undefined, {
-      sensitivity: "base",
-    }),
-  );
-
-  tableBody.innerHTML = sorted
-    .map((inc) => {
-      const idx = incomes.findIndex((i) => i === inc);
-      const explicitStart = toTimestamp(inc.explicitStartDate);
-      let startCell = "-";
-      if (explicitStart != null) {
-        const startLabel = fmtDate(new Date(explicitStart));
-        const isUpcoming = explicitStart > Date.now();
-        startCell = isUpcoming
-          ? `${startLabel}<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">Upcoming</span>`
-          : startLabel;
-      }
-      const hasAmount = inc.amount > 0 && inc.frequency !== "none";
-      const amountLabel = hasAmount
-        ? `${fmtCurrency(inc.amount)} (${inc.frequency})`
-        : fmtCurrency(inc.amount || 0);
-      return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-income" data-index="${idx}">
-    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon("income", inc, idx)}<span>${inc.name}</span></td>
-    <td class="px-6 py-3 whitespace-nowrap align-middle">${startCell}</td>
-    <td class="px-6 py-3 whitespace-nowrap align-middle font-semibold">${amountLabel}</td>
-    <td class="px-6 py-3 whitespace-nowrap text-right text-sm font-medium flex items-center gap-2">
-      <button data-action="edit-income" data-index="${idx}" class="btn-icon" title="Edit Income">
-        <svg class="h-5 w-5" fill="currentColor"><use href="#i-edit"/></svg>
-      </button>
-      <button data-action="delete-income" data-index="${idx}" class="btn-icon text-red-600 hover:text-red-900 dark:text-red-500 dark:hover:text-red-400" title="Delete Income">
-        <svg class="h-5 w-5" fill="currentColor"><use href="#i-bin"/></svg>
-      </button>
-    </td>
-  </tr>`;
-    })
-    .join("");
+  renderCashFlowTable("income", incomes);
 }
 
 function renderExpenses() {
-  const tableBody = $("expenseTableBody");
+  renderCashFlowTable("expense", expenses);
+}
+
+function renderCashFlowTable(category: "income" | "expense", entries: CashFlow[]) {
+  const tableBody = $(category + "TableBody");
   if (!tableBody) return;
-  const tableContainer = tableBody.closest(".overflow-x-auto");
-  if (tableContainer) tableContainer.hidden = expenses.length === 0;
+  const container = tableBody.closest(".overflow-x-auto");
+  if (container) container.hidden = entries.length === 0;
+  const title = category === "income" ? "Income" : "Expense";
 
-  const sorted = [...expenses].sort((a, b) =>
-    (a?.name || "").localeCompare(b?.name || "", undefined, {
-      sensitivity: "base",
-    }),
-  );
-
-  tableBody.innerHTML = sorted
-    .map((exp) => {
-      const idx = expenses.findIndex((e) => e === exp);
-      const explicitStart = toTimestamp(exp.explicitStartDate);
+  // Keep the original action index even when names repeat or rows change order.
+  tableBody.innerHTML = entries
+    .map((entry, idx) => ({ entry, idx }))
+    .sort((a, b) => (a.entry.name || "").localeCompare(b.entry.name || "", undefined, { sensitivity: "base" }))
+    .map(({ entry, idx }) => {
+      const explicitStart = toTimestamp(entry.explicitStartDate);
       let startCell = "-";
       if (explicitStart != null) {
         const startLabel = fmtDate(new Date(explicitStart));
@@ -151,19 +111,19 @@ function renderExpenses() {
           ? `${startLabel}<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">Upcoming</span>`
           : startLabel;
       }
-      const hasAmount = exp.amount > 0 && exp.frequency !== "none";
+      const hasAmount = entry.amount > 0 && entry.frequency !== "none";
       const amountLabel = hasAmount
-        ? `${fmtCurrency(exp.amount)} (${exp.frequency})`
-        : fmtCurrency(exp.amount || 0);
-      return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-expense" data-index="${idx}">
-    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon("expense", exp, idx)}<span>${exp.name}</span></td>
+        ? `${fmtCurrency(entry.amount)} (${entry.frequency})`
+        : fmtCurrency(entry.amount || 0);
+      return `<tr class="text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 select-none" data-long-press-action="edit-${category}" data-index="${idx}">
+    <td class="px-6 py-3 whitespace-nowrap align-middle">${entryIcon(category, entry, idx)}<span>${entry.name}</span></td>
     <td class="px-6 py-3 whitespace-nowrap align-middle">${startCell}</td>
     <td class="px-6 py-3 whitespace-nowrap align-middle font-semibold">${amountLabel}</td>
     <td class="px-6 py-3 whitespace-nowrap text-right text-sm font-medium flex items-center gap-2">
-      <button data-action="edit-expense" data-index="${idx}" class="btn-icon" title="Edit Expense">
+      <button data-action="edit-${category}" data-index="${idx}" class="btn-icon" title="Edit ${title}">
         <svg class="h-5 w-5" fill="currentColor"><use href="#i-edit"/></svg>
       </button>
-      <button data-action="delete-expense" data-index="${idx}" class="btn-icon text-red-600 hover:text-red-900 dark:text-red-500 dark:hover:text-red-400" title="Delete Expense">
+      <button data-action="delete-${category}" data-index="${idx}" class="btn-icon text-red-600 hover:text-red-900 dark:text-red-500 dark:hover:text-red-400" title="Delete ${title}">
         <svg class="h-5 w-5" fill="currentColor"><use href="#i-bin"/></svg>
       </button>
     </td>
@@ -315,15 +275,7 @@ function renderLiabilities() {
 }
 
 function updateTotals() {
-  const totalAssets = assets.reduce(
-    (sum, a) => sum + calculateCurrentValue(a),
-    0,
-  );
-  const totalLiabs = liabilities.reduce(
-    (sum, l) => sum + calculateCurrentLiability(l),
-    0,
-  );
-  const current = fmtCurrency(totalAssets - totalLiabs);
+  const current = fmtCurrency(calculateNetWorth());
   const elWealthOld = $("totalWealth");
   if (elWealthOld) elWealthOld.textContent = current;
 }
