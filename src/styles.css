@@ -1173,25 +1173,29 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
     flex: 0 0 38%;
     opacity: .8;
   }
-  #assetTableBody .row-open td:nth-child(5)::before { display: none; }
-  #assetTableBody .row-open td:nth-child(5) > span {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: 100%;
-    gap: .25rem;
-    white-space: normal;
-    text-align: center;
+  #assetTableBody .row-open [data-field] {
+    flex-direction: column;
+    gap: .125rem;
+    padding-block: .4375rem;
+    text-align: left;
   }
-  #assetTableBody .row-open td:nth-child(5) > span > span {
-    padding: .625rem .5rem;
-    text-wrap: balance;
+  #assetTableBody .row-open [data-field]::before {
+    flex: none;
+    font-size: .8125rem;
+    opacity: .68;
+  }
+  #assetTableBody .row-open .asset-returns::before { display: none; }
+  .asset-returns .return-card {
+    padding: .5625rem .875rem;
     border-radius: .625rem;
     background: color-mix(in srgb, currentColor 6%, transparent);
   }
-  #assetTableBody .row-open td:nth-child(5) > span > span:nth-child(2) {
-    background: rgb(16 185 129 / 15%);
+  .return-card > span:first-child {
+    display: block;
+    margin-bottom: .125rem;
+    font-size: .8125rem;
+    font-weight: 600;
   }
-  #assetTableBody .row-open td:nth-child(5) .text-xs { display: block; }
   .row-actions .btn-icon {
     display: flex;
     align-items: center;

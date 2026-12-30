@@ -34,7 +34,23 @@ test('asset rows expand, sort and return to desktop columns', async ({ page }) =
   await row.locator('.row-name').tap();
   await expect(row.locator('.row-toggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(edit).toBeVisible();
-  await expect(row.locator('[data-field="Growth Rates"]')).toBeVisible();
+  const cards = row.locator('.return-card');
+  await expect(cards.locator('span')).toHaveText(['Low', 'Expected', 'High']);
+  await expect(cards).toHaveText(['Low2%', 'Expected5%', 'High8%']);
+  expect(await cards.evaluateAll(items => {
+    const first = items[0].getBoundingClientRect();
+    return items.every((item, i) => {
+      const rect = item.getBoundingClientRect();
+      return rect.left === first.left && rect.width === first.width &&
+        (!i || rect.top > items[i - 1].getBoundingClientRect().bottom) &&
+        getComputedStyle(item).backgroundColor === getComputedStyle(items[0]).backgroundColor;
+    });
+  })).toBe(true);
+  for (const field of ['Start Date', 'Deposit', 'Tax Treatment']) {
+    const cell = row.locator(`[data-field="${field}"]`);
+    await expect(cell).toHaveCSS('flex-direction', 'column');
+    await expect(cell).toHaveCSS('text-align', 'left');
+  }
   await checkWidth(body);
   await row.locator('.row-toggle').tap();
   await expect(edit).toBeHidden();
@@ -50,6 +66,8 @@ test('asset rows expand, sort and return to desktop columns', async ({ page }) =
   await expect(row.locator('.row-toggle')).toBeHidden();
   await expect(edit).toBeVisible();
   await expect(page.locator('#assetTableHeader')).toBeVisible();
+  await expect(row.locator('.return-card:visible')).toHaveCount(0);
+  await expect(row.locator('.asset-returns > span:first-child > span:visible')).toHaveCount(3);
 });
 
 test('generated forecast rows reveal the portfolio share', async ({ page }) => {
@@ -112,8 +130,9 @@ test('expanded asset badge starts below the name and growth figures have space',
     const inset = parseFloat(getComputedStyle(row.querySelector('[data-field]')!).paddingLeft);
     return rect.top >= title.bottom && rect.bottom < start.top && Math.abs(rect.left - start.left - inset) < 1;
   })).toBe(true);
-  const rates = row.locator('[data-field="Growth Rates"] > span > span');
-  await expect(rates).toHaveCount(3);
+  const rates = row.locator('.return-card');
+  await expect(rates).toHaveCount(1);
+  await expect(rates).toHaveText('Annual return5%');
   for (const rate of await rates.all()) {
     expect(await rate.evaluate(el => {
       const style = getComputedStyle(el);

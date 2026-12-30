@@ -81,6 +81,8 @@ test('mobile users can remove a guarantee without losing the existing assumption
   const row = page.locator('#assetTableBody tr', { hasText: 'Fixed' });
   await row.locator('.row-toggle').click();
   await expect(row.locator('.guarantee-badge')).toBeVisible();
+  await expect(row.locator('.return-card')).toHaveCount(1);
+  await expect(row.locator('.return-card')).toHaveText('Annual return5%');
   await expect(row.locator('.passive-badge .fa-coins')).toBeVisible();
   expect(await row.evaluate(el => {
     const box = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
