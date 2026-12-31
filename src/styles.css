@@ -1222,16 +1222,13 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
     column-gap: .75rem;
   }
   #data-entry > h2 { margin: 0; flex: 1 0 max-content; max-width: 100%; }
-  #data-entry > :not(h2, #inputAdd) { flex: 0 0 100%; min-width: 0; }
+  #data-entry > :not(h2) { flex: 0 0 100%; min-width: 0; }
   #inputAdd {
     display: block;
-    flex: none;
+    margin-bottom: 1rem;
     min-height: 44px;
     padding: .5rem .75rem;
     font-size: .875rem;
-  }
-  @media (max-width: 23rem) {
-    #inputAdd { width: 100%; margin-top: .75rem; }
   }
   #inputTabs {
     display: grid;

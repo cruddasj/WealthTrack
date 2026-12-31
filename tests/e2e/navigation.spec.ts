@@ -161,7 +161,10 @@ test('page headings match Financial Inputs across viewport sizes', async ({ page
     const sizes = await page.locator('.content-section > h2').evaluateAll(headings =>
       headings.map(el => getComputedStyle(el).fontSize));
     expect(new Set(sizes)).toEqual(new Set([reference]));
-    if (width >= 768) continue;
+    if (width >= 768) {
+      await expect(page.locator('#inputAdd')).toBeHidden();
+      continue;
+    }
     expect(parseFloat(reference)).toBeGreaterThanOrEqual(24);
     for (const tab of await page.locator('#inputTabs button').all()) {
       await tab.click();
@@ -170,7 +173,15 @@ test('page headings match Financial Inputs across viewport sizes', async ({ page
       expect(title.height).toBeLessThan(parseFloat(reference) * 1.3);
       expect(add.x + add.width).toBeLessThanOrEqual(width);
       expect(add.height).toBeGreaterThanOrEqual(44);
-      expect(add.x >= title.x + title.width || add.y >= title.y + title.height).toBe(true);
+      const goal = (await page.locator('.input-goal').boundingBox())!;
+      const tabs = (await page.locator('#inputTabs').boundingBox())!;
+      const panel = (await page.locator('.selected-input').boundingBox())!;
+      expect(goal.y).toBeGreaterThanOrEqual(title.y + title.height);
+      expect(tabs.y).toBeGreaterThanOrEqual(goal.y + goal.height);
+      expect(add.y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
+      expect(panel.y).toBeGreaterThanOrEqual(add.y + add.height);
+      expect(add.width).toBeCloseTo(tabs.width);
+      await expect(page.locator('#inputAdd')).toHaveText('+ Add ' + await tab.getAttribute('data-category'));
     }
   }
 });

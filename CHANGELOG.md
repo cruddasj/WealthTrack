@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- On mobile, Wealth goal appears first in Financial Inputs. The full-width Add button sits below the category tabs, above the selected list.
+
 ## 1.2.40 - 2026-12-31
 
 - Set a guaranteed rate above the growth assumptions. Choose cash or projected returns after expiry, even when regular deposits finish earlier.
