@@ -11,7 +11,7 @@ function generateRandomEvents(labels, assetIdSet = null) {
     for (const asset of assetList) {
       const start = getStartDate(asset);
       const end = guaranteeEnd(asset);
-      const maturity = finalCashDepositDate(asset);
+      const maturity = cashCutoff(asset);
       const eligible = periods.filter(date => date >= start && +date >= end && +date <= maturity);
       if (Math.random() >= 0.3 * eligible.length / 12) continue;
       const date = eligible[Math.floor(Math.random() * eligible.length)];

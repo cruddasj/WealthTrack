@@ -24,9 +24,9 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
   for (const asset of selected) {
     const id = asset.dateAdded;
     const start = getStartDate(asset);
-    const finalDeposit = finalCashDepositDate(asset);
-    const cashFrom = finalDeposit < times.at(-1)
-      ? times.findIndex(time => time > finalDeposit)
+    const cutoff = cashCutoff(asset);
+    const cashFrom = cutoff < times.at(-1)
+      ? times.findIndex(time => time > cutoff)
       : Infinity;
     const deposits = scheduledAmounts(asset, asset.originalDeposit, times, now);
     const assetEvents = sorted.filter(event =>

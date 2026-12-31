@@ -47,7 +47,7 @@ function readAsset(fields: EntryFields, previous?: Asset): Asset {
       ? fields.text("payoutAtMaturity")
       : previous?.payoutAtMaturity ? null : previous?.payoutAtMaturity,
     guarantee: fields.checked("guaranteeEnabled")
-      ? { rate: fields.amount("guaranteeRate"), until: fields.text("guaranteeUntil") }
+      ? { rate: fields.amount("guaranteeRate"), until: fields.text("guaranteeUntil"), cash: fields.text("expiry") === "cash" }
       : previous?.guarantee ? null : previous?.guarantee,
     return: rate,
     lowGrowth: scenarioReturn(fields.text("lowGrowth"), rate),

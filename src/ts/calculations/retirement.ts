@@ -64,7 +64,7 @@ function updatePassiveIncome(refreshFire = true) {
   let guaranteed = 0, deferred = 0, projected = 0;
   const payments: { name: string; date: Date; fixed: boolean }[] = [];
   consideredAssets.forEach((asset) => {
-    if (targetTs > finalCashDepositDate(asset)) return;
+    if (targetTs > cashCutoff(asset)) return;
     const valueAtDate = calculatePassiveAssetValueAt(
       asset,
       targetTs,

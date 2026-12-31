@@ -7,10 +7,9 @@ async function checkGrowthSwitches(form: Locator) {
   const labels = form.locator('.growth-toggle');
   await expect(labels).toHaveCount(3);
   const positions = await form.evaluate(el => [
-    '#depositLimit, #editDepositLimit',
     '[data-guaranteed] + span',
+    '#depositLimit, #editDepositLimit',
     '[data-deferred] + span',
-    '#cashAtMaturity + span, #editCashAtMaturity + span',
   ].map(selector => el.querySelector(selector)!.getBoundingClientRect()));
   for (let i = 1; i < positions.length; i++) {
     expect(positions[i].top).toBeGreaterThan(positions[i - 1].bottom);
@@ -126,8 +125,16 @@ test('mobile growth labels sit above their switches and toggle them on tap', asy
   await form.getByText('Use the same rate for all scenarios').click();
   await expect(form.locator('[data-single-rate]')).toBeChecked();
   await expect(page.locator('#lowGrowth')).toBeHidden();
+  await page.fill('#assetReturn', '4');
   await form.getByText('Guaranteed return', { exact: true }).click();
-  await expect(page.locator('#guaranteeRate')).toBeVisible();
+  await expect(page.locator('#guaranteeRate')).toHaveValue('4');
+  await page.fill('#guaranteeRate', '7');
+  await form.locator('[data-after-term]').click();
+  await page.selectOption('#expiry', 'cash');
+  await expect(page.locator('#assetReturn')).toBeHidden();
+  await form.getByText('Guaranteed return', { exact: true }).click();
+  await expect(page.locator('#assetReturn')).toHaveValue('4');
+  await expect(form.locator('[data-single-rate]')).toBeChecked();
 });
 
 test('maturity payouts split income without changing the total or guaranteeing variable rates', async ({ page }) => {
@@ -178,4 +185,38 @@ test('maturity payouts split income without changing the total or guaranteeing v
   await expect(page.locator('#guaranteedMonthly')).toHaveText(await page.locator('#combinedMonthly').innerText());
   await page.fill('#passiveIncomeDate', until);
   await expect(page.locator('#maturityPayments')).not.toContainText('Term saver');
+});
+
+test('a monthly saver keeps the deposit schedule and cash choice when edited', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  await expandCard(page, /^Assets$/);
+  await page.fill('#assetName', 'Monthly saver');
+  await page.fill('#assetValue', '300');
+  await page.click('#guaranteeEnabled + span');
+  await page.fill('#guaranteeRate', '7');
+  await page.click('#assetForm [data-after-term]');
+  await page.selectOption('#expiry', 'cash');
+  await page.click('#contributions summary');
+  await page.fill('#depositAmount', '300');
+  await page.selectOption('#depositFrequency', 'monthly');
+  await page.fill('#depositLimit', '12');
+  await expect(page.locator('#cashAtMaturity + span')).toBeHidden();
+  await page.click('#deferredReturn + span');
+  await page.fill('#guaranteeUntil', '2099-12-31');
+  await expect(page.locator('#payoutAtMaturity')).toHaveValue('2099-12-31');
+  await page.fill('#payoutAtMaturity', '2100-01-03');
+  await page.fill('#guaranteeUntil', '2099-12-30');
+  await expect(page.locator('#payoutAtMaturity')).toHaveValue('2100-01-03');
+  await page.click('#assetForm button[type=submit]');
+  await page.click('[data-action="edit-asset"]');
+  await page.click('#modal [data-after-term]');
+  await expect(page.locator('#editExpiry')).toHaveValue('cash');
+  await expect(page.locator('#editDepositLimit')).toHaveValue('12');
+  await expect(page.locator('#editDepositFrequency')).toHaveValue('monthly');
+  await expect(page.locator('#editDepositAmount')).toHaveValue('300');
+  await expect(page.locator('#editGuaranteeRate')).toHaveValue('7');
+  await expect(page.locator('#editAssetReturn')).toBeHidden();
+  await page.selectOption('#editExpiry', 'project');
+  await expect(page.locator('#editAssetReturn')).toBeVisible();
 });
