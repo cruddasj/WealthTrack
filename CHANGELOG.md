@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- When adding or editing an asset, find Guaranteed return and Returns paid at maturity just below Total deposits.
+
 ## 1.2.38 - 2026-12-31
 
 - On mobile, Wealth goal now has its own collapsible section above the four Financial Inputs tabs. Select Wealth goal on Overview to edit it directly on any screen.
