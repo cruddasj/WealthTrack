@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.41",
+    "date": "2026-12-31",
     "changes": [
       "On mobile, Wealth goal appears first in Financial Inputs. The full-width Add button sits below the category tabs, above the selected list."
     ]
