@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Set a guaranteed rate above the growth assumptions. Choose cash or projected returns after expiry, even when regular deposits finish earlier.
+
 ## 1.2.39 - 2026-12-31
 
 - When adding or editing an asset, find Guaranteed return and Returns paid at maturity just below Total deposits.

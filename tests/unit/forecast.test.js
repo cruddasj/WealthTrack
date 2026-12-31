@@ -484,12 +484,20 @@ test('a mid-month expiry splits compounding and keeps a zero guarantee distinct 
   expect(app.calculatePassiveAssetValueAt(asset, feb, new Map(), jan)).toBeCloseTo(expected, 8);
 });
 
-test('the final deposit can move a guaranteed saver to cash before the rate expires', () => {
+test('a guaranteed saver keeps earning until expiry after the final deposit', () => {
   app.setAssets([{ ...saver, ...monthly, originalDeposit: 100, depositLimit: 1, cashAtMaturity: true }]);
   const forecast = app.buildForecastScenarios(2, { includeBreakdown: true });
   expect(forecast.base[1]).toBeCloseTo(10000 * 1.05 ** (1 / 12) + 100, 8);
-  expect(forecast.high[24]).toBe(forecast.base[1]);
-  expect(forecast.assetDetails[0].base[1]).toBe(0);
+  expect(forecast.high[24]).toBeCloseTo(10500 + 100 * 1.05 ** (11 / 12), 8);
+  expect(forecast.assetDetails[0].base[11]).toBeGreaterThan(0);
+  expect(forecast.assetDetails[0].base[12]).toBe(0);
+});
+
+test('cash without deposits stops growth at mid-month expiry', () => {
+  app.setAssets([{ ...saver, guarantee: { rate: 5, until: '2024-01-15', cash: true } }]);
+  const forecast = app.buildForecastScenarios(1);
+  expect(forecast.low[12]).toBeCloseTo(10000 * 1.05 ** (15 / 31 / 12), 8);
+  expect(forecast.high[12]).toBe(forecast.low[12]);
 });
 
 test('random stress events respect the term while explicit events still apply', () => {

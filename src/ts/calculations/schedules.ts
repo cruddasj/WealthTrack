@@ -35,7 +35,6 @@ const addMonthsForDeposit = (timestamp, monthsToAdd, depositDay) => {
   const monthIndex = ((targetMonth % 12) + 12) % 12;
   return buildDepositDate(year, monthIndex, depositDay);
 };
-const DEPOSIT_MONTH_STEPS = { monthly: 1, quarterly: 3, yearly: 12 };
 const completedDepositPeriods = (start, monthsPerPeriod, referenceTime) => {
   // Anchor quarterly and yearly payments to the start month. Reopening
   // the app in a different month must not reset the schedule.
@@ -46,10 +45,6 @@ const completedDepositPeriods = (start, monthsPerPeriod, referenceTime) => {
   return Math.max(0, Math.floor(offset / monthsPerPeriod));
 };
 
-const normalizeDepositLimit = value => {
-  const count = Number(value);
-  return Number.isSafeInteger(count) && count > 0 ? count : null;
-};
 
 const remainingDeposits = (asset, now = Date.now()) => {
   const limit = normalizeDepositLimit(asset.depositLimit);
@@ -58,13 +53,11 @@ const remainingDeposits = (asset, now = Date.now()) => {
   return Math.max(0, limit - completedDepositPeriods(getStartDate(asset), step, now));
 };
 
-// Use the same month-end date and strict cutoff as the deposit iterator.
-const finalCashDepositDate = asset => {
+const cashCutoff = asset => {
+  if (!movesToCash(asset)) return Infinity;
+  if (asset.guarantee) return guaranteeEnd(asset) - 1;
   const limit = normalizeDepositLimit(asset.depositLimit);
   const step = DEPOSIT_MONTH_STEPS[asset.frequency];
-  if (!limit || !step || !(asset.originalDeposit > 0) || asset.cashAtMaturity === false) {
-    return Infinity;
-  }
   const date = addMonthsForDeposit(getStartDate(asset), limit * step - 1, DEFAULT_DEPOSIT_DAY);
   return Number.isFinite(date) ? date : Infinity;
 };

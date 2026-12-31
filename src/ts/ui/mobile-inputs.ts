@@ -156,7 +156,7 @@ function setupEntryOptions(form: HTMLFormElement) {
       schedule($("liabilityPaymentAmount"), $("liabilityPaymentFrequency"), $("liabilityStartDate")),
     contributions: () => schedule($("depositAmount"), $("depositFrequency"), $("assetStartDate")) +
       ($("depositLimit").value ? " · " + $("depositLimit").value + " deposits" +
-        ($("cashAtMaturity").checked ? ", then cash" : "") : ""),
+        (!$("guaranteeEnabled").checked && $("cashAtMaturity").checked ? ", then cash" : "") : ""),
     returns: () => {
       if ($("guaranteeEnabled").checked) {
         const until = $("guaranteeUntil").value;

@@ -10,13 +10,24 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
   const payoutField = controls.querySelector("[data-payout-field]");
   const payout = controls.querySelector("[data-payout-date]");
   const term = controls.querySelector("[data-term]");
-  const rate = controls.querySelector("[data-fixed-rate]");
+  // Reuse the expected-rate input, keeping the post-term assumptions independent.
+  const rate = expected.cloneNode(false) as HTMLInputElement;
+  rate.value = "";
+  rate.min = "0";
+  rate.classList.add("mt-1");
+  controls.querySelector("[data-rate-slot]").replaceWith(rate);
+  const cash = form.querySelector<HTMLInputElement>("#cashAtMaturity, #editCashAtMaturity");
+  const cashLabel = form.querySelector<HTMLLabelElement>('label[for="' + cash.id + '"]');
+  const expiry = controls.querySelector("[data-expiry]");
+  const choice = controls.querySelector("[data-choice]");
+  expiry.id = asset ? "editExpiry" : "expiry";
+  if (asset?.guarantee && movesToCash(asset)) expiry.value = "cash";
   const until = controls.querySelector("[data-fixed-end]");
   const after = controls.querySelector("[data-after-term]");
   const summary = controls.querySelector("[data-after-rates]");
   const start = form.querySelector<HTMLInputElement>("#assetStartDate, #editAssetStartDate");
   const postTerm = controls.querySelector("[data-post-term]");
-  single.parentElement.before(postTerm);
+  single.parentElement.before(controls.querySelector("[data-growth-term]"), postTerm);
   form.querySelector("#depositLimitHelp, #editDepositLimitHelp").after(controls);
   const prefix = asset ? "editGuarantee" : "guarantee";
   deferred.id = asset ? "editDeferredReturn" : "deferredReturn";
@@ -56,15 +67,19 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
     until.min = start.value || (asset ? toDateInputValue(getStartDate(asset)) : formatDateForInput(new Date()));
     payout.min = until.min;
     payout.disabled = payoutField.hidden = !deferred.checked;
-    const hideRates = fixed && !expanded;
+    cashLabel.hidden = cash.parentElement.hidden = fixed;
+    choice.hidden = !fixed || !expanded;
+    const toCash = fixed && expiry.value === "cash";
+    const hideRates = fixed && (!expanded || toCash);
+    expected.disabled = toCash;
     after.setAttribute("aria-expanded", String(expanded));
     single.parentElement.hidden = expected.parentElement.hidden = hideRates;
     for (const field of [low, high]) {
       field.parentElement.hidden = hideRates || single.checked;
-      field.disabled = single.checked;
+      field.disabled = single.checked || toCash;
       if (single.checked) field.value = expected.value;
     }
-    summary.textContent = "Low / expected / high: " +
+    summary.textContent = toCash ? "Move to cash (0%)" : "Low / expected / high: " +
       [low, expected, high].map(field => (field.value || "0") + "%").join(" / ") + " per year";
     // Blank fields are handled by required. Equal and negative rates are valid.
     lowError(low.valueAsNumber > expected.valueAsNumber
@@ -72,13 +87,22 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
     highError(high.valueAsNumber < expected.valueAsNumber
       ? "High growth must be equal to or above the expected return." : "");
   };
+  let customPayout = !!payout.value && payout.value !== until.value;
+  payout.addEventListener("input", () => { customPayout = !!payout.value; });
+  const syncPayout = () => {
+    if (toggle.checked && deferred.checked && !customPayout) payout.value = until.value;
+  };
+  until.addEventListener("input", syncPayout);
+  expiry.addEventListener("change", update);
   deferred.addEventListener("input", () => {
-    if (deferred.checked && !payout.value && toggle.checked) payout.value = until.value;
+    syncPayout();
     update();
   });
   toggle.addEventListener("input", () => {
     expanded = false;
     if (toggle.checked) {
+      if (!rate.value && expected.valueAsNumber >= 0) rate.value = expected.value;
+      syncPayout();
       for (const field of [low, expected, high]) if (!field.value) field.value = "0";
     }
     update();
@@ -91,6 +115,6 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
     }
   }, true);
   for (const input of [single, low, expected, high, start]) input.addEventListener("input", update);
-  form.addEventListener("reset", () => { expanded = false; queueMicrotask(update); });
+  form.addEventListener("reset", () => { expanded = customPayout = false; queueMicrotask(update); });
   update();
 }

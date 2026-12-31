@@ -279,6 +279,17 @@ function formatGrossNetRate(gross: number, net: number, separator = ", ") {
   return `${formatPercent(grossNum)} gross${separator}${formatPercent(netNum)} after tax`;
 }
 
+const DEPOSIT_MONTH_STEPS: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+const normalizeDepositLimit = (value: unknown) => {
+  const count = Number(value);
+  return Number.isSafeInteger(count) && count > 0 ? count : null;
+};
+// Older fixed-term savers used the limited deposit schedule to select cash.
+function movesToCash(asset: Asset) {
+  return asset.guarantee?.cash ?? !!(normalizeDepositLimit(asset.depositLimit) &&
+    DEPOSIT_MONTH_STEPS[asset.frequency] && asset.originalDeposit > 0 && asset.cashAtMaturity !== false);
+}
+
 // The provider's last guaranteed date is inclusive in the user's calendar.
 function guaranteeEnd(asset: Asset): number {
   const term = asset?.guarantee;
@@ -288,7 +299,10 @@ function guaranteeEnd(asset: Asset): number {
 }
 
 function getGrossRate(asset: Asset, scenario: string, at = Date.now()) {
-  if (asset?.guarantee && at < guaranteeEnd(asset)) return asset.guarantee.rate;
+  if (asset?.guarantee) {
+    if (at < guaranteeEnd(asset)) return asset.guarantee.rate;
+    if (movesToCash(asset)) return 0;
+  }
   if (!asset) return 0;
   const fallback = Number.parseFloat(String(asset.return)) || 0;
   if (scenario === "base") return fallback;
@@ -419,7 +433,7 @@ if (typeof module !== 'undefined') {
     calculatePersonalAllowance,
     getAllowanceFromTaxCode,
     formatGrossNetRate,
-    getGrossRate, guaranteeEnd,
+    getGrossRate, guaranteeEnd, movesToCash, normalizeDepositLimit, DEPOSIT_MONTH_STEPS,
     parseCssNumber,
     formatDateForInput,
     formatChangelogDate,

@@ -2893,9 +2893,15 @@
         <button type="button" data-after-term class="text-sm font-semibold" aria-expanded="false">
           <i class="fa-solid fa-chevron-right mr-2" aria-hidden="true"></i>After the guarantee ends
         </button>
+        <label data-choice hidden class="form-label mt-2">After expiry
+          <select data-expiry class="input-field">
+            <option value="project">Continue earning projected returns</option>
+            <option value="cash">Move to cash (0%)</option>
+          </select>
+        </label>
         <p data-after-rates class="text-sm mt-1"></p>
       </div>
-      <div class="my-4">
+      <div class="col-span-full" data-growth-term>
         <label class="dark-mode-toggle growth-toggle">
           <span class="form-label">Guaranteed return</span>
           <input type="checkbox" data-guaranteed class="sr-only" />
@@ -2905,14 +2911,16 @@
         <div data-term hidden>
           <div class="grid sm:grid-cols-2 gap-4 mt-4">
             <label class="form-label"><span class="required-label">Guaranteed annual return (%)</span>
-              <input type="number" data-fixed-rate min="0" step="any" required disabled class="input-field mt-1" placeholder="e.g. 5" />
+              <span data-rate-slot></span>
             </label>
             <label class="form-label"><span class="required-label">Guaranteed until</span>
               <input type="date" data-fixed-end required disabled class="input-field mt-1" />
             </label>
           </div>
-          <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">All scenarios use this rate through the selected date. Moving to cash after the final deposit stops growth even if the guarantee ends later.</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">All scenarios use this rate through the selected date.</p>
         </div>
+      </div>
+      <div class="my-4">
         <label class="dark-mode-toggle growth-toggle mt-4">
           <span class="form-label">Returns paid at maturity</span>
           <input type="checkbox" data-deferred class="sr-only" />

@@ -76,7 +76,7 @@ function renderAssets() {
         asset.includeInPassive !== false
           ? '<span class="passive-badge ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" title="Included in Current Passive Income Estimates"><i class="fa-solid fa-coins" aria-hidden="true"></i> Passive Income</span>'
           : "";
-      const guaranteed = Date.now() < guaranteeEnd(asset) && startOfToday() <= finalCashDepositDate(asset);
+      const guaranteed = Date.now() < guaranteeEnd(asset) && startOfToday() <= cashCutoff(asset);
       const guaranteeBadge = guaranteed
         ? '<span class="guarantee-badge ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100"><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed</span>'
         : "";
