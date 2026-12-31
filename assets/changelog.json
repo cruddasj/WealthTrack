@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.40",
+    "date": "2026-12-31",
     "changes": [
       "Set a guaranteed rate above the growth assumptions. Choose cash or projected returns after expiry, even when regular deposits finish earlier."
     ]
