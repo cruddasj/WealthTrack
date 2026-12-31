@@ -4,5 +4,6 @@ interface CardBody extends HTMLElement {
   _wtCollapseListener?: EventListener;
 }
 interface CollapsibleCard extends HTMLElement {
+  _wtRefreshGoal?: () => void;
   _wtExpandWithoutPersist?: () => void;
 }

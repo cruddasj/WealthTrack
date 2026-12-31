@@ -79,8 +79,8 @@ test('mobile first balance opens directly and unlocks a forecast without a goal'
   await page.fill('#assetReturn', '4');
   await expect(page.locator('#returns summary')).toContainText('-2% / 4% / 6%');
   const form = await page.locator('#assetForm').boundingBox();
-  const goal = await page.locator('#data-entry .card').last().boundingBox();
-  expect(form!.y + form!.height).toBeLessThan(goal!.y);
+  const goal = await page.locator('#data-entry .input-goal').boundingBox();
+  expect(goal!.y + goal!.height).toBeLessThan(form!.y);
   await page.click('#assetForm button[type=submit]');
   await expect(page.locator('#setupSteps')).toContainText('1/3');
   await page.click('#setupSteps [data-action="setup-forecast"]');

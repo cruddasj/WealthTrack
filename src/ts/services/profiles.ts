@@ -1,5 +1,6 @@
 function updateGoalButton() {
   const btn = $("goalBtn");
+  btn?.closest?.(".input-goal")?._wtRefreshGoal?.();
   if (btn) btn.textContent = goalValue > 0 && goalTargetDate ? "Update" : "Set";
 }
 

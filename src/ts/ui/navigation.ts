@@ -158,13 +158,14 @@ function setupCardCollapsing() {
       header.setAttribute("role", "button");
       header.setAttribute("tabindex", "0");
 
+      const goalLayout = card.classList.contains("input-goal") ? matchMedia("(max-width: 767px)") : null;
       const setInitialState = () => {
         let storedState = null;
         try {
           storedState = localStorage.getItem(key);
         } catch (_) {}
         const hasStoredPreference = storedState === "0" || storedState === "1";
-        const collapsed = hasStoredPreference
+        const collapsed = goalLayout?.matches ? goalValue > 0 : hasStoredPreference
           ? storedState === "1"
           : COLLAPSE_CARDS_BY_DEFAULT;
         header.setAttribute("aria-expanded", collapsed ? "false" : "true");
@@ -181,7 +182,22 @@ function setupCardCollapsing() {
           body.style.opacity = "1";
         }
       };
-      setInitialState();
+      if (goalLayout) {
+        // Move the same form so the tab order matches the layout and drafts survive resizing.
+        const placeGoal = () => {
+          if (goalLayout.matches) $("inputTabs").before(card);
+          else $("data-entry").append(card);
+          header.querySelector("span").textContent = goalLayout.matches ? "Wealth goal" : "Goal";
+          setInitialState();
+        };
+        goalLayout.addEventListener("change", placeGoal);
+        card._wtRefreshGoal = () => {
+          if (goalLayout.matches) setInitialState();
+        };
+        placeGoal();
+      } else {
+        setInitialState();
+      }
 
       const expand = (animate = true) => {
         if (body._wtCollapseListener) {
@@ -266,11 +282,11 @@ function setupCardCollapsing() {
         const nowCollapsed = !card.classList.contains("collapsed");
         if (nowCollapsed) {
           collapse();
-          localStorage.setItem(key, "1");
+          if (!goalLayout?.matches) localStorage.setItem(key, "1");
           header.setAttribute("aria-expanded", "false");
         } else {
           expand();
-          localStorage.setItem(key, "0");
+          if (!goalLayout?.matches) localStorage.setItem(key, "0");
           header.setAttribute("aria-expanded", "true");
         }
       };
@@ -295,6 +311,7 @@ function expandSectionCards(section) {
   if (!section) return;
   section.querySelectorAll(".card.is-collapsible").forEach((card) => {
     if (!card.classList.contains("collapsed")) return;
+    if (card.classList.contains("input-goal") && window.innerWidth < 768) return;
     const key = card.dataset.collapseKey;
     let hasStoredPreference = false;
     if (key) {
