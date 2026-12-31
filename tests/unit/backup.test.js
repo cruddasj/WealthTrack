@@ -225,3 +225,19 @@ test('a maturity payment date survives backup and needs approval to change or cl
   expect(checkBackup(invalid)).toBeTruthy();
   expect(() => parse(invalid)).toThrow(/maturity payout date/);
 });
+
+test('an explicit null expiry survives backup and can replace a dated guarantee', () => {
+  const profile = parse(example).profiles[0];
+  const open = { rate: 4.5, until: null };
+  profile.assets[0].guarantee = open;
+  const backup = app.serializeBackup([profile], profile.id, 'Open Sans', '');
+  expect(checkBackup(JSON.parse(backup))).toBeNull();
+  const incoming = app.parseImportPayload(backup, '').profiles[0];
+  expect(incoming.assets[0].guarantee).toEqual(open);
+  profile.assets[0].guarantee = { rate: 4.5, until: '2030-01-01' };
+  const { changes } = app.importChanges(profile, incoming);
+  const change = changes.find(item => item.label.includes('Guaranteed return'));
+  expect(change.detail).toContain('4.5% with no end date');
+  change.selected = true;
+  expect(app.applyImportChanges(profile, changes).assets[0].guarantee).toEqual(open);
+});

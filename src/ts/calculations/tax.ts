@@ -24,7 +24,7 @@ function computeAssetTaxDetails(rateDate = Date.now()) {
   const now = Date.now();
   // Reprice opening balances at rate changes, keeping the existing allowance order.
   if (!taxComputationCache || now >= taxComputationCache.nextStart) {
-    const boundaries = assets.map(guaranteeEnd).filter(end => end > now).sort((a, b) => a - b);
+    const boundaries = assets.map(guaranteeEnd).filter(end => Number.isFinite(end) && end > now).sort((a, b) => a - b);
     taxComputationCache = { boundaries, nextStart: boundaries[0] ?? Infinity, periods: new Map() };
   }
   const cache = taxComputationCache;

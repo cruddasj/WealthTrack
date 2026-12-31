@@ -56,7 +56,7 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
   if (asset?.guarantee) {
     toggle.checked = true;
     rate.value = String(asset.guarantee.rate);
-    until.value = asset.guarantee.until;
+    until.value = asset.guarantee.until ?? "";
   }
 
   function feedback(field: HTMLInputElement) {
@@ -76,16 +76,20 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
   const lowError = feedback(low);
   const highError = feedback(high);
   let expanded = false;
-  let manual = !!asset?.guarantee && !asset.guarantee.scheduled;
+  // Preserve a deliberately cleared date on a finite schedule. An ordinary
+  // account can still acquire an automatic term when deposits are added.
+  const scheduleEnd = (date: string) => amount.valueAsNumber > 0
+    ? scheduledGuaranteeEnd(date, frequency.value, limit.value) : "";
+  let manual = !!asset?.guarantee && !asset.guarantee.scheduled &&
+    !!(asset.guarantee.until || scheduleEnd(toDateInputValue(getStartDate(asset))));
   let cashChosen = !!asset?.guarantee;
   let customPayout = !!payout.value && payout.value !== until.value;
   const update = () => {
     const fixed = toggle.checked;
-    term.hidden = endPanel.hidden = choice.hidden = !fixed;
+    term.hidden = endPanel.hidden = !fixed;
     rate.disabled = until.disabled = !fixed;
     until.min = start.value || toDateInputValue(getStartDate(asset));
-    const end = amount.valueAsNumber > 0
-      ? scheduledGuaranteeEnd(until.min, frequency.value, limit.value) : "";
+    const end = scheduleEnd(until.min);
     if (!manual) until.value = end;
     scheduled.checked = fixed && !!end && !manual;
     calculated.hidden = !scheduled.checked;
@@ -96,18 +100,21 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
       endSummary.textContent = label;
       restore.textContent = "Use calculated date (" + label + ")";
     }
+    const openEnded = fixed && !until.value;
+    deferred.parentElement.hidden = openEnded;
+    choice.hidden = !fixed || openEnded;
     payout.min = until.min;
     const linked = fixed && !customPayout;
-    payoutField.hidden = !deferred.checked;
+    payoutField.hidden = openEnded || !deferred.checked;
     payout.disabled = payoutField.hidden || linked;
-    if (linked && deferred.checked) payout.value = until.value;
+    if (linked && !openEnded && deferred.checked) payout.value = until.value;
     changePayout.hidden = !linked;
     payout.parentElement.hidden = linked;
 
     cashLabel.hidden = cash.parentElement.hidden = fixed;
     if (!cashChosen) expiry.checked = !!end && cash.checked;
-    const toCash = fixed && expiry.checked;
-    postTerm.hidden = !fixed || toCash;
+    const skipProjections = openEnded || (fixed && expiry.checked);
+    postTerm.hidden = !fixed || skipProjections;
     // Move the same fields so switching modes preserves the user's assumptions.
     if (fixed && !projections.contains(single)) {
       projections.append(...rateRows);
@@ -116,14 +123,14 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
       growth.after(...rateRows);
       startAnchor.after(start.parentElement);
     }
-    const hideRates = fixed && (!expanded || toCash);
+    const hideRates = fixed && (!expanded || skipProjections);
     projections.hidden = hideRates;
-    expected.disabled = toCash;
+    expected.disabled = skipProjections;
     after.setAttribute("aria-expanded", String(expanded));
     single.parentElement.hidden = expected.parentElement.hidden = hideRates;
     for (const field of [low, high]) {
       field.parentElement.hidden = hideRates || single.checked;
-      field.disabled = single.checked || toCash;
+      field.disabled = single.checked || skipProjections;
       if (single.checked) field.value = expected.value;
     }
     summary.textContent = "Low / expected / high: " +
@@ -146,7 +153,7 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
     changeDate.focus();
   };
   until.addEventListener("input", () => {
-    manual = !!until.value;
+    manual = !!until.value || !!scheduleEnd(until.min);
     update();
   });
   changePayout.onclick = () => {

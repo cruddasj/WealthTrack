@@ -38,8 +38,7 @@ test('a guaranteed rate is editable and moves into projected income after expiry
   await page.click('#assetForm button[type=submit]');
   await expect(page.locator('#guaranteeRate')).toBeFocused();
   await page.fill('#guaranteeRate', '5');
-  await page.click('#assetForm button[type=submit]');
-  await expect(page.locator('#guaranteeUntil')).toBeFocused();
+  await expect(page.locator('#guaranteeUntil')).not.toHaveAttribute('required', '');
   const year = new Date().getFullYear() + 1;
   await page.fill('#guaranteeUntil', year + '-12-31');
   await page.click('#assetForm button[type=submit]');
@@ -129,6 +128,9 @@ test('mobile growth labels sit above their switches and toggle them on tap', asy
   await form.getByText('Guaranteed return', { exact: true }).click();
   await expect(page.locator('#guaranteeRate')).toHaveValue('4');
   await page.fill('#guaranteeRate', '7');
+  await expect(form.locator('#expiry + span')).toBeHidden();
+  await expect(form.locator('#deferredReturn + span')).toBeHidden();
+  await page.fill('#guaranteeUntil', '2099-12-31');
   await page.click('#expiry + span');
   await expect(form.locator('[data-after-term]')).toBeHidden();
   await expect(page.locator('#assetReturn')).toBeHidden();
@@ -262,4 +264,60 @@ test('mobile saver can override expiry, reopen it and restore the schedule', asy
   await page.fill('#editDepositLimit', '');
   await expect(page.locator('#editGuaranteeUntil')).toBeVisible();
   await expect(page.locator('#editGuaranteeUntil')).toHaveValue('');
+});
+
+test('open-ended accounts keep guaranteed income without a maturity event', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.goto('/');
+  await expandCard(page, /^Assets$/);
+  await page.fill('#assetName', 'Bank account');
+  await page.fill('#assetValue', '12000');
+  await page.click('#guaranteeEnabled + span');
+  await page.fill('#guaranteeRate', '4.5');
+  await expect(page.locator('#returns summary')).toContainText('4.5% fixed with no end date');
+  await expect(page.locator('#guaranteeUntil')).toHaveValue('');
+  await expect(page.locator('#assetForm [data-after-term]')).toBeHidden();
+  await page.click('#assetForm button[type=submit]');
+  const row = page.locator('#assetTableBody tr', { hasText: 'Bank account' });
+  await expect(row).toContainText('Guaranteed with no end date');
+  await row.locator('[data-action="edit-asset"]').click();
+  await expect(page.locator('#editGuaranteeUntil')).toHaveValue('');
+  await expect(page.locator('#editGuaranteeRate')).toHaveValue('4.5');
+  await page.fill('#editGuaranteeUntil', '2099-12-31');
+  await page.click('#editDeferredReturn + span');
+  await page.click('#editExpiry + span');
+  await page.click('#modal button[type=submit]');
+  await expect(row).toContainText('Paid at maturity');
+  await row.locator('[data-action="edit-asset"]').click();
+  await page.fill('#editGuaranteeUntil', '');
+  for (const selector of ['#editDeferredReturn + span', '#editExpiry + span', '[data-after-term]', '[data-payout-field]']) {
+    await expect(page.locator('#modal ' + selector)).toBeHidden();
+  }
+  await page.click('#modal button[type=submit]');
+  await expect(row).toContainText('Guaranteed with no end date');
+  await expect(row).not.toContainText('Paid at maturity');
+  await page.locator('nav button', { hasText: 'Portfolio Insights' }).click();
+  await expandCard(page, 'Estimated Passive Income');
+  await expect(page.locator('#guaranteedMonthly')).toHaveText('£45.00');
+  await page.fill('#passiveIncomeDate', (new Date().getFullYear() + 10) + '-01-01');
+  await expect(page.locator('#guaranteedMonthly')).not.toHaveText('£0.00');
+  await expect(page.locator('#projectedMonthly')).toHaveText('£0.00');
+  await expect(page.locator('#deferredMonthly')).toHaveText('£0.00');
+});
+
+test('an open-ended guarantee ignores a previous maturity date retained on import', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem('wealthtrack:assets', JSON.stringify([{
+      name: 'Savings', dateAdded: Date.now() - 86400000, value: 12000, return: 2,
+      guarantee: { rate: 5, until: null }, payoutAtMaturity: '2099-01-01',
+    }]));
+  });
+  await page.goto('/');
+  await page.click('[data-view="portfolio-analysis"]');
+  await expandCard(page, 'Estimated Passive Income');
+  await expect(page.locator('#guaranteedMonthly')).toHaveText('£50.00');
+  await expect(page.locator('#deferredMonthly')).toHaveText('£0.00');
+  await expect(page.locator('#maturityPayments')).toBeHidden();
 });

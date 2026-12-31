@@ -534,3 +534,17 @@ test.each([
 ])('scheduled guarantee from %s with %s deposits × %s', (start, frequency, count, end) => {
   expect(app.scheduledGuaranteeEnd(start, frequency, count)).toBe(end);
 });
+
+test.each([0, 4.5])('open-ended %s%% applies to all scenarios, snapshots and passive income', rate => {
+  const account = { ...saver, guarantee: { rate, until: null } };
+  app.setAssets([account]);
+  const forecast = app.buildForecastScenarios(30, { includeBreakdown: true });
+  const expected = 10000 * (1 + rate / 100) ** 30;
+  for (const scenario of ['low', 'base', 'high']) {
+    expect(forecast[scenario][360]).toBeCloseTo(expected, 6);
+    expect(forecast.assetDetails[0].grossRates[scenario]).toBe(rate);
+    const series = app.getSnapshotForecastSeries(forecast, scenario);
+    expect(series[360].growth).toBeCloseTo(expected - series[359].value, 6);
+  }
+  expect(app.calculatePassiveAssetValueAt(account, +new Date(2054, 0, 1), new Map(), jan)).toBeCloseTo(expected, 6);
+});

@@ -2899,7 +2899,7 @@
           <label class="form-label mt-4"><span class="required-label">Annual return (%)</span>
             <span data-rate-slot></span>
           </label>
-          <p class="text-xs mt-2">All scenarios use this rate until the guarantee ends.</p>
+          <p class="text-xs mt-2">All scenarios use this rate while the guarantee applies.</p>
         </div>
       </div>
       <div data-end-panel class="mt-4" hidden>
@@ -2912,8 +2912,9 @@
           <strong class="block text-lg" data-end-summary aria-live="polite"></strong>
           <p class="text-sm mt-1">Calculated from your start date and deposit schedule.</p>
         </div>
-        <label class="form-label"><span class="required-label">Guaranteed until</span>
-          <input type="date" data-fixed-end required disabled class="input-field mt-1" />
+        <label class="form-label">Guaranteed until (optional)
+          <input type="date" data-fixed-end disabled class="input-field mt-1" />
+          <span class="block text-xs mt-1">Leave blank to apply this rate indefinitely.</span>
         </label>
         <button data-restore type="button" class="text-sm underline py-2" hidden>Use calculated date</button>
       </div>

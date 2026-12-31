@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Leave Guaranteed until blank to apply a fixed rate indefinitely across all forecasts and guaranteed income estimates."
+    ]
+  },
+  {
     "version": "1.2.42",
     "date": "2026-12-31",
     "changes": [

@@ -9,7 +9,7 @@ interface ScheduledItem {
 interface Asset extends ScheduledItem {
   assetKey?: string;
   payoutAtMaturity?: string | null;
-  guarantee?: { rate: number; until: string; cash?: boolean; scheduled?: boolean } | null;
+  guarantee?: { rate: number; until: string | null; cash?: boolean; scheduled?: boolean } | null;
   valuationDate?: string | null;
   dataSource?: "manual" | "imported" | "unknown";
   value: number;
