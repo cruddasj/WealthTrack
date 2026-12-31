@@ -521,3 +521,16 @@ test('fixed and subsequent rates both account for tax and fees', () => {
   expect(forecast.base[12]).toBeCloseTo(10300, 8);
   expect(forecast.base[24]).toBeCloseTo(10300 * 1.014, 8);
 });
+
+test.each([
+  ['2027-01-01', 'monthly', '12', '2027-12-31'],
+  ['2027-01-01', 'quarterly', '4', '2027-12-31'],
+  ['2027-01-01', 'yearly', '2', '2028-12-31'],
+  ['2023-03-01', 'yearly', '1', '2024-02-29'],
+  ['2027-03-15', 'monthly', '6', '2027-09-14'],
+  ['2027-01-01', 'none', '12', ''],
+  ['2027-01-01', 'monthly', '', ''],
+  ['2027-01-01', 'monthly', '9007199254740991', ''],
+])('scheduled guarantee from %s with %s deposits × %s', (start, frequency, count, end) => {
+  expect(app.scheduledGuaranteeEnd(start, frequency, count)).toBe(end);
+});

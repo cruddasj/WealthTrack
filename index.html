@@ -2889,49 +2889,58 @@
     </main>
 
     <template id="tpl-guarantee">
-      <div class="col-span-full" data-post-term hidden>
-        <button type="button" data-after-term class="text-sm font-semibold" aria-expanded="false">
-          <i class="fa-solid fa-chevron-right mr-2" aria-hidden="true"></i>After the guarantee ends
-        </button>
-        <label data-choice hidden class="form-label mt-2">After expiry
-          <select data-expiry class="input-field">
-            <option value="project">Continue earning projected returns</option>
-            <option value="cash">Move to cash (0%)</option>
-          </select>
-        </label>
-        <p data-after-rates class="text-sm mt-1"></p>
-      </div>
       <div class="col-span-full" data-growth-term>
         <label class="dark-mode-toggle growth-toggle">
           <span class="form-label">Guaranteed return</span>
           <input type="checkbox" data-guaranteed class="sr-only" />
-          <span class="toggle-track shrink-0"><span class="toggle-thumb"></span></span>
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
         </label>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Use for a rate your provider guarantees until a specific date.</p>
         <div data-term hidden>
-          <div class="grid sm:grid-cols-2 gap-4 mt-4">
-            <label class="form-label"><span class="required-label">Guaranteed annual return (%)</span>
-              <span data-rate-slot></span>
-            </label>
-            <label class="form-label"><span class="required-label">Guaranteed until</span>
-              <input type="date" data-fixed-end required disabled class="input-field mt-1" />
-            </label>
-          </div>
-          <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">All scenarios use this rate through the selected date.</p>
+          <label class="form-label mt-4"><span class="required-label">Annual return (%)</span>
+            <span data-rate-slot></span>
+          </label>
+          <p class="text-xs mt-2">All scenarios use this rate until the guarantee ends.</p>
         </div>
       </div>
+      <div data-end-panel class="mt-4" hidden>
+        <input type="checkbox" data-scheduled hidden />
+        <div data-calculated class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3" hidden>
+          <div class="flex items-center justify-between">
+            <span><i class="fa-solid fa-calendar-check mr-2" aria-hidden="true"></i>Guaranteed until</span>
+            <button type="button" data-change class="font-semibold underline py-2">Change</button>
+          </div>
+          <strong class="block text-lg" data-end-summary aria-live="polite"></strong>
+          <p class="text-sm mt-1">Calculated from your start date and deposit schedule.</p>
+        </div>
+        <label class="form-label"><span class="required-label">Guaranteed until</span>
+          <input type="date" data-fixed-end required disabled class="input-field mt-1" />
+        </label>
+        <button data-restore type="button" class="text-sm underline py-2" hidden>Use calculated date</button>
+      </div>
       <div class="my-4">
-        <label class="dark-mode-toggle growth-toggle mt-4">
+        <label class="dark-mode-toggle growth-toggle">
           <span class="form-label">Returns paid at maturity</span>
           <input type="checkbox" data-deferred class="sr-only" />
           <span class="toggle-track"><span class="toggle-thumb"></span></span>
         </label>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Choose this if you only receive the return at the end of the term. This changes when income is available, not how the balance grows.</p>
         <div data-payout-field hidden>
+          <button type="button" data-change-payout class="text-sm underline py-2" hidden>Change payment date</button>
           <label class="form-label mt-3"><span class="required-label">Maturity payment date</span>
             <input type="date" data-payout-date required disabled class="input-field mt-1" />
           </label>
         </div>
+        <label data-choice hidden class="dark-mode-toggle growth-toggle mt-4">
+          <span class="form-label">Move to cash at maturity</span>
+          <input type="checkbox" data-expiry class="sr-only" />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        </label>
+      </div>
+      <div data-post-term hidden>
+        <button type="button" data-after-term class="text-sm font-semibold" aria-expanded="false">
+          <i class="fa-solid fa-chevron-right mr-2" aria-hidden="true"></i>After the guarantee ends
+        </button>
+        <p data-after-rates class="text-sm mt-1"></p>
+        <div class="grid gap-4 mt-3" data-projections></div>
       </div>
     </template>
 

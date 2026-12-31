@@ -174,7 +174,7 @@ describe('import recovery policy', () => {
 
 test('guarantees survive export and require explicit approval to remove on update', () => {
   const profile = parse(example).profiles[0];
-  const term = { rate: 4.5, until: '2028-02-29' };
+  const term = { rate: 4.5, until: '2028-02-29', scheduled: true, cash: true };
   profile.assets[0].guarantee = term;
   const backup = app.serializeBackup([profile], profile.id, 'Open Sans', '');
   expect(checkBackup(JSON.parse(backup))).toBeNull();
@@ -191,6 +191,7 @@ test('guarantees survive export and require explicit approval to remove on updat
 });
 
 test.each([
+  { rate: 5, until: '2027-05-01', scheduled: 'yes' },
   { rate: 5 }, { rate: -1, until: '2027-05-01' }, { rate: 0, until: '2027-02-29' },
 ])('invalid guaranteed terms fail schema validation and import: %j', guarantee => {
   const data = JSON.parse(JSON.stringify(example));

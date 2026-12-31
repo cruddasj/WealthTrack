@@ -21,13 +21,29 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
   const expiry = controls.querySelector("[data-expiry]");
   const choice = controls.querySelector("[data-choice]");
   expiry.id = asset ? "editExpiry" : "expiry";
-  if (asset?.guarantee && movesToCash(asset)) expiry.value = "cash";
+  expiry.checked = !!asset?.guarantee && movesToCash(asset);
+  const scheduled = controls.querySelector("[data-scheduled]");
+  scheduled.id = asset ? "editScheduledExpiry" : "scheduledExpiry";
+  const endPanel = controls.querySelector("[data-end-panel]");
+  const calculated = controls.querySelector("[data-calculated]");
+  const endSummary = controls.querySelector("[data-end-summary]");
+  const changeDate = controls.querySelector("[data-change]");
+  const restore = controls.querySelector("[data-restore]");
+  const changePayout = controls.querySelector("[data-change-payout]");
+  const amount = form.querySelector<HTMLInputElement>("#depositAmount, #editDepositAmount");
+  const frequency = form.querySelector<HTMLSelectElement>("#depositFrequency, #editDepositFrequency");
+  const limit = form.querySelector<HTMLInputElement>("#depositLimit, #editDepositLimit");
   const until = controls.querySelector("[data-fixed-end]");
   const after = controls.querySelector("[data-after-term]");
   const summary = controls.querySelector("[data-after-rates]");
   const start = form.querySelector<HTMLInputElement>("#assetStartDate, #editAssetStartDate");
   const postTerm = controls.querySelector("[data-post-term]");
-  single.parentElement.before(controls.querySelector("[data-growth-term]"), postTerm);
+  const growth = controls.querySelector("[data-growth-term]");
+  const projections = controls.querySelector("[data-projections]");
+  const rateRows = [single, low, expected, high].map(field => field.parentElement);
+  single.parentElement.before(growth);
+  const startAnchor = document.createComment("Original start date position");
+  start.parentElement.before(startAnchor);
   form.querySelector("#depositLimitHelp, #editDepositLimitHelp").after(controls);
   const prefix = asset ? "editGuarantee" : "guarantee";
   deferred.id = asset ? "editDeferredReturn" : "deferredReturn";
@@ -60,17 +76,48 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
   const lowError = feedback(low);
   const highError = feedback(high);
   let expanded = false;
+  let manual = !!asset?.guarantee && !asset.guarantee.scheduled;
+  let cashChosen = !!asset?.guarantee;
+  let customPayout = !!payout.value && payout.value !== until.value;
   const update = () => {
     const fixed = toggle.checked;
-    postTerm.hidden = term.hidden = !fixed;
+    term.hidden = endPanel.hidden = choice.hidden = !fixed;
     rate.disabled = until.disabled = !fixed;
-    until.min = start.value || (asset ? toDateInputValue(getStartDate(asset)) : formatDateForInput(new Date()));
+    until.min = start.value || toDateInputValue(getStartDate(asset));
+    const end = amount.valueAsNumber > 0
+      ? scheduledGuaranteeEnd(until.min, frequency.value, limit.value) : "";
+    if (!manual) until.value = end;
+    scheduled.checked = fixed && !!end && !manual;
+    calculated.hidden = !scheduled.checked;
+    until.parentElement.hidden = scheduled.checked;
+    restore.hidden = !end || !manual;
+    if (end) {
+      const label = new Date(end + "T00:00:00").toLocaleDateString("en-GB", { dateStyle: "long" });
+      endSummary.textContent = label;
+      restore.textContent = "Use calculated date (" + label + ")";
+    }
     payout.min = until.min;
-    payout.disabled = payoutField.hidden = !deferred.checked;
+    const linked = fixed && !customPayout;
+    payoutField.hidden = !deferred.checked;
+    payout.disabled = payoutField.hidden || linked;
+    if (linked && deferred.checked) payout.value = until.value;
+    changePayout.hidden = !linked;
+    payout.parentElement.hidden = linked;
+
     cashLabel.hidden = cash.parentElement.hidden = fixed;
-    choice.hidden = !fixed || !expanded;
-    const toCash = fixed && expiry.value === "cash";
+    if (!cashChosen) expiry.checked = !!end && cash.checked;
+    const toCash = fixed && expiry.checked;
+    postTerm.hidden = !fixed || toCash;
+    // Move the same fields so switching modes preserves the user's assumptions.
+    if (fixed && !projections.contains(single)) {
+      projections.append(...rateRows);
+      amount.parentElement.before(start.parentElement);
+    } else if (!fixed && projections.contains(single)) {
+      growth.after(...rateRows);
+      startAnchor.after(start.parentElement);
+    }
     const hideRates = fixed && (!expanded || toCash);
+    projections.hidden = hideRates;
     expected.disabled = toCash;
     after.setAttribute("aria-expanded", String(expanded));
     single.parentElement.hidden = expected.parentElement.hidden = hideRates;
@@ -79,7 +126,7 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
       field.disabled = single.checked || toCash;
       if (single.checked) field.value = expected.value;
     }
-    summary.textContent = toCash ? "Move to cash (0%)" : "Low / expected / high: " +
+    summary.textContent = "Low / expected / high: " +
       [low, expected, high].map(field => (field.value || "0") + "%").join(" / ") + " per year";
     // Blank fields are handled by required. Equal and negative rates are valid.
     lowError(low.valueAsNumber > expected.valueAsNumber
@@ -87,22 +134,35 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
     highError(high.valueAsNumber < expected.valueAsNumber
       ? "High growth must be equal to or above the expected return." : "");
   };
-  let customPayout = !!payout.value && payout.value !== until.value;
-  payout.addEventListener("input", () => { customPayout = !!payout.value; });
-  const syncPayout = () => {
-    if (toggle.checked && deferred.checked && !customPayout) payout.value = until.value;
+  changeDate.onclick = () => {
+    manual = true;
+    update();
+    until.focus();
   };
-  until.addEventListener("input", syncPayout);
-  expiry.addEventListener("change", update);
-  deferred.addEventListener("input", () => {
-    syncPayout();
+  restore.onclick = () => {
+    manual = false;
+    update();
+    form.dispatchEvent(new Event("input", { bubbles: true }));
+    changeDate.focus();
+  };
+  until.addEventListener("input", () => {
+    manual = !!until.value;
     update();
   });
+  changePayout.onclick = () => {
+    customPayout = true;
+    update();
+    payout.focus();
+  };
+  payout.addEventListener("input", () => { customPayout = true; });
+  expiry.addEventListener("input", () => { cashChosen = true; update(); });
+  deferred.addEventListener("input", update);
   toggle.addEventListener("input", () => {
     expanded = false;
     if (toggle.checked) {
       if (!rate.value && expected.valueAsNumber >= 0) rate.value = expected.value;
-      syncPayout();
+      const section = until.closest("details");
+      if (section) section.open = true;
       for (const field of [low, expected, high]) if (!field.value) field.value = "0";
     }
     update();
@@ -114,7 +174,10 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
       update();
     }
   }, true);
-  for (const input of [single, low, expected, high, start]) input.addEventListener("input", update);
-  form.addEventListener("reset", () => { expanded = customPayout = false; queueMicrotask(update); });
+  for (const input of [single, low, expected, high, start, frequency, limit, amount, cash]) input.addEventListener("input", update);
+  form.addEventListener("reset", () => {
+    expanded = customPayout = manual = cashChosen = false;
+    queueMicrotask(update);
+  });
   update();
 }

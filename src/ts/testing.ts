@@ -59,7 +59,7 @@ if (typeof module !== "undefined") {
     clampDepositDay,
     daysInMonth,
     buildDepositDate,
-    addMonthsForDeposit,
+    addMonthsForDeposit, scheduledGuaranteeEnd,
     firstDepositOnOrAfter,
     createDepositIterator,
     startOfToday,
