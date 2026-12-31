@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.38",
+    "date": "2026-12-31",
     "changes": [
       "On mobile, Wealth goal now has its own collapsible section above the four Financial Inputs tabs. Select Wealth goal on Overview to edit it directly on any screen."
     ]
