@@ -83,8 +83,12 @@ function renderAssets() {
       const badges = passiveBadge || guaranteeBadge
         ? `<span class="asset-badges">${passiveBadge}${guaranteeBadge}</span>`
         : "";
-      if (guaranteed) startCell = (explicitStart == null ? '' : startCell) + '<small class="block">Guaranteed until ' + fmtDate(new Date(asset.guarantee.until + "T00:00:00")) + '</small>';
-      if (asset.payoutAtMaturity) {
+      if (guaranteed) {
+        const until = asset.guarantee.until;
+        const label = until ? "Guaranteed until " + fmtDate(new Date(until + "T00:00:00")) : "Guaranteed with no end date";
+        startCell = (explicitStart == null ? '' : startCell) + '<small class="block">' + label + '</small>';
+      }
+      if (asset.guarantee?.until !== null && asset.payoutAtMaturity) {
         const payout = new Date(asset.payoutAtMaturity + "T00:00:00");
         if (payout.getTime() >= startOfToday()) {
           if (startCell === "-") startCell = "";

@@ -67,7 +67,7 @@
           "required": ["rate", "until"],
           "properties": {
             "rate": { "type": "number", "minimum": 0 },
-            "until": { "type": "string", "format": "date" },
+            "until": { "type": ["string", "null"], "format": "date" },
             "cash": { "type": "boolean" },
             "scheduled": { "type": "boolean" }
           }

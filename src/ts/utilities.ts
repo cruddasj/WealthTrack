@@ -294,6 +294,7 @@ function movesToCash(asset: Asset) {
 function guaranteeEnd(asset: Asset): number {
   const term = asset?.guarantee;
   if (!term || !Number.isFinite(term.rate)) return -Infinity;
+  if (term.until === null) return Infinity;
   const date = new Date(term.until + "T00:00:00");
   return date.setDate(date.getDate() + 1);
 }

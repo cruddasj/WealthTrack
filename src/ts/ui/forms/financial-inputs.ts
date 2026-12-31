@@ -29,6 +29,9 @@ function scheduledFields(fields: EntryFields, category: IconCategory, previous?:
 function readAsset(fields: EntryFields, previous?: Asset): Asset {
   const value = parseFloat(fields.text("assetValue"));
   const rate = fields.amount("assetReturn");
+  const guaranteed = fields.checked("guaranteeEnabled");
+  const until = fields.text("guaranteeUntil") || null;
+  const openEnded = guaranteed && until === null;
   const frequency = fields.text("depositFrequency");
   const originalDeposit = fields.amount("depositAmount");
   const changed = !previous || value !== Number(previous.value);
@@ -43,13 +46,13 @@ function readAsset(fields: EntryFields, previous?: Asset): Asset {
     monthlyDeposit: monthlyFrom(frequency, originalDeposit),
     depositLimit: normalizeDepositLimit(fields.text("depositLimit")),
     cashAtMaturity: fields.checked("cashAtMaturity"),
-    payoutAtMaturity: fields.checked("deferredReturn")
+    payoutAtMaturity: !openEnded && fields.checked("deferredReturn")
       ? fields.text("payoutAtMaturity")
       : previous?.payoutAtMaturity ? null : previous?.payoutAtMaturity,
-    guarantee: fields.checked("guaranteeEnabled")
+    guarantee: guaranteed
       ? {
-          rate: fields.amount("guaranteeRate"), until: fields.text("guaranteeUntil"),
-          cash: fields.checked("expiry"),
+          rate: fields.amount("guaranteeRate"), until,
+          ...(!openEnded ? { cash: fields.checked("expiry") } : {}),
           ...(fields.checked("scheduledExpiry") ? { scheduled: true } : {}),
         }
       : previous?.guarantee ? null : previous?.guarantee,

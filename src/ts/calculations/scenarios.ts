@@ -36,12 +36,14 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
     const fixed = end > Math.max(start, now)
       ? { end, rate: opening?.netRate ?? asset.guarantee.rate, fee: opening }
       : undefined;
-    const rates = fixed ? computeAssetTaxDetails(end).projected.get(id) : tax.get(id);
+    // An open-ended guarantee has no future rate change to price.
+    const expires = fixed && Number.isFinite(end);
+    const rates = expires ? computeAssetTaxDetails(end).projected.get(id) : tax.get(id);
     const values = {};
     const annualRates = {};
     const grossRates = {};
     for (const key of keys) {
-      grossRates[key] = getGrossRate(asset, key, fixed?.end ?? Math.max(start, now));
+      grossRates[key] = getGrossRate(asset, key, expires ? end : Math.max(start, now));
       annualRates[key] = rates?.[key]?.netRate ?? grossRates[key];
       values[key] = Forecast.projectAsset({
         opening: Number(asset.value) || 0,

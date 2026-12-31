@@ -57,7 +57,7 @@ function parseImportPayload(rawContent, password) {
       if (asset.payoutAtMaturity != null && !validCalendarDate(asset.payoutAtMaturity))
         throw new BackupFormatError("Invalid maturity payout date for " + asset.name + ".");
       const term = asset.guarantee;
-      if (term != null && (!Number.isFinite(term.rate) || term.rate < 0 || !validCalendarDate(term.until) ||
+      if (term != null && (!Number.isFinite(term.rate) || term.rate < 0 || (term.until !== null && !validCalendarDate(term.until)) ||
           (term.scheduled !== undefined && typeof term.scheduled !== "boolean") ||
           (term.cash !== undefined && typeof term.cash !== "boolean")))
         throw new BackupFormatError("Invalid guaranteed return for " + asset.name + ".");

@@ -74,7 +74,9 @@ function updatePassiveIncome(refreshFire = true) {
     const fixed = targetTs < guaranteeEnd(asset);
     const detail = computeAssetTaxDetails(fixed ? nowTs : Math.max(nowTs, guaranteeEnd(asset))).projected.get(asset.dateAdded)?.base;
     const income = annualIncomeAtBalance(valueAtDate, detail, getGrossRate(asset, "base", targetTs));
-    const payout = asset.payoutAtMaturity && new Date(asset.payoutAtMaturity + "T00:00:00");
+    // A partial backup merge can retain a payment from an earlier fixed term.
+    const payout = asset.guarantee?.until !== null && asset.payoutAtMaturity &&
+      new Date(asset.payoutAtMaturity + "T00:00:00");
     const pending = payout && +payout > targetTs;
     if (payout && +payout >= targetTs && targetTs >= getStartDate(asset)) {
       payments.push({ name: asset.name, date: payout, fixed });

@@ -90,7 +90,12 @@ function importChanges(local: Profile, incoming: Profile) {
     const term = asset.guarantee;
     if (term !== undefined && (term?.rate !== current.guarantee?.rate || term?.until !== current.guarantee?.until || term?.cash !== current.guarantee?.cash ||
         !!term?.scheduled !== !!current.guarantee?.scheduled)) {
-      const describe = (g: Asset["guarantee"]) => g ? g.rate + "% through " + g.until + (g.scheduled ? " (from deposits)" : "") + (g.cash ? ", then cash" : g.cash === false ? ", then projected returns" : "") : "None";
+      const describe = (g: Asset["guarantee"]) => {
+        if (!g) return "None";
+        if (g.until === null) return g.rate + "% with no end date";
+        return g.rate + "% through " + g.until + (g.scheduled ? " (from deposits)" : "") +
+          (g.cash ? ", then cash" : g.cash === false ? ", then projected returns" : "");
+      };
       changes.push({
         label: label + " · Guaranteed return",
         detail: describe(current.guarantee) + " → " + describe(term),
