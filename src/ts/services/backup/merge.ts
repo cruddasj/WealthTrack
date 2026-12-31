@@ -88,8 +88,9 @@ function importChanges(local: Profile, incoming: Profile) {
       });
     }
     const term = asset.guarantee;
-    if (term !== undefined && (term?.rate !== current.guarantee?.rate || term?.until !== current.guarantee?.until || term?.cash !== current.guarantee?.cash)) {
-      const describe = (g: Asset["guarantee"]) => g ? g.rate + "% through " + g.until + (g.cash ? ", then cash" : g.cash === false ? ", then projected returns" : "") : "None";
+    if (term !== undefined && (term?.rate !== current.guarantee?.rate || term?.until !== current.guarantee?.until || term?.cash !== current.guarantee?.cash ||
+        !!term?.scheduled !== !!current.guarantee?.scheduled)) {
+      const describe = (g: Asset["guarantee"]) => g ? g.rate + "% through " + g.until + (g.scheduled ? " (from deposits)" : "") + (g.cash ? ", then cash" : g.cash === false ? ", then projected returns" : "") : "None";
       changes.push({
         label: label + " · Guaranteed return",
         detail: describe(current.guarantee) + " → " + describe(term),

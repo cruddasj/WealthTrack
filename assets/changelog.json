@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Regular savers can now calculate the guarantee end date from the start date and deposit schedule. You can change it or switch back to the calculated date."
+    ]
+  },
+  {
     "version": "1.2.41",
     "date": "2026-12-31",
     "changes": [

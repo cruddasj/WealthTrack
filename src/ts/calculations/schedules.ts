@@ -35,6 +35,18 @@ const addMonthsForDeposit = (timestamp, monthsToAdd, depositDay) => {
   const monthIndex = ((targetMonth % 12) + 12) % 12;
   return buildDepositDate(year, monthIndex, depositDay);
 };
+// The guarantee includes the day before the full term's anniversary.
+function scheduledGuaranteeEnd(start: string, frequency: string, count: string): string {
+  const step = DEPOSIT_MONTH_STEPS[frequency];
+  const limit = normalizeDepositLimit(count);
+  if (!step || !limit || !start) return "";
+  const first = parseDateInput(start);
+  const anniversary = new Date(addMonthsForDeposit(first, step * limit, new Date(first).getDate()));
+  if (!Number.isFinite(+anniversary) || anniversary.getFullYear() > 9999) return "";
+  anniversary.setDate(anniversary.getDate() - 1);
+  return formatDateForInput(anniversary);
+}
+
 const completedDepositPeriods = (start, monthsPerPeriod, referenceTime) => {
   // Anchor quarterly and yearly payments to the start month. Reopening
   // the app in a different month must not reset the schedule.
