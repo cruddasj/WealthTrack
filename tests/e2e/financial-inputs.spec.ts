@@ -201,3 +201,53 @@ test('asset scenarios enforce order and can share a negative or zero rate', asyn
   await expect(page.locator('#editLowGrowth')).toHaveValue('0');
   await expect(page.locator('#editHighGrowth')).toHaveValue('0');
 });
+
+test('mobile Wealth goal stays above the four categories and keeps edits across tabs', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  const heading = page.locator('.input-goal h3');
+  await expect(heading).toHaveText('Wealth goal');
+  await expect(heading.locator('i')).toBeVisible();
+  await expect(page.locator('.input-goal + #inputTabs button')).toHaveCount(4);
+  await expect(page.locator('#goalValue')).toBeVisible();
+  await page.fill('#goalValue', '250000');
+  for (const category of ['income', 'expense', 'asset', 'liability']) {
+    await page.click(`#inputTabs [data-category="${category}"]`);
+    await expect(page.locator('#goalValue')).toHaveValue('250000');
+    await expect(page.locator('#goalValue')).toBeVisible();
+  }
+  await page.click('#goalBtn');
+  await page.locator('.modal-close').click();
+  await expect(heading).toHaveAttribute('aria-expanded', 'false');
+  await heading.click();
+  await expect(page.locator('#goalValue')).toHaveValue('250000');
+  await expect(page.locator('[data-category="liability"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(heading).toHaveText('Goal');
+  await expect(page.locator('#data-entry > .input-goal:last-child')).toBeVisible();
+  await expect(page.locator('#goalValue')).toHaveCount(1);
+});
+
+for (const width of [360, 1280]) {
+  test(`Overview opens the saved goal instead of the forecast at ${width}px`, async ({ page }) => {
+    await setupE2ETest(page);
+    await page.setViewportSize({ width, height: 800 });
+    await page.addInitScript(() => {
+      localStorage.setItem('wealthtrack:goalValue', '12000');
+      localStorage.setItem('wealthtrack:assets', JSON.stringify([
+        { name: 'Savings', dateAdded: Date.now(), value: 10000, return: 5 },
+      ]));
+      localStorage.setItem('wealthtrack:cardCollapsed:title:goal', '1');
+    });
+    await page.goto('/');
+    const shortcut = page.locator('#overviewCards button', { hasText: 'Wealth goal' });
+    await expect(shortcut).toContainText('£12,000');
+    await shortcut.click();
+    await expect(page.locator('#data-entry')).toBeVisible();
+    await expect(page.locator('.input-goal h3')).toBeFocused();
+    await expect(page.locator('.input-goal h3')).toBeInViewport();
+    await expect(page.locator('#goalValue')).toBeVisible();
+    await expect(page.locator('#goalValue')).toHaveValue('12000');
+  });
+}

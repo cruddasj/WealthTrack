@@ -1210,8 +1210,10 @@ table :is(.row-toggle, .row-sort, .row-action-label) {
   .row-actions .row-action-label { display: inline; }
 }
 
-#inputTabs, #inputAdd, .input-tools { display: none; }
+#inputTabs, #inputAdd, .input-tools, .input-goal > h3 > i { display: none; }
 @media (max-width: 767px) {
+  #data-entry .input-goal { margin: 1rem 0 0; }
+  .input-goal > h3 > i { display: inline-block; color: var(--accent); }
   #data-entry.active {
     display: flex;
     flex-wrap: wrap;

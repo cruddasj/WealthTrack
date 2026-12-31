@@ -81,7 +81,7 @@ function renderOverview() {
   const forecast = target && !!lastForecastScenarios;
   const goal = card("bullseye", "Wealth goal", target ? fmtCurrency(goalValue) : "Set a goal",
     forecast ? +percent.toFixed(1) + "% · " + outlook : target ? "Add a balance to project your goal date." : "Choose a target to track your progress.",
-    forecast ? "forecasts" : "data-entry", forecast ? "ForecastCard" : "goalValue");
+    "data-entry", "goalValue");
   if (target) {
     const bar = document.createElement("progress");
     bar.setAttribute("aria-label", "Wealth goal progress");
