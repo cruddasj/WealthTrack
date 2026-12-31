@@ -569,7 +569,7 @@
               </div>
             </details>
             <details class="entry-options" id="contributions">
-              <summary>Regular contributions<small></small></summary>
+              <summary>Regular contributions and return options<small></small></summary>
               <div class="grid gap-4 mt-4">
                 <div class="md:col-span-full">
                   <label for="depositAmount" class="form-label"
@@ -2889,7 +2889,13 @@
     </main>
 
     <template id="tpl-guarantee">
-      <div class="col-span-full">
+      <div class="col-span-full" data-post-term hidden>
+        <button type="button" data-after-term class="text-sm font-semibold" aria-expanded="false">
+          <i class="fa-solid fa-chevron-right mr-2" aria-hidden="true"></i>After the guarantee ends
+        </button>
+        <p data-after-rates class="text-sm mt-1"></p>
+      </div>
+      <div class="my-4">
         <label class="dark-mode-toggle growth-toggle">
           <span class="form-label">Guaranteed return</span>
           <input type="checkbox" data-guaranteed class="sr-only" />
@@ -2906,10 +2912,6 @@
             </label>
           </div>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">All scenarios use this rate through the selected date. Moving to cash after the final deposit stops growth even if the guarantee ends later.</p>
-          <button type="button" data-after-term class="mt-3 text-sm font-semibold" aria-expanded="false">
-            <i class="fa-solid fa-chevron-right mr-2" aria-hidden="true"></i>After the guarantee ends
-          </button>
-          <p data-after-rates class="text-sm mt-1"></p>
         </div>
         <label class="dark-mode-toggle growth-toggle mt-4">
           <span class="form-label">Returns paid at maturity</span>

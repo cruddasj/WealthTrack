@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "When adding or editing an asset, find Guaranteed return and Returns paid at maturity just below Total deposits."
+    ]
+  },
+  {
     "version": "1.2.38",
     "date": "2026-12-31",
     "changes": [

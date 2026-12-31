@@ -15,7 +15,9 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
   const after = controls.querySelector("[data-after-term]");
   const summary = controls.querySelector("[data-after-rates]");
   const start = form.querySelector<HTMLInputElement>("#assetStartDate, #editAssetStartDate");
-  single.parentElement.before(controls);
+  const postTerm = controls.querySelector("[data-post-term]");
+  single.parentElement.before(postTerm);
+  form.querySelector("#depositLimitHelp, #editDepositLimitHelp").after(controls);
   const prefix = asset ? "editGuarantee" : "guarantee";
   deferred.id = asset ? "editDeferredReturn" : "deferredReturn";
   payout.id = asset ? "editPayoutAtMaturity" : "payoutAtMaturity";
@@ -49,7 +51,7 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
   let expanded = false;
   const update = () => {
     const fixed = toggle.checked;
-    term.hidden = !fixed;
+    postTerm.hidden = term.hidden = !fixed;
     rate.disabled = until.disabled = !fixed;
     until.min = start.value || (asset ? toDateInputValue(getStartDate(asset)) : formatDateForInput(new Date()));
     payout.min = until.min;

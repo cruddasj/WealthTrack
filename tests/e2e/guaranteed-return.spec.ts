@@ -2,8 +2,19 @@ import { test, expect, type Locator } from '@playwright/test';
 import { setupE2ETest, expandCard } from './test-helpers';
 
 async function checkGrowthSwitches(form: Locator) {
+  const section = form.locator('#contributions');
+  if (await section.count()) await section.locator('summary').click();
   const labels = form.locator('.growth-toggle');
   await expect(labels).toHaveCount(3);
+  const positions = await form.evaluate(el => [
+    '#depositLimit, #editDepositLimit',
+    '[data-guaranteed] + span',
+    '[data-deferred] + span',
+    '#cashAtMaturity + span, #editCashAtMaturity + span',
+  ].map(selector => el.querySelector(selector)!.getBoundingClientRect()));
+  for (let i = 1; i < positions.length; i++) {
+    expect(positions[i].top).toBeGreaterThan(positions[i - 1].bottom);
+  }
   for (const label of await labels.all()) {
     await expect(label.locator('.toggle-track')).toBeVisible();
     expect(await label.evaluate(el => {
@@ -133,6 +144,7 @@ test('maturity payouts split income without changing the total or guaranteeing v
   await page.click('nav [data-target="data-entry"]');
   await expandCard(page, /^Assets$/);
   await page.fill('#assetName', 'Term saver');
+  await page.click('#contributions summary');
   await page.fill('#assetValue', '12000');
   await page.click('#deferredReturn + span');
   await expect(page.locator('#payoutAtMaturity')).toBeVisible();
