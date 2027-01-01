@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.46",
+    "date": "2027-01-01",
     "changes": [
       "The passive income cards now use consistent monthly, weekly and daily headings."
     ]
