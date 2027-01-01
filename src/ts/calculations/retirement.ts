@@ -82,9 +82,9 @@ function renderIncomeControls(period: ReturnType<typeof passivePeriod>, total: n
   $("incomeCalendar").setAttribute("aria-pressed", String(calendar));
   $("incomeAsOf").hidden = calendar;
   $("incomeMonthNav").hidden = !calendar;
-  $("incomeHeading").textContent = passiveGross ? "Gross income" : "Net income";
+  $("incomeHeading").textContent = calendar ? "Monthly income" : "Monthly average";
   $("incomeBasis").textContent = passiveGross ? "Before tax and fees" : "After estimated tax and fees";
-  $("incomePeriod").textContent = calendar ? period.dates.length + " days" : "Monthly average";
+  $("incomePeriod").textContent = calendar ? period.dates.length + " days" : "";
   const difference = $("incomeDifference");
   difference.hidden = !calendar;
   if (calendar) {

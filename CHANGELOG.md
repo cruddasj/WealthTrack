@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- The passive income cards now use consistent monthly, weekly and daily headings.
+
 ## 1.2.45 - 2027-01-01
 
 - The launch logo is larger and sharper, with higher-resolution icons available offline.
