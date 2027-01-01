@@ -2,6 +2,29 @@ function setupPassiveDate() {
   const today = startOfToday();
   if (!Number.isFinite(passiveIncomeAsOf) || passiveIncomeAsOf < today)
     passiveIncomeAsOf = today;
+  for (const [id, gross] of [["incomeGross", true], ["incomeNet", false]] as const) {
+    on($(id), "click", () => {
+      passiveGross = gross;
+      updatePassiveIncome(false);
+    });
+  }
+  on($("incomeAverage"), "click", () => {
+    passiveMonth = null;
+    updatePassiveIncome(false);
+  });
+  on($("incomeCalendar"), "click", () => {
+    const asOf = new Date(getPassiveIncomeTargetDate());
+    passiveMonth ??= +new Date(asOf.getFullYear(), asOf.getMonth(), 1);
+    updatePassiveIncome(false);
+  });
+  for (const [id, step] of [["incomePrevious", -1], ["incomeNext", 1]] as const) {
+    on($(id), "click", () => {
+      if (passiveMonth === null) return;
+      const month = new Date(passiveMonth);
+      passiveMonth = +new Date(month.getFullYear(), month.getMonth() + step, 1);
+      updatePassiveIncome(false);
+    });
+  }
   const passiveDateInput = $("passiveIncomeDate");
   if (passiveDateInput) {
     const todayValue = toDateInputValue(today);

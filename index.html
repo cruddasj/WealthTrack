@@ -1428,20 +1428,8 @@
 
         <div class="card" id="passiveIncomeCard">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">Estimated Passive Income</h3>
-          <p class="text-gray-700 dark:text-gray-300 text-sm mb-4">
-            See how much your selected assets could earn after tax and fees. Guaranteed now excludes returns payable only at maturity. Speculative returns have no fixed rate, even if a payment date is set.
-          </p>
           <div class="mb-4">
-            <label for="passiveIncomeDate" class="form-label"
-              >Estimate as of (optional)</label
-            >
-            <input type="date" id="passiveIncomeDate" class="input-field" />
-          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Defaults to today. Future dates apply scheduled one-off events.
-          </p>
-        </div>
-        <div class="mb-4">
-            <label for="passiveAssetToggle" class="form-label"
+            <label for="passiveAssetToggle" class="sr-only"
               >Assets included</label
             >
             <div id="passiveAssetPicker" class="relative">
@@ -1483,9 +1471,6 @@
                 <div id="passiveAssetOptions" class="max-h-48 overflow-y-auto"></div>
               </div>
             </div>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
-              Choose which passive income assets to include in this estimate.
-            </p>
             <p
               id="passiveAssetSelectionMessage"
               class="text-xs text-amber-600 dark:text-amber-400 mt-2 hidden"
@@ -1493,26 +1478,51 @@
               Select at least one asset to see a passive income estimate.
             </p>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div
-              class="flex flex-col items-center justify-center gap-1 p-4 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 stat-box"
-            >
-              <h4 class="text-md font-medium text-gray-700 dark:text-gray-300">Daily</h4>
-              <span id="passiveDaily" class="text-3xl font-bold">£0</span>
+          <div class="income-controls">
+            <fieldset>
+              <legend>Income basis</legend>
+              <div class="income-switch">
+                <button type="button" id="incomeGross" aria-pressed="false">Gross</button>
+                <button type="button" id="incomeNet" aria-pressed="true">Net</button>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Monthly calculation</legend>
+              <div class="income-switch">
+                <button type="button" id="incomeAverage" aria-pressed="true">Monthly average</button>
+                <button type="button" id="incomeCalendar" aria-pressed="false">Calendar month</button>
+              </div>
+            </fieldset>
+          </div>
+          <div id="incomeAsOf" class="my-4">
+            <label for="passiveIncomeDate" class="form-label">Estimate as of</label>
+            <input type="date" id="passiveIncomeDate" class="input-field" />
+          </div>
+          <div id="incomeMonthNav" class="my-3" hidden>
+            <button type="button" id="incomePrevious" aria-label="Previous month"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            <strong id="incomeMonth" aria-live="polite"></strong>
+            <button type="button" id="incomeNext" aria-label="Next month"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+          </div>
+          <div class="income-results">
+            <div class="income-main">
+              <div class="flex items-center justify-between gap-2">
+                <h4 id="incomeHeading" class="font-semibold">Net income</h4>
+                <span id="incomePeriod" class="text-sm opacity-80"></span>
+              </div>
+              <strong id="passiveMonthly" class="block text-4xl my-1" aria-live="polite"></strong>
+              <p id="incomeBasis" class="text-sm opacity-80"></p>
+              <p id="incomeDifference" class="text-sm mt-2" hidden></p>
+              <p id="incomeCalculation" class="text-sm mt-2 opacity-80"></p>
               <div class="income-split">
-                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed now</span><strong id="guaranteedDaily"></strong>
-                <span><i class="fa-solid fa-clock" aria-hidden="true"></i> At maturity</span><strong id="deferredDaily"></strong>
-                <span class="font-semibold">Total guaranteed</span><strong id="combinedDaily"></strong>
-                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Speculative</span><strong id="projectedDaily"></strong>
+                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed now</span><strong id="guaranteedMonthly"></strong>
+                <span><i class="fa-solid fa-clock" aria-hidden="true"></i> At maturity</span><strong id="deferredMonthly"></strong>
+                <span class="font-semibold">Total guaranteed</span><strong id="combinedMonthly"></strong>
+                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Speculative</span><strong id="projectedMonthly"></strong>
               </div>
             </div>
-            <div
-              class="flex flex-col items-center justify-center gap-1 p-4 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 stat-box"
-            >
-              <h4 class="text-md font-medium text-gray-700 dark:text-gray-300">Weekly</h4>
-              <span id="passiveWeekly" class="text-3xl font-bold"
-                >£0</span
-              >
+            <div class="income-main">
+              <h4 class="font-semibold">Weekly average</h4>
+              <strong id="passiveWeekly" class="block text-3xl my-1"></strong>
               <div class="income-split">
                 <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed now</span><strong id="guaranteedWeekly"></strong>
                 <span><i class="fa-solid fa-clock" aria-hidden="true"></i> At maturity</span><strong id="deferredWeekly"></strong>
@@ -1520,18 +1530,14 @@
                 <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Speculative</span><strong id="projectedWeekly"></strong>
               </div>
             </div>
-            <div
-              class="flex flex-col items-center justify-center gap-1 p-4 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 stat-box"
-            >
-              <h4 class="text-md font-medium text-gray-700 dark:text-gray-300">Monthly</h4>
-              <span id="passiveMonthly" class="text-3xl font-bold"
-                >£0</span
-              >
+            <div class="income-main">
+              <h4 class="font-semibold">Daily average</h4>
+              <strong id="passiveDaily" class="block text-3xl my-1"></strong>
               <div class="income-split">
-                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed now</span><strong id="guaranteedMonthly"></strong>
-                <span><i class="fa-solid fa-clock" aria-hidden="true"></i> At maturity</span><strong id="deferredMonthly"></strong>
-                <span class="font-semibold">Total guaranteed</span><strong id="combinedMonthly"></strong>
-                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Speculative</span><strong id="projectedMonthly"></strong>
+                <span><i class="fa-solid fa-shield" aria-hidden="true"></i> Guaranteed now</span><strong id="guaranteedDaily"></strong>
+                <span><i class="fa-solid fa-clock" aria-hidden="true"></i> At maturity</span><strong id="deferredDaily"></strong>
+                <span class="font-semibold">Total guaranteed</span><strong id="combinedDaily"></strong>
+                <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Speculative</span><strong id="projectedDaily"></strong>
               </div>
             </div>
           </div>
@@ -1541,7 +1547,7 @@
             <ul class="mt-2 space-y-1"></ul>
           </div>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">
-            Figures are daily, weekly and monthly equivalents at the selected date, excluding new deposits. Total guaranteed includes the amount earned now and the amount deferred to maturity. The deferred figure is an estimate per period, not the lump sum due. Only the rate is guaranteed.
+            Estimates exclude new deposits. At maturity shows income deferred until payment, not the lump sum due. Only the rate is guaranteed. Speculative income uses the expected return.
           </p>
         </div>
       </div>

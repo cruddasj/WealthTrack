@@ -548,3 +548,50 @@ test.each([0, 4.5])('open-ended %s%% applies to all scenarios, snapshots and pas
   }
   expect(app.calculatePassiveAssetValueAt(account, +new Date(2054, 0, 1), new Map(), jan)).toBeCloseTo(expected, 6);
 });
+
+test.each([
+  [2026, 11, 31, 365], [2024, 1, 29, 366], [2027, 1, 28, 365],
+  [2027, 2, 31, 365], [2027, 9, 31, 365], [2027, 3, 30, 365],
+])('passive calendar counts local days in %i month index %i', (year, month, days, yearDays) => {
+  const period = app.passivePeriod(jan, +new Date(year, month, 1));
+  expect(period.dates).toHaveLength(days);
+  expect(period.dates.at(-1)).toBe(+new Date(year, month, days));
+  expect(period.yearDays).toBe(yearDays);
+  expect(540 / period.monthlyDivisor).toBeCloseTo(540 * days / yearDays, 8);
+});
+
+test('passive income separates gross from tax and capped fees across selected assets', () => {
+  const fixed = { ...saver, taxTreatment: 'rental-profit', annualFeeRate: 1, annualFeeCap: 50 };
+  const variable = { ...holding, dateAdded: jan + 1, return: 3 };
+  app.setAssets([fixed, variable]);
+  const period = app.passivePeriod(jan, null);
+  const estimate = gross => app.passiveIncomeBreakdown([fixed, variable], period, new Map(), gross);
+  expect(estimate(true)).toMatchObject({ guaranteed: 500, projected: 300 });
+  expect(estimate(false)).toMatchObject({ guaranteed: 350, projected: 300 });
+  expect(period.monthlyDivisor).toBe(12);
+  expect(app.passiveIncomeBreakdown([], period, new Map(), false).balance).toBe(0);
+});
+
+test('past month splits deferred, guaranteed and variable days even after expiry', () => {
+  jest.setSystemTime(new Date(2025, 0, 1));
+  const account = { ...saver, guarantee: { rate: 5, until: '2024-01-15' }, payoutAtMaturity: '2024-01-11' };
+  app.setAssets([account]);
+  app.computeAssetTaxDetails();
+  const period = app.passivePeriod(jan, jan);
+  const result = app.passiveIncomeBreakdown([account], period, new Map(), false);
+  expect(result.deferred / period.monthlyDivisor).toBeCloseTo(500 * 10 / 366, 8);
+  expect(result.guaranteed / period.monthlyDivisor).toBeCloseTo(500 * 5 / 366, 8);
+  expect(result.projected / period.monthlyDivisor).toBeCloseTo(300 * 16 / 366, 8);
+});
+
+test('calendar respects start, one-off events and the last guaranteed day before cash', () => {
+  const start = +new Date(2024, 0, 6);
+  const account = { ...saver, startDate: start, explicitStartDate: start,
+    guarantee: { rate: 5, until: '2024-01-20', cash: true } };
+  app.setAssets([account]);
+  const period = app.passivePeriod(jan, jan);
+  const events = new Map([[jan, [{ amount: 10000, date: +new Date(2024, 0, 11) }]]]);
+  const result = app.passiveIncomeBreakdown([account], period, events, true);
+  expect(result.guaranteed / period.monthlyDivisor).toBeCloseTo((500 * 5 + 1000 * 10) / 366, 8);
+  expect(result.projected).toBe(0);
+});

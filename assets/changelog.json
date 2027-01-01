@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Compare gross and net passive income using a monthly average or a calendar month. Monthly, weekly and daily cards each show guaranteed and speculative income."
+    ]
+  },
+  {
     "version": "1.2.43",
     "date": "2026-12-31",
     "changes": [
