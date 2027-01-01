@@ -6,6 +6,97 @@ function annualIncomeAtBalance(value, detail, fallbackRate) {
   return value * beforeFee / 100 - fee;
 }
 
+// Count local calendar days rather than elapsed hours across clock changes.
+function passivePeriod(asOf: number, month: number | null) {
+  if (month === null) return { dates: [asOf], yearDays: 365.25, monthlyDivisor: 12 };
+  const first = new Date(month);
+  const year = first.getFullYear();
+  const index = first.getMonth();
+  const yearDays = daysInMonth(year, 1) === 29 ? 366 : 365;
+  const dates = Array.from({ length: daysInMonth(year, index) }, (_, i) => +new Date(year, index, i + 1));
+  return { dates, yearDays, monthlyDivisor: yearDays / dates.length };
+}
+
+function passiveIncomeBreakdown(consideredAssets: Asset[], period: ReturnType<typeof passivePeriod>,
+  eventsByAsset: Map<number, ScenarioEvent[]>, gross: boolean) {
+  const nowTs = Date.now();
+  const targetTs = period.dates[0];
+  let guaranteed = 0, deferred = 0, projected = 0;
+  const payments: { name: string; date: Date; fixed: boolean }[] = [];
+  let balance = 0;
+  let singleRate = null;
+  let adjusted = false;
+  const calendar = period.dates.length > 1;
+  consideredAssets.forEach((asset) => {
+    const cutoff = cashCutoff(asset);
+    if (targetTs > cutoff) return;
+    const start = getStartDate(asset);
+    // Past statements are estimates on recorded balances. The date an account
+    // was entered is not necessarily the date the bank opened it.
+    const activeFrom = calendar && asset.explicitStartDate == null && start <= nowTs
+      ? -Infinity : start;
+    const opening = Math.max(targetTs, activeFrom);
+    if (opening > period.dates.at(-1)) return;
+    let value = opening < start ? Number(asset.value) || 0 :
+      calculatePassiveAssetValueAt(asset, opening, eventsByAsset, nowTs);
+    balance += value;
+    const end = guaranteeEnd(asset);
+    const payout = asset.guarantee?.until !== null && asset.payoutAtMaturity &&
+      new Date(asset.payoutAtMaturity + "T00:00:00");
+    if (payout && +payout >= opening) {
+      payments.push({ name: asset.name, date: payout, fixed: opening < end });
+    }
+    const events = (eventsByAsset.get(asset.dateAdded) || []).filter(event => event.date > opening);
+    let next = 0;
+    // Average the annual rates in force on each day. Keep the opening balance
+    // constant within the month except for explicitly modelled one-off events.
+    for (const date of period.dates) {
+      if (date < activeFrom || date > cutoff) {
+        adjusted = true;
+        continue;
+      }
+      while (next < events.length && events[next].date <= date) {
+        value = applyEventToValue(value, events[next++]);
+        adjusted = true;
+      }
+      const rate = getGrossRate(asset, "base", date);
+      if (date === targetTs) singleRate = rate;
+      if (rate !== singleRate) adjusted = true;
+      const rateDate = calendar ? date : (date < end ? nowTs : Math.max(nowTs, end));
+      const detail = gross ? null : computeAssetTaxDetails(rateDate).projected.get(asset.dateAdded)?.base;
+      const income = annualIncomeAtBalance(value, detail, rate) / period.dates.length;
+      if (date >= end) projected += income;
+      else if (payout && +payout > date) deferred += income;
+      else guaranteed += income;
+    }
+  });
+  return { guaranteed, deferred, projected, payments, balance, singleRate, adjusted };
+}
+
+function renderIncomeControls(period: ReturnType<typeof passivePeriod>, total: number, description: string) {
+  if (!$("incomeCalendar")) return;
+  const calendar = passiveMonth !== null;
+  $("incomeGross").setAttribute("aria-pressed", String(passiveGross));
+  $("incomeNet").setAttribute("aria-pressed", String(!passiveGross));
+  $("incomeAverage").setAttribute("aria-pressed", String(!calendar));
+  $("incomeCalendar").setAttribute("aria-pressed", String(calendar));
+  $("incomeAsOf").hidden = calendar;
+  $("incomeMonthNav").hidden = !calendar;
+  $("incomeHeading").textContent = passiveGross ? "Gross income" : "Net income";
+  $("incomeBasis").textContent = passiveGross ? "Before tax and fees" : "After estimated tax and fees";
+  $("incomePeriod").textContent = calendar ? period.dates.length + " days" : "Monthly average";
+  const difference = $("incomeDifference");
+  difference.hidden = !calendar;
+  if (calendar) {
+    $("incomeMonth").textContent = new Date(passiveMonth).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    const average = total / 12;
+    const delta = Math.round(100 * total / period.monthlyDivisor) - Math.round(100 * average);
+    difference.textContent = delta === 0 ? "Matches the monthly average" :
+      fmtCurrency(Math.abs(delta) / 100) + (delta > 0 ? " above" : " below") + " the " + fmtCurrency(average) + " monthly average";
+  }
+  $("incomeCalculation").textContent = description;
+}
+
 function updatePassiveIncome(refreshFire = true) {
   const card = $("passiveIncomeCard");
   if (!card) return;
@@ -18,11 +109,11 @@ function updatePassiveIncome(refreshFire = true) {
     return;
   }
 
-  const targetTs = getPassiveIncomeTargetDate();
-  passiveIncomeAsOf = targetTs;
+  passiveIncomeAsOf = getPassiveIncomeTargetDate();
+  const period = passivePeriod(passiveIncomeAsOf, passiveMonth);
   const dateInput = $("passiveIncomeDate");
   if (dateInput) {
-    const inputVal = toDateInputValue(targetTs);
+    const inputVal = toDateInputValue(passiveIncomeAsOf);
     if (dateInput.value !== inputVal) dateInput.value = inputVal;
   }
 
@@ -60,32 +151,10 @@ function updatePassiveIncome(refreshFire = true) {
   });
   eventsByAsset.forEach((list) => list.sort((a, b) => a.date - b.date));
 
-  const nowTs = Date.now();
-  let guaranteed = 0, deferred = 0, projected = 0;
-  const payments: { name: string; date: Date; fixed: boolean }[] = [];
-  consideredAssets.forEach((asset) => {
-    if (targetTs > cashCutoff(asset)) return;
-    const valueAtDate = calculatePassiveAssetValueAt(
-      asset,
-      targetTs,
-      eventsByAsset,
-      nowTs,
-    );
-    const fixed = targetTs < guaranteeEnd(asset);
-    const detail = computeAssetTaxDetails(fixed ? nowTs : Math.max(nowTs, guaranteeEnd(asset))).projected.get(asset.dateAdded)?.base;
-    const income = annualIncomeAtBalance(valueAtDate, detail, getGrossRate(asset, "base", targetTs));
-    // A partial backup merge can retain a payment from an earlier fixed term.
-    const payout = asset.guarantee?.until !== null && asset.payoutAtMaturity &&
-      new Date(asset.payoutAtMaturity + "T00:00:00");
-    const pending = payout && +payout > targetTs;
-    if (payout && +payout >= targetTs && targetTs >= getStartDate(asset)) {
-      payments.push({ name: asset.name, date: payout, fixed });
-    }
-    if (!fixed) projected += income;
-    else if (pending) deferred += income;
-    else guaranteed += income;
-  });
-
+  const { guaranteed, deferred, projected, payments, balance, singleRate, adjusted } =
+    passiveIncomeBreakdown(consideredAssets, period, eventsByAsset, passiveGross);
+  const calendar = passiveMonth !== null;
+  const priorMonth = calendar && period.dates.at(-1) < startOfToday();
   const schedule = $("maturityPayments");
   if (schedule) {
     schedule.hidden = !payments.length;
@@ -97,12 +166,21 @@ function updatePassiveIncome(refreshFire = true) {
     }));
   }
   const total = guaranteed + deferred + projected;
-  for (const [period, divisor] of Object.entries({ Daily: 365.25, Weekly: 52, Monthly: 12 })) {
-    set("passive" + period, total / divisor);
-    set("guaranteed" + period, guaranteed / divisor);
-    set("deferred" + period, deferred / divisor);
-    set("combined" + period, (guaranteed + deferred) / divisor);
-    set("projected" + period, projected / divisor);
+  const basis = selectedCount === 1 && singleRate !== null && !adjusted
+    ? fmtCurrency(balance) + " at " + fmtPercent(singleRate) + " gross"
+    : selectedCount === 1 ? "Based on the active days and rates for this asset"
+    : fmtCurrency(balance) + " across " + selectedCount + " assets";
+  const note = calendar
+    ? " Based on " + period.dates.length + " days in a " + period.yearDays + "-day year." +
+      (priorMonth ? " Uses recorded balances, not historical statements." : " Assumes a constant balance between events.")
+    : " Annual income divided by 12. Future dates include scheduled one-off events.";
+  renderIncomeControls(period, total, selectedCount ? basis + "." + note : "");
+  for (const [periodName, divisor] of Object.entries({ Daily: period.yearDays, Weekly: 52, Monthly: period.monthlyDivisor })) {
+    set("passive" + periodName, total / divisor);
+    set("guaranteed" + periodName, guaranteed / divisor);
+    set("deferred" + periodName, deferred / divisor);
+    set("combined" + periodName, (guaranteed + deferred) / divisor);
+    set("projected" + periodName, projected / divisor);
   }
   const share = $("incomeShare");
   if (share) {

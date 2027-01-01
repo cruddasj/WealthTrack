@@ -15,7 +15,7 @@ if (typeof module !== "undefined") {
     updateTaxSettingsUI,
     computeAssetTaxDetails,
     applyPassiveGrowth,
-    annualIncomeAtBalance,
+    annualIncomeAtBalance, passivePeriod, passiveIncomeBreakdown,
     applyEventToValue,
     calculateCurrentValue,
     calculateCurrentLiability,

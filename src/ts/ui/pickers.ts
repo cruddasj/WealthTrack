@@ -188,7 +188,7 @@ function updatePassiveAssetSummary() {
     return;
   }
   if (passiveAssetSelection === null) {
-    summary.textContent = "All passive assets selected";
+    summary.textContent = total === 1 ? passiveAssetPicker.names.get(passiveAssetPicker.ids[0]) : "All passive assets selected";
     return;
   }
   let selectedCount = 0;
