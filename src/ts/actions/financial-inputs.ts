@@ -4,6 +4,11 @@ function editFinancialRow(button: HTMLElement) {
 
 function handleDeleteAsset(action: HTMLElement) {
   const { index } = action.dataset;
+  const key = assets[+index]?.assetKey;
+  if (key && assets.some(a => a.guarantee?.balanceTo === key || a.guarantee?.depositTo === key)) {
+    showAlert("Change the maturity instructions pointing to this account before deleting it.");
+    return;
+  }
   showConfirm("Are you sure you want to delete this asset?", () => {
     assets.splice(+index, 1);
     refreshFinancialViews("asset");

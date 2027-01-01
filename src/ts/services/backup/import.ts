@@ -53,6 +53,11 @@ function parseImportPayload(rawContent, password) {
   if ("schemaVersion" in data) checkBackupMetadata(data);
   const parsed = prepareImportedProfiles(data);
   for (const profile of parsed.profiles) {
+    if (profile.incomeMonths != null) validateIncomeMonths(profile.incomeMonths);
+    for (const loan of profile.liabilities) {
+      if (loan.rateEnd != null && !validCalendarDate(loan.rateEnd))
+        throw new BackupFormatError("Invalid borrowing rate end date.");
+    }
     for (const asset of profile.assets) {
       if (asset.payoutAtMaturity != null && !validCalendarDate(asset.payoutAtMaturity))
         throw new BackupFormatError("Invalid maturity payout date for " + asset.name + ".");
@@ -62,6 +67,7 @@ function parseImportPayload(rawContent, password) {
           (term.cash !== undefined && typeof term.cash !== "boolean")))
         throw new BackupFormatError("Invalid guaranteed return for " + asset.name + ".");
     }
+    validateMaturityInstructions(profile.assets);
     prepareAssetMetadata(profile.assets, "imported");
   }
   return { ...parsed, appVersion: data.appVersion, exportedAt: data.exportedAt, versioned: data.schemaVersion === BACKUP_VERSION };

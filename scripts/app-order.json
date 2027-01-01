@@ -45,6 +45,8 @@
   "charts/history",
   "calculations/stress",
   "ui/overview",
+  "ui/financial-review",
+  "ui/income-history",
   "ui/navigation",
   "services/updates",
   "ui/header",

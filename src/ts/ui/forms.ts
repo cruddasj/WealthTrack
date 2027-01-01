@@ -1,4 +1,5 @@
 const formHandlers: Record<string, (form: HTMLFormElement) => void> = {
+  receiptForm: recordIncomePayment,
   assetForm: form => saveFinancialEntry(form, "asset"),
   incomeForm: form => saveFinancialEntry(form, "income"),
   expenseForm: form => saveFinancialEntry(form, "expense"),

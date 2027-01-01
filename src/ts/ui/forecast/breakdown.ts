@@ -82,8 +82,13 @@ function showForecastSheet(chart, hit, rows, currentBaseline: number) {
   delta.textContent = signedMoney(change) + " vs today";
   // Compare the transferred cash with the same accounts held today. Moving
   // their principal into cash is not itself a gain.
-  const movedToday = rows.reduce((sum, row) =>
-    index >= (row.cashFrom ?? Infinity) ? sum + row.today : sum, 0);
+  const moved = new Map<number | undefined, number>();
+  for (const row of rows) {
+    if (index < (row.cashFrom ?? Infinity)) continue;
+    const target = row.destination?.dateAdded;
+    moved.set(target, (moved.get(target) || 0) + row.today);
+  }
+  const movedToday = moved.get(undefined) || 0;
   const available = (i: number) => {
     const date = dataset.data[i]?.x;
     return date != null && +date >= chart.scales.x.min && +date <= chart.scales.x.max;
@@ -99,9 +104,10 @@ function showForecastSheet(chart, hit, rows, currentBaseline: number) {
     const name = document.createElement("span");
     name.textContent = row.name;
     const value = document.createElement("strong");
-    value.textContent = index >= (row.cashFrom ?? Infinity) ? "Moved to cash" : fmtCurrency(row[key][index]);
+    value.textContent = index >= (row.cashFrom ?? Infinity) ? "Moved to " + (row.destination?.name || "cash") : fmtCurrency(row[key][index]);
     if (index < (row.cashFrom ?? Infinity)) {
-      const diff = moneyDifference(row[key][index], row.isMaturedCash ? movedToday : row.today);
+      const transferred = row.id == null ? 0 : moved.get(row.id) || 0;
+      const diff = moneyDifference(row[key][index], row.isMaturedCash ? movedToday : row.today + transferred);
       const change = document.createElement("small");
       change.className = diff > 0 ? "gain" : diff < 0 ? "loss" : "";
       change.textContent = signedMoney(diff);

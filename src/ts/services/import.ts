@@ -65,7 +65,7 @@ function reviewImport(incoming: Profile[], backup: ReturnType<typeof parseImport
     append(message, "p", "This replaces " + count(profiles.length, "local profile") + " and all local snapshots with the selection." +
       (removed.length ? " Removed profiles: " + removed.map(p => p.name).join(", ") : ""));
   } else if (merge) {
-    append(message, "p", "Match by ID. Select balances, growth, contributions or new snapshots. Local names, missing assets, existing snapshots, income, expenses, debts and other settings stay in place.");
+    append(message, "p", "Match by ID. Select balances, growth, maturity instructions, contributions, new income months or snapshots. Local names, missing assets, existing snapshots, income, expenses, debts and other settings stay in place.");
   } else append(message, "p", "Your existing profiles stay in place. Matching names are numbered.");
   if (merge || replace) append(message, "small", "An unencrypted recovery point on this device will replace any previous one. Undo discards later edits.");
 
@@ -82,7 +82,8 @@ function reviewImport(incoming: Profile[], backup: ReturnType<typeof parseImport
     const item = append(list, "li", "");
     append(item, "b", copy.name);
     append(item, "small", [count(profile.assets.length, "asset"), count(profile.liabilities.length, "debt"),
-      count(profile.incomes.length, "income source"), count(profile.expenses.length, "expense"), count(profile.snapshots.length, "snapshot")].join(" · "));
+      count(profile.incomes.length, "income source"), count(profile.expenses.length, "expense"), count(profile.snapshots.length, "snapshot"),
+      count(profile.incomeMonths?.length || 0, "income month")].join(" · "));
     append(item, "small", "Net worth today · " + (local ? local.name + " " + fmtCurrency(profileWorth(local)) + " · " : "") +
       "Backup " + fmtCurrency(profileWorth(profile)));
     if (lost) append(item, "small", count(lost, "local snapshot") + " missing from backup will be removed.");
@@ -110,7 +111,8 @@ function reviewImport(incoming: Profile[], backup: ReturnType<typeof parseImport
       }
       const text = append(row, "span", change.label);
       append(text, "small", !change.apply && !merge
-        ? (replace ? "Snapshot with this date will be overwritten." : "Same date as a different local snapshot.")
+        ? change.incomeMonth ? (replace ? "This month’s payments will be replaced." : "This month has different local payments.")
+        : (replace ? "Snapshot with this date will be overwritten." : "Same date as a different local snapshot.")
         : change.detail);
     }
     update();
@@ -120,7 +122,14 @@ function reviewImport(incoming: Profile[], backup: ReturnType<typeof parseImport
     if (localStorage.getItem(LS.profiles) !== stored)
       return showAlert("Local profiles have changed. Reload and review the import again.");
     const summary = merge ? count(refresh(), "change") + " applied" : replace ? count(incoming.length, "profile") + " restored" : "";
-    if (!commitImport(plan.result(activeProfile.id), mode, summary)) return;
+    try {
+      const next = plan.result(activeProfile.id);
+      if (merge) next.profiles.forEach(profile => validateMaturityInstructions(profile.assets));
+      if (!commitImport(next, mode, summary)) return;
+    } catch (error) {
+      if (!(error instanceof BackupFormatError)) throw error;
+      return showAlert(error.message);
+    }
     $("importMode").value = "add";
     $("importFile").value = "";
     $("importPassword").value = "";

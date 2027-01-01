@@ -13,7 +13,7 @@ function updateEmptyStates() {
   const goalInsightsAvailable = canForecast && hasGoal;
   const canStressTest = canRunStressTest();
   const hasPortfolioInsights =
-    hasAssets || hasIncome || hasExpenses || hasLiabs;
+    hasAssets || hasIncome || hasExpenses || hasLiabs || !!activeProfile?.incomeMonths?.length;
 
   // Save Snapshot gating
   const snapBtn = $("snapshotBtn");
@@ -184,10 +184,17 @@ function monthlyCashFlow() {
 
   const contributionRows = assets
     .filter((asset) => asset && asset.excludeNetCashflow !== true)
-    .filter(asset => remainingDeposits(asset, today) > 0)
+    .filter(asset => {
+      if (today >= guaranteeEnd(asset) && asset.guarantee?.depositTo) {
+        if (asset.guarantee.depositTo === "stop") return false;
+        if (maturityTarget(asset, asset.guarantee.depositTo, assets)) return true;
+      }
+      return remainingDeposits(asset, today) > 0;
+    })
     .filter(isActive)
     .map((asset) => ({
-      name: asset.name || "Contribution",
+      name: (today >= guaranteeEnd(asset) && maturityTarget(asset, asset.guarantee?.depositTo, assets)?.name) ||
+        asset.name || "Contribution",
       amount: monthlyFrom(asset.frequency, asset.originalDeposit || 0),
       type: "Asset contribution",
       isOutflow: true,

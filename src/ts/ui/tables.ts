@@ -347,6 +347,7 @@ function applyScenarioEventsEnabled(
     if (!(assets.length || liabilities.length)) {
       updateFuturePortfolioCard();
     }
+    renderUpcomingEvents();
     updatePassiveIncome();
   }
 }

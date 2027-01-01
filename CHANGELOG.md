@@ -2,6 +2,13 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- See upcoming maturities, fixed rate changes and scenario events over the next 30, 60 or 90 days.
+- Compare recorded interest and dividends with monthly gross estimates and review six months of history.
+- Update several asset balances together, preview your net worth and optionally save a snapshot.
+- Choose where savings and future deposits go after a guaranteed term ends in your forecast.
+
 ## 1.2.46 - 2027-01-01
 
 - The passive income cards now use consistent monthly, weekly and daily headings.
