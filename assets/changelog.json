@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.47",
+    "date": "2027-01-01",
     "changes": [
       "See upcoming maturities, fixed rate changes and scenario events over the next 30, 60 or 90 days.",
       "Compare recorded interest and dividends with monthly gross estimates and review six months of history.",
