@@ -1,3 +1,4 @@
+declare const APP_ICONS: string[];
 declare const APP_VERSION: string;
 const worker = self as unknown as ServiceWorkerGlobalScope;
 const CACHE_VERSION = APP_VERSION && APP_VERSION.endsWith("-dev")
@@ -19,14 +20,7 @@ const CORE_ASSETS = [
   "./src/js/forecast.js",
   "./src/js/app.js",
   "./assets/icons/app-logo.svg",
-  "./assets/icons/icon-192.png",
-  "./assets/icons/icon-512.png",
-  "./assets/icons/icon-256.png",
-  "./assets/icons/icon-384.png",
-  "./assets/icons/icon-192-maskable.png",
-  "./assets/icons/icon-256-maskable.png",
-  "./assets/icons/icon-384-maskable.png",
-  "./assets/icons/icon-512-maskable.png"
+  ...APP_ICONS
 ];
 
 worker.addEventListener("install", (event) => {

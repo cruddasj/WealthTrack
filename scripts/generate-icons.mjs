@@ -1,72 +1,30 @@
-import fs from 'fs';
-import path from 'path';
+import { mkdir, readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
-const root = path.resolve(process.cwd());
-const srcSvg = path.join(root, 'assets', 'icons', 'app-logo.svg');
-const outDir = path.join(root, 'assets', 'icons');
+const manifest = JSON.parse(await readFile('manifest.webmanifest', 'utf8'));
+const source = await readFile('assets/icons/app-logo.svg', 'utf8');
+await mkdir('assets/icons/launch', { recursive: true });
 
-const sizes = [192, 256, 384, 512, 1024];
-const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
-const SCALE_MASKABLE = 0.8; // safe zone recommended
-const SCALE_ANY = 0.9; // slightly larger for launcher
-const MIN_DENSITY = 2048; // oversample the vector for crisper rasterization on large outputs
-const PNG_OPAQUE = { compressionLevel: 9, palette: true }; // palette reduces size on flat-color tiles
-const PNG_TRANSPARENT = { compressionLevel: 9 }; // keep alpha channel for launcher icons
+// Render the vector once at twice the largest output width. Downsample each
+// icon directly from this master to keep fine lines smooth at small sizes.
+const width = 2 * Math.max(...manifest.icons.map(icon => parseInt(icon.sizes, 10)));
+const svg = source.replace('<svg ', `<svg fill="#fff" width="${width}" height="${width}" `);
+const master = await sharp(Buffer.from(svg)).png().toBuffer();
 
-async function run() {
-  const svgRaw = await fs.promises.readFile(srcSvg, 'utf8');
-  const svgWhiteStr = svgRaw.replace('<svg ', '<svg fill="#ffffff" ');
-  const svgBlackStr = svgRaw.replace('<svg ', '<svg fill="#000000" ');
-  const svgWhite = Buffer.from(svgWhiteStr);
-  const svgBlack = Buffer.from(svgBlackStr);
-
-  for (const size of sizes) {
-    // Maskable (splash): match the launch background around the white logo
-    {
-      const outMaskable = path.join(outDir, `icon-${size}-maskable.png`);
-      const density = Math.max(MIN_DENSITY, size);
-      const logoBuf = await sharp(svgWhite, { density, limitInputPixels: false })
-        .resize(Math.round(size * SCALE_MASKABLE), Math.round(size * SCALE_MASKABLE), { fit: 'contain' })
-        .png(PNG_TRANSPARENT)
-        .toBuffer();
-      await sharp({ create: { width: size, height: size, channels: 4, background: manifest.background_color } })
-        .composite([
-          {
-            input: logoBuf,
-            top: Math.round(size * (1 - SCALE_MASKABLE) / 2),
-            left: Math.round(size * (1 - SCALE_MASKABLE) / 2)
-          }
-        ])
-        .png(PNG_OPAQUE)
-        .toFile(outMaskable);
-      console.log('Wrote', path.relative(root, outMaskable));
-    }
-
-    // Launcher (home screen): transparent + white logo, slightly bigger
-    {
-      const outAny = path.join(outDir, `icon-${size}.png`);
-      const density = Math.max(MIN_DENSITY, size);
-      const logoBuf = await sharp(svgWhite, { density, limitInputPixels: false })
-        .resize(Math.round(size * SCALE_ANY), Math.round(size * SCALE_ANY), { fit: 'contain' })
-        .png(PNG_TRANSPARENT)
-        .toBuffer();
-      await sharp({ create: { width: size, height: size, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-        .composite([
-          {
-            input: logoBuf,
-            top: Math.round(size * (1 - SCALE_ANY) / 2),
-            left: Math.round(size * (1 - SCALE_ANY) / 2)
-          }
-        ])
-        .png(PNG_TRANSPARENT)
-        .toFile(outAny);
-      console.log('Wrote', path.relative(root, outAny));
-    }
-  }
+for (const { src, sizes, purpose } of manifest.icons) {
+  const size = parseInt(sizes, 10);
+  const maskable = purpose === 'maskable';
+  // The diagonal reaches 248 units from the centre of the 400-unit viewBox.
+  // At 63% scale its tips sit inside the maskable safe radius of 40%.
+  const inset = Math.round(size * (1 - (maskable ? 0.63 : 0.90)) / 2);
+  const logo = await sharp(master)
+    .resize({ width: size - 2 * inset, kernel: sharp.kernel.lanczos3 })
+    .extend({
+      top: inset, right: inset, bottom: inset, left: inset,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    })
+    .png().toBuffer();
+  const tile = sharp(logo);
+  if (maskable) tile.flatten({ background: manifest.background_color });
+  await tile.png({ compressionLevel: 9 }).toFile(src);
 }
-
-run().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});

@@ -15,6 +15,17 @@ test('service worker serves the compiled entry points offline', async ({ page, c
   await context.setOffline(true);
   try {
     expect(await readScripts()).toEqual(online);
+    const offlineIcons = await page.evaluate(async () => {
+      const { icons } = await (await fetch('manifest.webmanifest')).json();
+      return Promise.all(icons.map(async ({ src, sizes }) => {
+        const image = await createImageBitmap(await (await fetch(src)).blob());
+        const matches = sizes === image.width + 'x' + image.height;
+        image.close();
+        return matches;
+      }));
+    });
+    expect(offlineIcons.length).toBeGreaterThan(0);
+    expect(offlineIcons.every(Boolean)).toBe(true);
   } finally {
     await context.setOffline(false);
   }
