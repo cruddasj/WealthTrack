@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.45",
+    "date": "2027-01-01",
     "changes": [
       "The launch logo is larger and sharper, with higher-resolution icons available offline."
     ]
