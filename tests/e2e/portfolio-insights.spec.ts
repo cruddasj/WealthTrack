@@ -138,9 +138,13 @@ test('gross calendar income keeps all three breakdowns stacked on mobile and des
   await expandCard(page, 'Estimated Passive Income');
   await expect(page.locator('#incomeNet')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#passiveMonthly')).toHaveText('£35.00');
+  await expect(page.locator('#incomeHeading')).toHaveText('Monthly average');
   await page.click('#incomeGross');
+  await expect(page.locator('#incomeHeading')).toHaveText('Monthly average');
+  await expect(page.locator('#incomePeriod')).toBeEmpty();
   await expect(page.locator('#passiveMonthly')).toHaveText('£45.00');
   await page.click('#incomeCalendar');
+  await expect(page.locator('#incomeHeading')).toHaveText('Monthly income');
   await page.click('#incomePrevious');
   await expect(page.locator('#incomeMonth')).toHaveText('December 2026');
   await expect(page.locator('#incomePeriod')).toHaveText('31 days');
