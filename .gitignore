@@ -33,6 +33,7 @@ src_extracted_tailwind.css
 /src/js/
 /service-worker.js
 /assets/styles.css
+/assets/icons/launch/
 /_site/
 
 # Playwright

@@ -22,7 +22,9 @@ for (const [entry, sources] of Object.entries(entries)) {
   writeFileSync(`src/js/${entry}.js`, stamp + js);
 }
 
+const { icons } = JSON.parse(readFileSync("manifest.webmanifest", "utf8"));
 const worker = readFileSync("dist/worker/service-worker.js", "utf8");
 writeFileSync("service-worker.js", `// Generated from src/worker/service-worker.ts
 const APP_VERSION = ${JSON.stringify(version)};
+const APP_ICONS = ${JSON.stringify(icons.map(icon => "./" + icon.src))};
 ${worker}`);

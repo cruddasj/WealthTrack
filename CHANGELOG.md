@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- The launch logo is larger and sharper, with higher-resolution icons available offline.
+
 ## 1.2.44 - 2027-01-01
 
 - Compare gross and net passive income using a monthly average or a calendar month. Monthly, weekly and daily cards each show guaranteed and speculative income.
