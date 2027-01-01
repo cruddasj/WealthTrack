@@ -125,6 +125,7 @@ window.addEventListener("load", () => {
     .forEach((f) => on(f, "submit", handleFormSubmit));
   setupStressPicker();
   setupPortfolioControls();
+  setupFinancialReview();
   restoreInitialView();
 });
 

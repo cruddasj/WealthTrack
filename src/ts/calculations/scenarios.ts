@@ -21,14 +21,27 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
   let maturedCash;
   const tax = computeAssetTaxDetails().projected;
   const sorted = [...events].sort((a, b) => a.date - b.date);
-  for (const asset of selected) {
+  // Process term accounts before their ongoing destinations, regardless of
+  // display order. Internal proceeds are separate from out-of-pocket deposits.
+  const incoming = new Map<Asset, Record<string, number[]>>();
+  function credit(target: Asset, key: string, index: number, amount: number) {
+    if (!incoming.has(target)) incoming.set(target, {});
+    const row = incoming.get(target);
+    row[key] ??= times.map(() => 0);
+    row[key][index] += amount;
+  }
+  const ordered = selected.some(a => a.guarantee?.balanceTo || a.guarantee?.depositTo)
+    ? [...selected].sort((a, b) => Number(!!b.guarantee?.until) - Number(!!a.guarantee?.until)) : selected;
+  for (const asset of ordered) {
     const id = asset.dateAdded;
     const start = getStartDate(asset);
     const cutoff = cashCutoff(asset);
     const cashFrom = cutoff < times.at(-1)
       ? times.findIndex(time => time > cutoff)
       : Infinity;
-    const deposits = scheduledAmounts(asset, asset.originalDeposit, times, now);
+    const destination = maturityTarget(asset, asset.guarantee?.balanceTo, selected);
+    const redirect = maturityTarget(asset, asset.guarantee?.depositTo, selected);
+    const { own: deposits, outgoing } = maturityDeposits(asset, times, now, !!redirect);
     const assetEvents = sorted.filter(event =>
       event.assetId != null && event.assetId === id && event.date >= start);
     const end = guaranteeEnd(asset);
@@ -50,12 +63,16 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
         annualReturn: annualRates[key],
         fee: rates?.[key], fixed,
         start: start <= now ? times[0] : start,
-        times, deposits, cashFrom, events: assetEvents,
+        times, cashFrom, events: assetEvents,
+        transferAtMaturity: destination ? amount => credit(destination, key, cashFrom, amount) : undefined,
+        deposits: incoming.has(asset)
+          ? deposits.map((value, i) => value + (incoming.get(asset)[key]?.[i] ?? 0)) : deposits,
       });
+      if (outgoing) outgoing.forEach((amount, i) => credit(redirect, key, i, amount));
       values[key].forEach((value, i) => { totals[key][i] += value; });
     }
     if (!asset.excludeNetCashflow) {
-      deposits.forEach((amount, i) => { transfers[i] += amount; });
+      deposits.forEach((amount, i) => { transfers[i] += amount + (outgoing?.[i] ?? 0); });
     }
     if (includeBreakdown) {
       // Totals already include the proceeds. Only move them in the breakdown.
@@ -68,11 +85,15 @@ function projectPortfolio(selected, times, events, keys, includeBreakdown = fals
           }
         }
       }
-      details.push({ id, get name() { return asset.name; }, ...values, cashFrom, annualRates, grossRates, tax: rates, fixed });
+      details.push({ id, destination, get name() { return asset.name; }, ...values, cashFrom, annualRates, grossRates, tax: rates, fixed });
     }
   }
 
-  if (maturedCash) {
+  if (includeBreakdown && ordered !== selected) {
+    const order = new Map(selected.map((a, i) => [a.dateAdded, i] as const));
+    details.sort((a, b) => Number(order.get(a.id)) - Number(order.get(b.id)));
+  }
+  if (maturedCash && Object.values(maturedCash).some((line: number[]) => line.some(Boolean))) {
     details.push({ name: "Cash from matured accounts", isMaturedCash: true, ...maturedCash });
   }
 

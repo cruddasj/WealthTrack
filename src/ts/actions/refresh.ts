@@ -23,6 +23,7 @@ function refreshFinancialViews(change: FinancialChange, labelsOnly = false) {
   if (holdings || debt) updateTotals();
   if (change !== "event" && change !== "tax") updateNetCashFlowCard();
 
+  refreshFinancialReview(change);
   // Picker refreshes can prune deleted assets from the saved selection.
   persist();
   if (!labelsOnly) {

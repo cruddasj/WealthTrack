@@ -67,3 +67,40 @@ function checkBackupMetadata(data) {
     throw new BackupFormatError("Invalid backup metadata.");
   }
 }
+
+function validateIncomeMonths(months: IncomeMonth[]) {
+  const seen = new Set<string>();
+  if (!Array.isArray(months)) throw new BackupFormatError("Invalid income history.");
+  for (const entry of months) {
+    if (!entry || typeof entry.month !== "string" || !validCalendarDate(entry.month + "-01") || seen.has(entry.month) ||
+        !Array.isArray(entry.estimates) || !Array.isArray(entry.payments) || !entry.payments.length)
+      throw new BackupFormatError("Invalid or duplicate income month.");
+    seen.add(entry.month);
+    const keys = new Set<string>();
+    for (const row of entry.estimates) {
+      if (!row || typeof row.key !== "string" || !assetKeyPattern.test(row.key) || keys.has(row.key) ||
+          typeof row.name !== "string" || !Number.isSafeInteger(row.pence))
+        throw new BackupFormatError("Invalid account estimate.");
+      keys.add(row.key);
+    }
+    for (const payment of entry.payments) {
+      if (!payment || !keys.has(payment.key) || !validCalendarDate(payment.date) ||
+          !payment.date.startsWith(entry.month + "-") || !["Interest", "Dividend"].includes(payment.kind) ||
+          !Number.isSafeInteger(payment.pence) || payment.pence <= 0)
+        throw new BackupFormatError("Invalid income payment.");
+    }
+  }
+}
+
+function validateMaturityInstructions(holdings: Asset[]) {
+  for (const asset of holdings) {
+    const term = asset.guarantee;
+    if (!term) continue;
+    const validTarget = (key: string) => typeof key === "string" && assetKeyPattern.test(key) &&
+      !!maturityTarget(asset, key, holdings);
+    if ((term.balanceTo !== undefined && (!term.cash || !validTarget(term.balanceTo))) ||
+        (term.depositTo !== undefined && (!term.until || (term.depositTo !== "stop" && !validTarget(term.depositTo))))) {
+      throw new BackupFormatError("Include a valid ongoing destination for the maturity instructions on " + asset.name + ".");
+    }
+  }
+}

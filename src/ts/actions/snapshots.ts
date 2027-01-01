@@ -72,7 +72,13 @@ function handleTakeSnapshot() {
     showAlert("Add at least one asset before saving a snapshot.");
     return;
   }
-  const name = input.value.trim();
+  captureSnapshot(input.value.trim());
+  input.value = "";
+  $("nameByDate").hidden = false;
+  showAlert("Snapshot taken successfully");
+}
+
+function captureSnapshot(name: string) {
   prepareAssetMetadata(assets, "unknown");
   const now = Date.now();
   const balances = currentSnapshotBalances(now);
@@ -92,7 +98,4 @@ function handleTakeSnapshot() {
   persist();
   renderSnapshots();
   updateEmptyStates();
-  input.value = "";
-  $("nameByDate").hidden = false;
-  showAlert("Snapshot taken successfully");
 }

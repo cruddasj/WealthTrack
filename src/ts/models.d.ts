@@ -6,10 +6,15 @@ interface ScheduledItem {
   explicitStartDate?: number | null;
   startDate?: number;
 }
+interface IncomeMonth {
+  month: string;
+  estimates: { key: string; name: string; pence: number }[];
+  payments: { key: string; date: string; kind: "Interest" | "Dividend"; pence: number }[];
+}
 interface Asset extends ScheduledItem {
   assetKey?: string;
   payoutAtMaturity?: string | null;
-  guarantee?: { rate: number; until: string | null; cash?: boolean; scheduled?: boolean } | null;
+  guarantee?: { rate: number; until: string | null; cash?: boolean; scheduled?: boolean; balanceTo?: string; depositTo?: string } | null;
   valuationDate?: string | null;
   dataSource?: "manual" | "imported" | "unknown";
   value: number;
@@ -29,6 +34,7 @@ interface Asset extends ScheduledItem {
 }
 interface CashFlow extends ScheduledItem { amount: number; monthlyAmount?: number }
 interface Liability extends ScheduledItem {
+  rateEnd?: string | null;
   value: number;
   interest: number;
   originalPayment: number;
@@ -60,6 +66,7 @@ interface Projection {
   deposits: number[];
   events: ScenarioEvent[];
   cashFrom?: number;
+  transferAtMaturity?: (balance: number) => void;
 }
 interface ChartSeries {
   label: string;
@@ -73,6 +80,7 @@ interface ChartSeries {
 }
 interface Profile {
   isDemo?: boolean;
+  incomeMonths?: IncomeMonth[];
   id: number | string;
   name: string;
   assets: Asset[];

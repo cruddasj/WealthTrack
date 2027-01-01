@@ -1,5 +1,6 @@
 if (typeof module !== "undefined") {
   module.exports = {
+    addPassiveTransfers, upcomingEvents, maturityDeposits, projectPortfolio, incomeTotals, validateIncomeMonths,
     compareBalances, balanceChanges,
     importChanges, applyImportChanges,
     planImport, runImportTransaction, renderCashFlowTable, profileWorth, currentSnapshotBalances,

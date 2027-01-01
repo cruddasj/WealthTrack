@@ -43,6 +43,7 @@
             "properties": {
               "name": { "type": "string" },
               "value": { "type": "number" },
+              "rateEnd": { "type": ["string", "null"], "format": "date" },
               "interest": { "type": "number" },
               "originalPayment": { "type": "number" },
               "frequency": { "$ref": "#/definitions/frequency" }
@@ -51,9 +52,43 @@
         },
         "expenses": { "$ref": "#/definitions/cashFlows" },
         "incomes": { "$ref": "#/definitions/cashFlows" },
+        "incomeMonths": { "type": "array", "items": { "$ref": "#/definitions/incomeMonth" } },
         "snapshots": { "$ref": "#/definitions/records" },
         "simEvents": { "$ref": "#/definitions/records" },
         "goalValue": { "type": "number" }
+      }
+    },
+    "incomeMonth": {
+      "type": "object",
+      "required": ["month", "estimates", "payments"],
+      "properties": {
+        "month": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" },
+        "estimates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "name", "pence"],
+            "properties": {
+              "key": { "type": "string", "format": "uuid" },
+              "name": { "type": "string" },
+              "pence": { "type": "integer" }
+            }
+          }
+        },
+        "payments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["key", "kind", "date", "pence"],
+            "properties": {
+              "key": { "type": "string", "format": "uuid" },
+              "kind": { "enum": ["Interest", "Dividend"] },
+              "date": { "type": "string", "format": "date" },
+              "pence": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
       }
     },
     "asset": {
@@ -69,6 +104,8 @@
             "rate": { "type": "number", "minimum": 0 },
             "until": { "type": ["string", "null"], "format": "date" },
             "cash": { "type": "boolean" },
+            "balanceTo": { "type": "string", "format": "uuid" },
+            "depositTo": { "anyOf": [{ "const": "stop" }, { "type": "string", "format": "uuid" }] },
             "scheduled": { "type": "boolean" }
           }
         },

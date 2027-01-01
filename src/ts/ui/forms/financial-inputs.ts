@@ -53,6 +53,10 @@ function readAsset(fields: EntryFields, previous?: Asset): Asset {
       ? {
           rate: fields.amount("guaranteeRate"), until,
           ...(!openEnded ? { cash: fields.checked("expiry") } : {}),
+          ...(!openEnded && fields.checked("expiry") && fields.text("balanceTo")
+            ? { balanceTo: fields.text("balanceTo") } : {}),
+          ...(!openEnded && originalDeposit > 0 && DEPOSIT_MONTH_STEPS[frequency] && fields.text("depositTo")
+            ? { depositTo: fields.text("depositTo") } : {}),
           ...(fields.checked("scheduledExpiry") ? { scheduled: true } : {}),
         }
       : previous?.guarantee ? null : previous?.guarantee,
@@ -84,6 +88,7 @@ function readLiability(fields: EntryFields, previous?: Liability): Liability {
     ...previous,
     ...scheduledFields(fields, "liability", previous),
     value: fields.amount("liabilityValue"),
+    rateEnd: fields.text("liabilityRateEnd") || null,
     interest: fields.amount("liabilityInterest"),
     originalPayment, frequency, monthlyPayment: monthlyFrom(frequency, originalPayment),
   };
@@ -92,10 +97,18 @@ function readLiability(fields: EntryFields, previous?: Liability): Liability {
 function saveFinancialEntry(form: HTMLFormElement, category: IconCategory, index?: number) {
   const editing = index !== undefined;
   const fields = financialFields(form, editing);
-  function commit<T extends ScheduledItem>(entries: T[], build: (previous?: T) => T) {
+  function commit<T extends Asset | CashFlow | Liability>(entries: T[], build: (previous?: T) => T) {
     const existing = editing ? entries[index] : undefined;
     if (editing && !existing) return;
     const next = build(existing);
+    if (category === "asset" && existing && "assetKey" in existing && existing.assetKey) {
+      const key = existing.assetKey;
+      const linked = assets.find(a => a.guarantee?.balanceTo === key || a.guarantee?.depositTo === key);
+      if (linked && !maturityTarget(linked, key, [next as Asset])) {
+        showAlert("Change the maturity instructions pointing to this account before changing its term or start date.");
+        return;
+      }
+    }
     const labelsOnly = existing && Object.keys(next).every(key =>
       key === "name" || key === "portfolioIcon" || key === "assetKey" || next[key] === existing[key] ||
       (key === "guarantee" && JSON.stringify(next[key]) === JSON.stringify(existing[key])));

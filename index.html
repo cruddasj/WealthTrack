@@ -724,6 +724,19 @@
             </div>
           </form>
 
+          <details id="quickBalances" class="review-box my-4" hidden>
+            <summary class="font-semibold cursor-pointer">Quick balance update</summary>
+            <form id="balanceReview" class="review-stack mt-3">
+              <p class="text-sm">Enter today's asset values. Leave unchanged balances blank. Dates older than 30 days are flagged for review.</p>
+              <div id="balanceRows" class="review-stack"></div>
+              <p id="balancePreview" aria-live="polite" class="font-semibold"></p>
+              <label><span class="form-label">Save a snapshot after updating</span>
+                <input id="reviewSnapshot" type="checkbox" class="block mt-2 size-5" />
+              </label>
+              <button class="btn btn-green" type="submit">Save balances</button>
+              <button class="underline" type="reset">Cancel</button>
+            </form>
+          </details>
           <div class="mt-4 w-full overflow-x-auto">
             <table data-summary-column="2"
               class="min-w-full divide-y divide-gray-200 dark:divide-gray-700"
@@ -791,7 +804,12 @@
                   />
                 </div>
                 <div class="md:col-span-full">
-                  <label for="liabilityPaymentAmount" class="form-label"
+                  <label class="form-label">Fixed rate ends (optional reminder)
+              <input type="date" id="liabilityRateEnd" class="input-field mt-1" />
+            </label>
+          </div>
+          <div class="md:col-span-full">
+            <label for="liabilityPaymentAmount" class="form-label"
                     >Recurring Payment (<span data-currency-symbol>£</span>)</label
                   >
                   <input
@@ -1426,6 +1444,18 @@
           <div class="net-total">Net worth after debts <strong id="totalWealth"></strong></div>
         </div>
 
+        <div class="card" id="upcomingCard">
+          <h3 class="text-xl font-semibold mb-3">Upcoming financial events</h3>
+          <label class="form-label">Show events
+            <select id="eventWindow" class="input-field mt-1">
+              <option value="30">Next 30 days</option>
+              <option value="60">Next 60 days</option>
+              <option value="90">Next 90 days</option>
+            </select>
+          </label>
+          <ul id="upcomingList" class="review-stack mt-4" aria-live="polite"></ul>
+        </div>
+
         <div class="card" id="passiveIncomeCard">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">Estimated Passive Income</h3>
           <div class="mb-4">
@@ -1549,6 +1579,34 @@
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">
             Estimates exclude new deposits. At maturity shows income deferred until payment, not the lump sum due. Only the rate is guaranteed. Speculative income uses the expected return.
           </p>
+        </div>
+        <div class="card" id="receiptsCard">
+          <h3 class="text-xl font-semibold mb-3">Actual vs estimated income</h3>
+          <div class="review-stack">
+            <label class="form-label">Payment month
+              <input type="month" id="receiptMonth" class="input-field mt-1" required />
+            </label>
+            <div id="receiptSummary" class="review-box" aria-live="polite"></div>
+            <p class="text-sm" id="receiptNote"></p>
+            <details id="receiptEntry" class="review-box">
+              <summary class="font-semibold cursor-pointer">Record a payment</summary>
+              <form id="receiptForm" class="review-stack mt-3">
+                <label class="form-label">Account<select id="receiptAccount" class="input-field mt-1" required></select></label>
+                <label class="form-label">Payment type<select id="receiptKind" class="input-field mt-1"><option>Interest</option><option>Dividend</option></select></label>
+                <label class="form-label">Date received<input id="receiptDate" class="input-field mt-1" type="date" required /></label>
+                <label class="form-label">Gross amount (£)<input id="receiptAmount" class="input-field mt-1" type="number" inputmode="decimal" required min="0.01" step="0.01" max="999999999999" /></label>
+                <p class="text-sm">For comparison only. Recording a payment leaves your balances and forecasts unchanged.</p>
+                <button class="btn btn-green" type="submit">Record payment</button>
+              </form>
+            </details>
+            <details class="review-box">
+              <summary class="font-semibold cursor-pointer">Accounts and payments</summary>
+              <div id="receiptBreakdown" class="review-stack mt-3"></div>
+            </details>
+            <h4 class="font-semibold">Six-month history</h4>
+            <p class="text-sm">Estimated (grey) and received (green). A dash means no payments recorded.</p>
+            <div id="receiptChart" class="review-stack"></div>
+          </div>
         </div>
       </div>
       <div id="snapshots" class="content-section">
@@ -2937,15 +2995,28 @@
           </label>
         </div>
         <label data-choice hidden class="dark-mode-toggle growth-toggle mt-4">
-          <span class="form-label">Move to cash at maturity</span>
+          <span class="form-label">Move balance at maturity</span>
           <input type="checkbox" data-expiry class="sr-only" />
           <span class="toggle-track"><span class="toggle-thumb"></span></span>
         </label>
+      </div>
+      <div data-instructions hidden class="mt-3">
+        <label data-destination class="form-label">Balance destination
+          <select data-balance-to class="input-field mt-1"><option value="">Cash with no return</option></select>
+        </label>
+        <label data-redirect class="form-label mt-3">Deposits after maturity
+          <select data-deposit-to class="input-field mt-1">
+            <option value="">Follow existing deposit schedule</option>
+            <option value="stop">Stop deposits</option>
+          </select>
+        </label>
+        <p data-instruction-note class="text-sm mt-2"></p>
       </div>
       <div data-post-term hidden>
         <button type="button" data-after-term class="text-sm font-semibold" aria-expanded="false">
           <i class="fa-solid fa-chevron-right mr-2" aria-hidden="true"></i>After the guarantee ends
         </button>
+        <p class="text-sm mt-1">For reinvestment use one rate for all scenarios. For a variable rate set separate estimates.</p>
         <p data-after-rates class="text-sm mt-1"></p>
         <div class="grid gap-4 mt-3" data-projections></div>
       </div>
@@ -3310,6 +3381,11 @@
               id="editLiabilityInterest"
               class="input-field"
             />
+          </div>
+          <div class="md:col-span-full">
+            <label class="form-label">Fixed rate ends (optional reminder)
+              <input type="date" id="editLiabilityRateEnd" class="input-field mt-1" />
+            </label>
           </div>
           <div class="md:col-span-full">
             <label for="editLiabilityPaymentAmount" class="form-label"

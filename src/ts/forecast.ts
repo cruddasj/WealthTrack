@@ -48,7 +48,7 @@ const Forecast = (() => {
     };
   }
 
-  function projectAsset({ opening, annualReturn, fee, fixed, start, times, deposits, events, cashFrom = Infinity }: Projection) {
+  function projectAsset({ opening, annualReturn, fee, fixed, start, times, deposits, events, transferAtMaturity, cashFrom = Infinity }: Projection) {
     const applyGrowth = periodGrowth(annualReturn, fee, fixed);
     let balance = opening;
     let next = 0;
@@ -62,6 +62,10 @@ const Forecast = (() => {
         const event = events[next++];
         if (event.date < start) continue;
         balance = event.isPercent ? balance * (1 + event.amount / 100) : balance + event.amount;
+      }
+      if (transferAtMaturity && i === cashFrom) {
+        transferAtMaturity(balance);
+        balance = 0;
       }
       return balance;
     });

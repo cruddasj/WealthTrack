@@ -206,3 +206,26 @@ const getStartDate = (item) => {
 };
 
 // Seed a simple demo profile (creates/uses a profile named "Demo")
+
+// Only ongoing accounts can receive proceeds. This rules out chains and cycles,
+// and prevents a second maturity from swallowing redirected contributions.
+function maturityTarget(source: Asset, key: string | undefined, holdings: Asset[]) {
+  if (!key || key === "stop" || !source.guarantee?.until) return undefined;
+  return holdings.find(asset => asset !== source && asset.assetKey === key &&
+    !asset.guarantee?.until && cashCutoff(asset) === Infinity && getStartDate(asset) <= Date.now());
+}
+
+function maturityDeposits(asset: Asset, times: number[], now: number, redirect: boolean) {
+  const end = guaranteeEnd(asset);
+  const stop = asset.guarantee?.depositTo === "stop" || redirect;
+  if (!stop || !Number.isFinite(end)) {
+    return { own: scheduledAmounts(asset, asset.originalDeposit, times, now), outgoing: null };
+  }
+  const own = scheduledAmounts(asset, asset.originalDeposit, times.map(time => Math.min(time, end)), now);
+  if (!redirect) return { own, outgoing: null };
+  // Keep the original cadence, even when the saver has used its final deposit.
+  // Consume the part before expiry separately so it is never paid twice.
+  const iterator = createDepositIterator({ ...asset, depositLimit: null }, now);
+  iterator?.consumeBefore(end);
+  return { own, outgoing: times.map(time => iterator?.consumeBefore(time) || 0) };
+}

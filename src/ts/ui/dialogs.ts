@@ -164,6 +164,7 @@ function showEditLiability(index) {
   tpl.querySelector("#editLiabilityName").value = liab.name;
   setupIconPicker("liability", tpl.querySelector("#editLiabilityIcon"), tpl.querySelector("#editLiabilityName"), liab.portfolioIcon);
   tpl.querySelector("#editLiabilityValue").value = liab.value;
+  tpl.querySelector("#editLiabilityRateEnd").value = liab.rateEnd ?? "";
   tpl.querySelector("#editLiabilityInterest").value = liab.interest || 0;
   tpl.querySelector("#editLiabilityPaymentAmount").value = liab.originalPayment;
   tpl.querySelector("#editLiabilityPaymentFrequency").value = liab.frequency;

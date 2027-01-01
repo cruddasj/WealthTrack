@@ -97,6 +97,21 @@ function renderIncomeControls(period: ReturnType<typeof passivePeriod>, total: n
   $("incomeCalculation").textContent = description;
 }
 
+// Treat forecast transfers as internal events. Like the rest of this card,
+// the projected amount excludes new deposits. Never change stored balances.
+function addPassiveTransfers(holdings: Asset[], events: Map<number, ScenarioEvent[]>, through: number) {
+  for (const source of holdings) {
+    const end = guaranteeEnd(source);
+    if (end > through || !source.guarantee?.balanceTo) continue;
+    const target = maturityTarget(source, source.guarantee.balanceTo, holdings);
+    if (!target) continue;
+    const amount = calculatePassiveAssetValueAt(source, end, events);
+    const payments = events.get(target.dateAdded) || [];
+    payments.push({ name: source.name, date: end, amount, assetId: target.dateAdded, isPercent: false });
+    events.set(target.dateAdded, payments.sort((a, b) => a.date - b.date));
+  }
+}
+
 function updatePassiveIncome(refreshFire = true) {
   const card = $("passiveIncomeCard");
   if (!card) return;
@@ -151,6 +166,7 @@ function updatePassiveIncome(refreshFire = true) {
   });
   eventsByAsset.forEach((list) => list.sort((a, b) => a.date - b.date));
 
+  addPassiveTransfers(consideredAssets, eventsByAsset, period.dates.at(-1));
   const { guaranteed, deferred, projected, payments, balance, singleRate, adjusted } =
     passiveIncomeBreakdown(consideredAssets, period, eventsByAsset, passiveGross);
   const calendar = passiveMonth !== null;

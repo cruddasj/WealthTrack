@@ -3,6 +3,7 @@ interface ImportChange {
   label: string;
   detail: string;
   selected: boolean;
+  incomeMonth?: boolean;
   apply?: (target: Profile) => void;
 }
 
@@ -89,16 +90,19 @@ function importChanges(local: Profile, incoming: Profile) {
     }
     const term = asset.guarantee;
     if (term !== undefined && (term?.rate !== current.guarantee?.rate || term?.until !== current.guarantee?.until || term?.cash !== current.guarantee?.cash ||
+        term?.balanceTo !== current.guarantee?.balanceTo || term?.depositTo !== current.guarantee?.depositTo ||
         !!term?.scheduled !== !!current.guarantee?.scheduled)) {
-      const describe = (g: Asset["guarantee"]) => {
+      const describe = (g: Asset["guarantee"], holdings: Asset[]) => {
+        const account = (key: string) => holdings.find(a => a.assetKey === key)?.name || "unavailable account";
         if (!g) return "None";
         if (g.until === null) return g.rate + "% with no end date";
         return g.rate + "% through " + g.until + (g.scheduled ? " (from deposits)" : "") +
-          (g.cash ? ", then cash" : g.cash === false ? ", then projected returns" : "");
+          (g.balanceTo ? ", then " + account(g.balanceTo) : g.cash ? ", then cash" : g.cash === false ? ", then projected returns" : "") +
+          (g.depositTo === "stop" ? ", stop deposits" : g.depositTo ? ", deposits to " + account(g.depositTo) : "");
       };
       changes.push({
         label: label + " · Guaranteed return",
-        detail: describe(current.guarantee) + " → " + describe(term),
+        detail: describe(current.guarantee, local.assets) + " → " + describe(term, incoming.assets),
         selected: false,
         apply(target) { target.assets[index].guarantee = term; },
       });
@@ -117,6 +121,17 @@ function importChanges(local: Profile, incoming: Profile) {
     else modified++;
   }
   const absent = local.assets.filter((_, i) => !matched.has(i)).map(asset => asset.name);
+  for (const entry of incoming.incomeMonths ?? []) {
+    const previous = local.incomeMonths?.find(item => item.month === entry.month);
+    if (previous && JSON.stringify(previous) === JSON.stringify(entry)) continue;
+    changes.push({
+      incomeMonth: true,
+      label: "Income history · " + entry.month,
+      detail: previous ? "Different records for this month. Merge keeps existing payments." : "New month of income payments",
+      selected: false,
+      apply: previous ? undefined : target => { target.incomeMonths = [...(target.incomeMonths ?? []), entry]; },
+    });
+  }
   const snapshotDates = new Map(local.snapshots.map(s => [s.date, s]));
   for (const snapshot of incoming.snapshots) {
     const previous = snapshotDates.get(snapshot.date);
@@ -135,7 +150,7 @@ function importChanges(local: Profile, incoming: Profile) {
 }
 
 function applyImportChanges(local: Profile, changes: ImportChange[]) {
-  // Only these two collections can change. Avoid copying every historical forecast on each click.
+  // Copy edited records and append new income months immutably.
   const result = { ...local, assets: local.assets.map(a => ({ ...a })), snapshots: [...local.snapshots] };
   for (const change of changes) if (change.selected) change.apply?.(result);
   return result;

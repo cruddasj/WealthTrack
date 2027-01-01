@@ -44,6 +44,7 @@ function normalizeProfile(profile: Partial<Profile>, index = 0): Profile {
     id: baseId,
     ...(profile?.isDemo === true ? { isDemo: true } : {}),
     name: profile?.name || `Profile ${index + 1}`,
+    ...(profile?.incomeMonths ? { incomeMonths: profile.incomeMonths } : {}),
     assets: ensureArray(profile?.assets),
     incomes: ensureArray(profile?.incomes),
     expenses: ensureArray(profile?.expenses),
