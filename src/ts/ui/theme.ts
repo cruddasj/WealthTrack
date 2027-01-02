@@ -52,7 +52,19 @@ function applyDarkMode(
   }
 }
 
+function normalizeCardIconColour(value?: string) {
+  return ["green", "blue", "purple", "amber", "rose"].includes(value) ? value : "default";
+}
+
+function applyCardIconColour(value?: string) {
+  const colour = normalizeCardIconColour(value);
+  document.documentElement.dataset.cardIcons = colour;
+  const picker = $("cardIconColour");
+  if (picker) picker.value = colour;
+}
+
 function applyProfilePreferences(profile) {
+  applyCardIconColour(profile?.cardIconColour);
   updateCurrencySymbols();
 
   const storedThemeChoice = localStorage.getItem(LS.themeChoice) || "default";

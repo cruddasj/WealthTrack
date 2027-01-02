@@ -225,7 +225,7 @@ test('card icons leave calculator groups and keyboard controls intact', async ({
   await expect(page.locator('#calculators .calc-group i')).toHaveCount(4);
   await page.locator('[data-view="forecasts"]').tap();
   const title = page.getByRole('button', { name: 'Scenario Modelling', exact: true });
-  await expect(title.locator('.card-icon')).toHaveCSS('color', 'rgb(16, 185, 129)');
+  await expect(title.locator('.card-icon')).toHaveCSS('color', 'rgb(17, 24, 39)');
   const expanded = await title.getAttribute('aria-expanded');
   await title.press('Enter');
   await expect(title).toHaveAttribute('aria-expanded', String(expanded !== 'true'));
@@ -234,4 +234,34 @@ test('card icons leave calculator groups and keyboard controls intact', async ({
     expect(await page.locator('#forecasts .card > h3:visible').evaluateAll(nodes =>
       nodes.every(node => node.scrollWidth <= node.clientWidth))).toBe(true);
   }
+});
+
+test('card colour follows the profile and can return to the theme default', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('wealthtrack:profiles', JSON.stringify([
+      { id: 1, name: 'First', darkMode: true }, { id: 2, name: 'Second', darkMode: true },
+    ]));
+    localStorage.setItem('wealthtrack:activeProfile', '1');
+  });
+  await page.reload();
+  await page.click('#menu-toggle');
+  await page.click('nav [data-target="settings"]');
+  const layout = await expandCard(page, 'Layout Settings');
+  const icon = layout.locator('.card-icon');
+  const picker = page.locator('#cardIconColour');
+  await expect(icon).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await picker.selectOption('green');
+  await expect(icon).toHaveCSS('color', 'rgb(16, 185, 129)');
+  await page.reload();
+  await expect(picker).toHaveValue('green');
+  await expect(icon).toHaveCSS('color', 'rgb(16, 185, 129)');
+  const switchTo = (id: number) => page.evaluate(id =>
+    (window as typeof window & { switchProfile(id: number): void }).switchProfile(id), id);
+  await switchTo(2);
+  await expect(picker).toHaveValue('default');
+  await expect(icon).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await switchTo(1);
+  await expect(picker).toHaveValue('green');
+  await picker.selectOption('default');
+  await expect(icon).toHaveCSS('color', 'rgb(255, 255, 255)');
 });

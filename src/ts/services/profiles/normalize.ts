@@ -69,6 +69,7 @@ function normalizeProfile(profile: Partial<Profile>, index = 0): Profile {
     fireForecastRetireDate: profile?.fireForecastRetireDate && isFinite(profile.fireForecastRetireDate)
       ? profile.fireForecastRetireDate : profileDefaults.fireForecastRetireDate,
     taxSettings: normalizeTaxSettings(profile?.taxSettings),
+    ...(profile?.cardIconColour ? { cardIconColour: normalizeCardIconColour(profile.cardIconColour) } : {}),
     themeChoice: sanitizeThemeChoice(profile?.themeChoice),
     darkMode: !!profile?.darkMode,
     passiveIncomeAssetSelection: sanitizePassiveSelection(

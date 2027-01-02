@@ -169,7 +169,7 @@
   .card.is-collapsible > h3 > .card-icon {
     flex: 0 0 1.25em;
     margin-inline-end: .75rem;
-    color: var(--accent);
+    color: var(--card-icon-colour, #111827);
     text-align: center;
   }
   .card-icon ~ .chev {
@@ -421,6 +421,19 @@
   color: #ef4444;
   margin-left: 0.25rem;
 }
+
+/* Prefer darker shades on light cards. Keep navigation and other accents independent. */
+html.dark { --card-icon-colour: #fff; }
+html[data-card-icons="green"] { --card-icon-colour: #047857; }
+html[data-card-icons="blue"] { --card-icon-colour: #1d4ed8; }
+html[data-card-icons="purple"] { --card-icon-colour: #7e22ce; }
+html[data-card-icons="amber"] { --card-icon-colour: #b45309; }
+html[data-card-icons="rose"] { --card-icon-colour: #be123c; }
+html.dark[data-card-icons="green"] { --card-icon-colour: var(--accent); }
+html.dark[data-card-icons="blue"] { --card-icon-colour: #60a5fa; }
+html.dark[data-card-icons="purple"] { --card-icon-colour: #c084fc; }
+html.dark[data-card-icons="amber"] { --card-icon-colour: #fbbf24; }
+html.dark[data-card-icons="rose"] { --card-icon-colour: #fb7185; }
 
 /* Theming variables (light/dark defaults) */
 :root {
