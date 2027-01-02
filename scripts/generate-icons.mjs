@@ -8,15 +8,15 @@ await mkdir('assets/icons/launch', { recursive: true });
 // Render the vector once at twice the largest output width. Downsample each
 // icon directly from this master to keep fine lines smooth at small sizes.
 const width = 2 * Math.max(...manifest.icons.map(icon => parseInt(icon.sizes, 10)));
-const svg = source.replace('<svg ', `<svg fill="#fff" width="${width}" height="${width}" `);
+// Reinforce thin chart lines before resizing, without changing the in-app logo.
+const svg = source.replace('<svg ', `<svg fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round" width="${width}" height="${width}" `);
 const master = await sharp(Buffer.from(svg)).png().toBuffer();
 
 for (const { src, sizes, purpose } of manifest.icons) {
   const size = parseInt(sizes, 10);
   const maskable = purpose === 'maskable';
-  // The diagonal reaches 248 units from the centre of the 400-unit viewBox.
-  // At 63% scale its tips sit inside the maskable safe radius of 40%.
-  const inset = Math.round(size * (1 - (maskable ? 0.63 : 0.90)) / 2);
+  // Leave space around the diagonal tips even after a circular crop.
+  const inset = Math.round(size * (1 - (maskable ? 0.50 : 0.70)) / 2);
   const logo = await sharp(master)
     .resize({ width: size - 2 * inset, kernel: sharp.kernel.lanczos3 })
     .extend({
