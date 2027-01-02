@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Choose pastel card icons in Layout Settings using the same colours as the portfolio charts."
+    ]
+  },
+  {
     "version": "1.2.51",
     "date": "2027-01-02",
     "changes": [

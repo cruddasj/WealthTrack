@@ -422,18 +422,11 @@
   margin-left: 0.25rem;
 }
 
-/* Prefer darker shades on light cards. Keep navigation and other accents independent. */
 html.dark { --card-icon-colour: #fff; }
-html[data-card-icons="green"] { --card-icon-colour: #047857; }
-html[data-card-icons="blue"] { --card-icon-colour: #1d4ed8; }
-html[data-card-icons="purple"] { --card-icon-colour: #7e22ce; }
-html[data-card-icons="amber"] { --card-icon-colour: #b45309; }
-html[data-card-icons="rose"] { --card-icon-colour: #be123c; }
-html.dark[data-card-icons="green"] { --card-icon-colour: var(--accent); }
-html.dark[data-card-icons="blue"] { --card-icon-colour: #60a5fa; }
-html.dark[data-card-icons="purple"] { --card-icon-colour: #c084fc; }
-html.dark[data-card-icons="amber"] { --card-icon-colour: #fbbf24; }
-html.dark[data-card-icons="rose"] { --card-icon-colour: #fb7185; }
+/* Preserve the chart fill and define the edges on light backgrounds. */
+html:not(.dark)[data-card-icons]:not([data-card-icons="default"]) .card-icon {
+  -webkit-text-stroke: .6px rgb(15 23 42 / 45%);
+}
 
 /* Theming variables (light/dark defaults) */
 :root {

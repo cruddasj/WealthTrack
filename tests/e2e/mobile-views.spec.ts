@@ -250,11 +250,22 @@ test('card colour follows the profile and can return to the theme default', asyn
   const icon = layout.locator('.card-icon');
   const picker = page.locator('#cardIconColour');
   await expect(icon).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await picker.selectOption('green');
-  await expect(icon).toHaveCSS('color', 'rgb(16, 185, 129)');
+  for (const [value, index] of [
+    ['blue', 1], ['aqua', 2], ['amber', 3], ['rose', 4], ['sage', 5], ['purple', 15], ['green', 0],
+  ] as const) {
+    await picker.selectOption(value);
+    const expected = await page.evaluate(i => {
+      const chart = window as typeof window & { portfolioColour(index: number): string };
+      const sample = document.createElement('span');
+      sample.style.color = chart.portfolioColour(i);
+      return sample.style.color;
+    }, index);
+    await expect(icon).toHaveCSS('color', expected);
+  }
+  await expect(icon).toHaveCSS('color', 'rgb(49, 213, 162)');
   await page.reload();
   await expect(picker).toHaveValue('green');
-  await expect(icon).toHaveCSS('color', 'rgb(16, 185, 129)');
+  await expect(icon).toHaveCSS('color', 'rgb(49, 213, 162)');
   const switchTo = (id: number) => page.evaluate(id =>
     (window as typeof window & { switchProfile(id: number): void }).switchProfile(id), id);
   await switchTo(2);
