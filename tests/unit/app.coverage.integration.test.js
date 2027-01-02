@@ -139,6 +139,37 @@ describe('App integration flows for coverage', () => {
     jest.useRealTimers();
   });
 
+  test.each([
+    ['receipt history', [{
+      month: '2027-01',
+      estimates: [{ key: 'closed-saver', name: 'Closed saver', pence: 1000 }],
+      payments: [{ key: 'closed-saver', date: '2027-01-10', kind: 'Interest', pence: 1234 }],
+    }]],
+    ['empty history', []],
+    ['missing history', undefined],
+  ])('keeps Default when adding a profile only if it has data (%s)', async (_label, incomeMonths) => {
+    localStorage.setItem('wealthtrack:profiles', JSON.stringify([
+      { id: 1, name: 'Default', assets: [], incomeMonths },
+    ]));
+    localStorage.setItem('wealthtrack:activeProfile', '1');
+    require('../../src/js/app.js');
+    document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
+    window.dispatchEvent(new Event('load'));
+    await Promise.resolve();
+
+    document.getElementById('addProfileBtn').click();
+    document.querySelector('#modal [data-input]').value = 'Second profile';
+    document.querySelector('#modal [data-ok]').click();
+
+    const stored = JSON.parse(localStorage.getItem('wealthtrack:profiles'));
+    if (incomeMonths?.length) {
+      expect(stored.map(p => p.name)).toEqual(['Default', 'Second profile']);
+      expect(stored[0].incomeMonths).toEqual(incomeMonths);
+    } else {
+      expect(stored.map(p => p.name)).toEqual(['Second profile']);
+    }
+  });
+
   test('exercises major interactive flows', async () => {
     require('../../src/js/app.js');
 
