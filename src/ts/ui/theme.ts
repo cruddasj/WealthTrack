@@ -52,13 +52,23 @@ function applyDarkMode(
   }
 }
 
+// Keep stored profile keys stable. The first six slots are the portfolio
+// palette. Purple uses the chart's generated lavender shade for holding 16.
+function cardIconPaletteIndex(value?: string) {
+  if (value === "purple") return 15;
+  return ["green", "blue", "aqua", "amber", "rose", "sage"].indexOf(value);
+}
+
 function normalizeCardIconColour(value?: string) {
-  return ["green", "blue", "purple", "amber", "rose"].includes(value) ? value : "default";
+  return cardIconPaletteIndex(value) >= 0 ? value : "default";
 }
 
 function applyCardIconColour(value?: string) {
   const colour = normalizeCardIconColour(value);
-  document.documentElement.dataset.cardIcons = colour;
+  const root = document.documentElement;
+  root.dataset.cardIcons = colour;
+  if (colour === "default") root.style.removeProperty("--card-icon-colour");
+  else root.style.setProperty("--card-icon-colour", portfolioColour(cardIconPaletteIndex(colour)));
   const picker = $("cardIconColour");
   if (picker) picker.value = colour;
 }
