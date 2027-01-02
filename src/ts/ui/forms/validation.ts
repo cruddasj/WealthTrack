@@ -26,9 +26,11 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
   const balanceTo = controls.querySelector("[data-balance-to]");
   const depositTo = controls.querySelector("[data-deposit-to]");
   const guidance = controls.querySelector("[data-instruction-note]");
-  balanceTo.id = asset ? "editBalanceTo" : "balanceTo";
-  depositTo.id = asset ? "editDepositTo" : "depositTo";
+  // A restored tab may still have the pre-maturity template.
   function destinations() {
+    if (!instructions) return;
+    balanceTo.id = asset ? "editBalanceTo" : "balanceTo";
+    depositTo.id = asset ? "editDepositTo" : "depositTo";
     for (const select of [balanceTo, depositTo]) {
       const selected = select.value || (select === balanceTo ? asset?.guarantee?.balanceTo : asset?.guarantee?.depositTo);
       for (const option of select.querySelectorAll("[data-target]")) option.remove();
@@ -135,13 +137,15 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
 
     cashLabel.hidden = cash.parentElement.hidden = fixed;
     if (!cashChosen) expiry.checked = !!end && cash.checked;
-    instructions.hidden = choice.hidden;
-    balanceTo.parentElement.hidden = !expiry.checked;
-    depositTo.parentElement.hidden = !(amount.valueAsNumber > 0 && DEPOSIT_MONTH_STEPS[frequency.value]);
-    instructions.hidden ||= balanceTo.parentElement.hidden && depositTo.parentElement.hidden;
-    guidance.textContent = "Forecast only. You can transfer to an ongoing account without a fixed end date." +
-      (depositTo.value && depositTo.value !== "stop" && !depositTo.parentElement.hidden
-        ? " Redirected deposits continue at the same amount and frequency beyond the original limit." : "");
+    if (instructions) {
+      instructions.hidden = choice.hidden;
+      balanceTo.parentElement.hidden = !expiry.checked;
+      depositTo.parentElement.hidden = !(amount.valueAsNumber > 0 && DEPOSIT_MONTH_STEPS[frequency.value]);
+      instructions.hidden ||= balanceTo.parentElement.hidden && depositTo.parentElement.hidden;
+      guidance.textContent = "Forecast only. You can transfer to an ongoing account without a fixed end date." +
+        (depositTo.value && depositTo.value !== "stop" && !depositTo.parentElement.hidden
+          ? " Redirected deposits continue at the same amount and frequency beyond the original limit." : "");
+    }
     const skipProjections = openEnded || (fixed && expiry.checked);
     postTerm.hidden = !fixed || skipProjections;
     // Move the same fields so switching modes preserves the user's assumptions.
@@ -192,7 +196,7 @@ function setupGrowthRates(form: HTMLFormElement, asset?: Asset) {
   };
   payout.addEventListener("input", () => { customPayout = true; });
   expiry.addEventListener("input", () => { cashChosen = true; update(); });
-  depositTo.onchange = update;
+  if (depositTo) depositTo.onchange = update;
   if (!asset) form.addEventListener("refresh-destinations", () => { destinations(); update(); });
   deferred.addEventListener("input", update);
   toggle.addEventListener("input", () => {

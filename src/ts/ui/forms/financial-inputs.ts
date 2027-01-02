@@ -6,6 +6,7 @@ function financialFields(form: HTMLFormElement, editing: boolean) {
     return form.querySelector<HTMLInputElement>("#" + key);
   }
   return {
+    optionalText: (id: string, fallback?: string) => field(id)?.value ?? fallback,
     text: (id: string) => field(id).value,
     amount: (id: string) => parseFloat(field(id).value) || 0,
     checked: (id: string) => field(id).checked,
@@ -34,6 +35,9 @@ function readAsset(fields: EntryFields, previous?: Asset): Asset {
   const openEnded = guaranteed && until === null;
   const frequency = fields.text("depositFrequency");
   const originalDeposit = fields.amount("depositAmount");
+  // Keep existing instructions if the cached form predates these fields.
+  const balanceTo = fields.optionalText("balanceTo", previous?.guarantee?.balanceTo);
+  const depositTo = fields.optionalText("depositTo", previous?.guarantee?.depositTo);
   const changed = !previous || value !== Number(previous.value);
   return {
     ...previous,
@@ -53,10 +57,10 @@ function readAsset(fields: EntryFields, previous?: Asset): Asset {
       ? {
           rate: fields.amount("guaranteeRate"), until,
           ...(!openEnded ? { cash: fields.checked("expiry") } : {}),
-          ...(!openEnded && fields.checked("expiry") && fields.text("balanceTo")
-            ? { balanceTo: fields.text("balanceTo") } : {}),
-          ...(!openEnded && originalDeposit > 0 && DEPOSIT_MONTH_STEPS[frequency] && fields.text("depositTo")
-            ? { depositTo: fields.text("depositTo") } : {}),
+          ...(!openEnded && fields.checked("expiry") && balanceTo
+            ? { balanceTo } : {}),
+          ...(!openEnded && originalDeposit > 0 && DEPOSIT_MONTH_STEPS[frequency] && depositTo
+            ? { depositTo } : {}),
           ...(fields.checked("scheduledExpiry") ? { scheduled: true } : {}),
         }
       : previous?.guarantee ? null : previous?.guarantee,
@@ -88,7 +92,7 @@ function readLiability(fields: EntryFields, previous?: Liability): Liability {
     ...previous,
     ...scheduledFields(fields, "liability", previous),
     value: fields.amount("liabilityValue"),
-    rateEnd: fields.text("liabilityRateEnd") || null,
+    rateEnd: fields.optionalText("liabilityRateEnd", previous?.rateEnd) || null,
     interest: fields.amount("liabilityInterest"),
     originalPayment, frequency, monthlyPayment: monthlyFrom(frequency, originalPayment),
   };

@@ -138,6 +138,7 @@ function refreshFinancialReview(change: FinancialChange) {
 }
 
 function setupFinancialReview() {
+  if (!$("quickBalances")) return;
   $("eventWindow").onchange = renderUpcomingEvents;
   $("receiptMonth").onchange = renderIncomeHistory;
   $("receiptEntry").addEventListener("toggle", () => {
