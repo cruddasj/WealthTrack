@@ -72,18 +72,14 @@ function renderUpcomingEvents() {
 function prepareBalanceReview() {
   const panel = $("quickBalances");
   const form = $("balanceReview");
-  const today = startOfToday();
-  const current = assets.filter(asset => getStartDate(asset) <= Date.now());
+  const current = assets.filter(asset => getStartDate(asset) <= Date.now())
+    .sort((a, b) => (a.name || "").localeCompare(b.name || "", "en-GB", { sensitivity: "base" }));
   panel.hidden = !current.length;
   panel.open = false;
   $("reviewSnapshot").checked = false;
   const rows = current.map(asset => {
     const label = reviewText("label", asset.name, "form-label");
-    const date = asset.valuationDate;
-    const stale = !date || calendarDays(parseDateInput(date), today) > 30;
-    const when = date ? fmtDate(new Date(date + "T00:00:00")) : "Date unknown";
-    label.append(reviewText("span", fmtCurrency(asset.value) + " · " + when +
-      (stale ? " · Review due" : ""), "block text-sm mt-1 " + (stale ? "font-bold" : "font-normal")));
+    label.append(reviewText("span", fmtCurrency(asset.value), "block text-sm mt-1 font-normal"));
     const field = document.createElement("input");
     field.type = "number";
     field.step = "0.01";
