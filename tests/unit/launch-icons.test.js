@@ -20,6 +20,7 @@ test.each(icons)('$src matches its advertised size and keeps the mark inside the
   // White on black for maskable tiles, white on transparent for normal icons.
   const data = await image.extractChannel(maskable ? 0 : 'alpha').raw().toBuffer();
   let left = size, right = 0, maxRadiusSquared = 0;
+  let ink = 0;
   const shades = new Set();
   for (let i = 0; i < data.length; i++) {
     if (!data[i]) continue;
@@ -30,9 +31,14 @@ test.each(icons)('$src matches its advertised size and keeps the mark inside the
     const dx = x + 0.5 - size / 2;
     const dy = y + 0.5 - size / 2;
     maxRadiusSquared = Math.max(maxRadiusSquared, dx * dx + dy * dy);
+    ink += data[i] / 255;
     shades.add(data[i]);
   }
   expect(shades.size).toBeGreaterThan(128);
-  expect(right - left + 1).toBeGreaterThan(size * (maskable ? 0.6 : 0.85));
-  if (maskable) expect(maxRadiusSquared).toBeLessThan((size * 0.4) ** 2);
+  const width = right - left + 1;
+  expect(width / size).toBeCloseTo(maskable ? 0.50 : 0.70, 1);
+  expect(maxRadiusSquared).toBeLessThan((size * (maskable ? 0.34 : 0.46)) ** 2);
+  // Measure white coverage relative to the mark, independent of its padding.
+  // The original fine lines filled only about 13.5% of this square.
+  expect(ink / (width * width)).toBeGreaterThan(0.17);
 });

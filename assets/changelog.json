@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Give the Android app icon more space around the edges and make the splash screen logo bolder."
+    ]
+  },
+  {
     "version": "1.2.53",
     "date": "2027-01-02",
     "changes": [
