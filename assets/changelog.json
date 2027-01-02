@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.51",
+    "date": "2027-01-02",
     "changes": [
       "Choose a card icon colour in Layout Settings. Icons default to white on dark cards and charcoal on light cards."
     ]

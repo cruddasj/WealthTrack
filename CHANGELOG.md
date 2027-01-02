@@ -2,7 +2,7 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
-## [NEXT_VERSION] - [NEXT_DATE]
+## 1.2.51 - 2027-01-02
 
 - Choose a card icon colour in Layout Settings. Icons default to white on dark cards and charcoal on light cards.
 
