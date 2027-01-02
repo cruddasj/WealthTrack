@@ -106,6 +106,7 @@ interface Profile {
   fireForecastRetireDate: number | null;
   taxSettings: object;
   themeChoice: string;
+  cardIconColour?: string;
   darkMode: boolean;
   passiveIncomeAssetSelection: number[] | null;
   firstTimeContentHidden: boolean;

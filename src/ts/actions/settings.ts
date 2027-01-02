@@ -46,6 +46,15 @@ function setupPreferences() {
   const themeSel = document.getElementById("themeSelect") as HTMLSelectElement;
   if (themeSel) on(themeSel, "change", (e) => applyThemeChoice(e.target.value));
 
+  const iconColour = $("cardIconColour");
+  if (iconColour) {
+    on(iconColour, "change", () => {
+      applyCardIconColour(iconColour.value);
+      activeProfile.cardIconColour = iconColour.value;
+      persist();
+    });
+  }
+
   const navStickyToggle = document.getElementById("mobileNavStickyToggle") as HTMLInputElement;
   if (navStickyToggle) {
     navStickyToggle.checked = isMobileNavSticky;
