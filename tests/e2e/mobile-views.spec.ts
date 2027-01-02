@@ -213,3 +213,25 @@ test('milestone badges stay beside the heading at the right edge', async ({ page
     }
   }
 });
+
+test('card icons leave calculator groups and keyboard controls intact', async ({ page }) => {
+  const headings = page.locator(':is(#data-entry, #forecasts, #portfolio-analysis, #snapshots, #settings) .card > h3');
+  await expect(headings.first()).toHaveAttribute('role', 'button');
+  expect(await headings.evaluateAll(nodes => nodes.every(node =>
+    node.querySelectorAll(':scope > i').length === 1 &&
+    node.querySelector(':scope > .card-icon[aria-hidden="true"]') &&
+    node.querySelector(':scope > .chev')))).toBe(true);
+  await expect(page.locator('#calculators .card-icon')).toHaveCount(0);
+  await expect(page.locator('#calculators .calc-group i')).toHaveCount(4);
+  await page.locator('[data-view="forecasts"]').tap();
+  const title = page.getByRole('button', { name: 'Scenario Modelling', exact: true });
+  await expect(title.locator('.card-icon')).toHaveCSS('color', 'rgb(16, 185, 129)');
+  const expanded = await title.getAttribute('aria-expanded');
+  await title.press('Enter');
+  await expect(title).toHaveAttribute('aria-expanded', String(expanded !== 'true'));
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(await page.locator('#forecasts .card > h3:visible').evaluateAll(nodes =>
+      nodes.every(node => node.scrollWidth <= node.clientWidth))).toBe(true);
+  }
+});

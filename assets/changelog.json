@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Card headings now have green icons to help you find financial inputs, forecasts, insights, snapshots and settings."
+    ]
+  },
+  {
     "version": "1.2.49",
     "date": "2027-01-02",
     "changes": [

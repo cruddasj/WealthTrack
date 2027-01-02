@@ -2,6 +2,10 @@
 
 All notable changes to WealthTrack will be documented in this file. This project adheres to a manual release process; update both this file and `assets/changelog.json` when shipping new versions so the in-app update summary stays accurate.
 
+## [NEXT_VERSION] - [NEXT_DATE]
+
+- Card headings now have green icons to help you find financial inputs, forecasts, insights, snapshots and settings.
+
 ## 1.2.49 - 2027-01-02
 
 - Quick balance update now lists assets alphabetically, shows only names and balances, and uses the green snapshot switch.
