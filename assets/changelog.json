@@ -1,7 +1,7 @@
 [
   {
-    "version": "[NEXT_VERSION]",
-    "date": "[NEXT_DATE]",
+    "version": "1.2.49",
+    "date": "2027-01-02",
     "changes": [
       "Quick balance update now lists assets alphabetically, shows only names and balances, and uses the green snapshot switch."
     ]
