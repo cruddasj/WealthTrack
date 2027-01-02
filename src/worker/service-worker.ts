@@ -23,6 +23,10 @@ const CORE_ASSETS = [
   ...APP_ICONS
 ];
 
+// The document, scripts and styles are installed together. Refreshing them
+// independently can give a restored tab the markup from a different release.
+const releasePaths = new Set(CORE_ASSETS.map(path => new URL(path, worker.location.href).pathname));
+
 worker.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(
@@ -56,7 +60,7 @@ worker.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+        Promise.all(keys.filter((key) => key.startsWith("wealthtrack-cache-") && key !== CACHE_NAME).map((key) => caches.delete(key)))
       )
       .then(() => worker.clients.claim())
   );
@@ -73,8 +77,13 @@ worker.addEventListener("fetch", (event) => {
     return;
   }
 
-  const isHTMLRequest =
-    requestURL.pathname === "/" || requestURL.pathname.endsWith(".html");
+  if (releasePaths.has(requestURL.pathname)) {
+    const key = new URL(requestURL.pathname, worker.location.origin);
+    event.respondWith(caches.open(CACHE_NAME).then(async cache =>
+      (await cache.match(key)) ?? fetch(event.request, { cache: "reload" })
+    ));
+    return;
+  }
   const isVersionRequest = /\/assets\/version\.json$/.test(requestURL.pathname);
 
   // Manual checks must never fall back to an offline copy or cache unique URLs.
@@ -111,18 +120,6 @@ worker.addEventListener("fetch", (event) => {
         return response;
       })
       .catch(() => null);
-
-  if (isHTMLRequest) {
-    event.respondWith(
-      networkFetch().then((response) => {
-        if (response) {
-          return response;
-        }
-        return caches.match(event.request).then((cached) => cached || caches.match("./index.html").then(hit => hit ?? Response.error()));
-      })
-    );
-    return;
-  }
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {

@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Fixed a startup issue that could leave Financial Inputs and the More menu unresponsive after an update."
+    ]
+  },
+  {
     "version": "1.2.47",
     "date": "2027-01-01",
     "changes": [

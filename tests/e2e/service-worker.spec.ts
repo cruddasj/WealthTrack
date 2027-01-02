@@ -100,3 +100,44 @@ test.describe('Settings update check', () => {
     });
   }
 });
+
+test('restored mobile page with pre-review markup still initialises Inputs and More', async ({ page }) => {
+  await setupE2ETest(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelector<HTMLTemplateElement>('#tpl-guarantee')!.content.querySelector('[data-instructions]')?.remove();
+      document.querySelector<HTMLTemplateElement>('#tpl-edit-liability')!.content.querySelector('#editLiabilityRateEnd')?.remove();
+      document.querySelectorAll('#quickBalances,#receiptsCard,#upcomingCard,#liabilityRateEnd').forEach(node => node.remove());
+    });
+  });
+  await page.goto('/');
+  await page.click('#mobileDock [data-view="data-entry"]');
+  await expect(page.locator('#inputAdd')).toHaveText('+ Add asset');
+  await page.click('#inputTabs [data-category="income"]');
+  await page.click('#inputAdd');
+  await expect(page.locator('#incomeName')).toBeVisible();
+  await page.click('#menu-toggle');
+  await page.click('nav [data-target="settings"]');
+  await expect(page.locator('#settings')).toBeVisible();
+  await page.click('#menu-toggle');
+  await page.click('nav [data-target="calculators"]');
+  await expect(page.locator('#calculators')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the active worker keeps the installed page and scripts together until the next release', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const versions = await page.evaluate(async () => {
+    const name = (await caches.keys()).find(key => key.startsWith('wealthtrack-cache-'))!;
+    const cache = await caches.open(name);
+    const paths = ['./', './index.html', './src/js/app.js', './assets/styles.css'];
+    for (const path of paths) await cache.put(path, new Response('installed ' + path));
+    return Promise.all(paths.map(async path => (await fetch(path + '?resume=1')).text()));
+  });
+  expect(versions).toEqual(['installed ./', 'installed ./index.html', 'installed ./src/js/app.js', 'installed ./assets/styles.css']);
+});
