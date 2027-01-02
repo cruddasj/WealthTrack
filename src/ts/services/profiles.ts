@@ -46,6 +46,7 @@ function addProfile(name, isDemo = false) {
     !profiles[0].assets.length &&
     !profiles[0].liabilities.length &&
     !profiles[0].snapshots.length &&
+    !profiles[0].incomeMonths?.length &&
     !profiles[0].simEvents.length &&
     !profiles[0].goalValue &&
     !profiles[0].goalTargetDate

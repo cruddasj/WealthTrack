@@ -194,3 +194,58 @@ test('switching profiles and reloading keeps zero rates and disabled scenarios s
   await expect(page.locator('#inflationRate')).toHaveValue('0');
   await expect(page.locator('#scenarioEventsToggle')).not.toBeChecked();
 });
+
+test.describe('Default profile receipt history', () => {
+  const receiptHistory = [{
+    month: '2027-01',
+    estimates: [{ key: 'closed-saver', name: 'Closed saver', pence: 1000 }],
+    payments: [{ key: 'closed-saver', date: '2027-01-10', kind: 'Interest', pence: 1234 }],
+  }];
+
+  for (const { label, incomeMonths } of [
+    { label: 'with receipts', incomeMonths: receiptHistory },
+    { label: 'with empty history', incomeMonths: [] },
+    { label: 'without history', incomeMonths: undefined },
+  ]) {
+    test(`adding a profile preserves Default only when it has data (${label})`, async ({ page }) => {
+      await setupE2ETest(page);
+      await page.clock.setFixedTime(new Date(2027, 0, 15, 12));
+      await page.addInitScript((history) => {
+        if (!localStorage.getItem('wealthtrack:profiles')) {
+          localStorage.setItem('wealthtrack:profiles', JSON.stringify([
+            { id: 1, name: 'Default', assets: [], incomeMonths: history },
+          ]));
+          localStorage.setItem('wealthtrack:activeProfile', '1');
+        }
+      }, incomeMonths);
+      await page.goto('/');
+      await page.locator('nav [data-target="settings"]').click();
+      await expandCard(page, 'Profiles');
+      await page.click('#addProfileBtn');
+      await page.fill('input[data-input]', 'Second profile');
+      await page.locator('#modal [data-ok]').click();
+      await expect(page.locator('#modal')).toBeHidden();
+
+      const select = page.locator('#profileSelect');
+      const keepDefault = !!incomeMonths?.length;
+      const names = keepDefault ? ['Default', 'Second profile'] : ['Second profile'];
+      await expect(select.locator('option')).toHaveText(names);
+      await page.reload();
+      await expect(select.locator('option')).toHaveText(names);
+
+      if (keepDefault) {
+        await page.locator('nav [data-target="settings"]').click();
+        await expandCard(page, 'Profiles');
+        await select.selectOption('1');
+        await page.locator('#modal [data-ok]').click();
+        await page.locator('nav [data-target="portfolio-analysis"]').click();
+        await expandCard(page, 'Actual vs estimated income');
+        await expect(page.locator('#receiptSummary')).toContainText('Received · £12.34');
+        const profile = await page.evaluate(() =>
+          JSON.parse(localStorage.getItem('wealthtrack:profiles')!).find(p => p.id === 1));
+        expect(profile.incomeMonths).toEqual(receiptHistory);
+        expect(profile.assets).toEqual([]);
+      }
+    });
+  }
+});

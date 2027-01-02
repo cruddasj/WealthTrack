@@ -1,5 +1,12 @@
 [
   {
+    "version": "[NEXT_VERSION]",
+    "date": "[NEXT_DATE]",
+    "changes": [
+      "Keep recorded interest and dividend history when creating a new profile."
+    ]
+  },
+  {
     "version": "1.2.52",
     "date": "2027-01-02",
     "changes": [
