@@ -727,11 +727,13 @@
           <details id="quickBalances" class="review-box my-4" hidden>
             <summary class="font-semibold cursor-pointer">Quick balance update</summary>
             <form id="balanceReview" class="review-stack mt-3">
-              <p class="text-sm">Enter today's asset values. Leave unchanged balances blank. Dates older than 30 days are flagged for review.</p>
+              <p class="text-sm">Enter today's asset values. Leave unchanged balances blank.</p>
               <div id="balanceRows" class="review-stack"></div>
               <p id="balancePreview" aria-live="polite" class="font-semibold"></p>
-              <label><span class="form-label">Save a snapshot after updating</span>
-                <input id="reviewSnapshot" type="checkbox" class="block mt-2 size-5" />
+              <label class="dark-mode-toggle growth-toggle">
+                <span class="form-label">Save a snapshot after updating</span>
+                <input id="reviewSnapshot" type="checkbox" class="sr-only" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
               <button class="btn btn-green" type="submit">Save balances</button>
               <button class="underline" type="reset">Cancel</button>
